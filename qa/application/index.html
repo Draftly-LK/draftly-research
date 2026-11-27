@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="description" content="Review proposed statutory answers and check their citations against the frozen corpus.">
+  <meta name="theme-color" content="#f8f9f7">
+  <title>Statutory review · Draftly Research</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#reading">Skip to question</a>
+  <header class="masthead">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">D</span><strong>Draftly</strong><span class="brand-team">Research</span></div>
+    <div class="header-actions">
+      <button type="button" data-action="guide">How to review</button>
+      <button type="button" data-action="profile" id="reviewer-button">Set reviewer ID</button>
+      <button type="button" data-action="export" class="outline">Export</button>
+    </div>
+  </header>
+  <div id="workspace" class="workspace app-frame" data-enter>
+    <aside id="queue" class="queue" aria-label="Question list">
+      <div class="queue-top">
+        <div class="queue-title"><h2>Questions</h2><button type="button" class="mobile-only" data-action="close-panel">Close</button></div>
+        <label class="search-label" for="filter">Find a question</label>
+        <input id="filter" type="search" placeholder="Search by ID or topic">
+        <div class="progress-caption"><span>Reviewed</span><strong id="progress-label">0 / 144</strong></div>
+        <progress id="progress-bar" value="0" max="144" aria-label="Reviewer progress"></progress>
+      </div>
+      <nav id="question-list" aria-label="Questions"></nav>
+    </aside>
+    <main id="reading" class="reading" tabindex="-1">
+      <div class="reading-tools">
+        <button type="button" class="mobile-only outline" data-action="queue">Questions</button>
+        <span id="position"></span>
+        <div class="pager"><button type="button" data-action="previous">Previous</button><button type="button" data-action="next">Next</button></div>
+        <button type="button" class="mobile-only outline" data-action="evidence">Citations</button>
+      </div>
+      <article id="question-content" aria-label="Question and proposed answer"><p>Loading the review workspace…</p></article>
+      <p id="notice" class="notice" role="status"></p>
+    </main>
+    <aside id="evidence" class="evidence" aria-label="Citations and sources">
+      <div class="evidence-title"><h2 id="evidence-heading">Cited provisions</h2><button type="button" class="mobile-only" data-action="close-panel">Close</button></div>
+      <div id="evidence-content"></div>
+    </aside>
+  </div>
+  <dialog id="panel-dialog" class="panel-dialog" aria-label="Review panel"></dialog>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="dialog-head"><h2 id="guide-title">How to review</h2><button type="button" data-action="close-dialog">Close</button></div>
+    <div class="guide-body">
+      <p>Read the scenario and proposed answer. Check that the cited law supports each required step and applies on the relevant date. Check whether any added fact changes the answer.</p>
+      <dl>
+        <dt>Essential</dt><dd>Removing the provision leaves a required step unsupported or could change the conclusion.</dd>
+        <dt>Supporting</dt><dd>The provision helps explain the answer. The required steps still hold without it.</dd>
+        <dt>Not needed</dt><dd>The provision supplies context alone or has no bearing on this question.</dd>
+      </dl>
+      <p>Use <strong>Suggest a change</strong> for missing reasoning, a wrong citation, or an unsupported assumption. Use <strong>Add missing authority</strong> when the draft leaves out a source. Describe the gap if you cannot identify the exact citation.</p>
+      <h3>Practice examples</h3>
+      <ul>
+        <li>The conclusion could be right, but the draft never checks an exception. Suggest a change beside that reasoning step.</li>
+        <li>The draft quotes the right rule under the wrong section number. Suggest a correction beside the citation and include the correct section if you know it.</li>
+        <li>The draft explains why a charge applies, but a separate instrument sets the rate. Add the missing authority or describe the gap, then say which part of the answer is supported.</li>
+      </ul>
+      <p>Choose <strong>Approve</strong> when the answer and essential authorities are sound, <strong>Needs changes</strong> when you can identify a correction, or <strong>Unsure</strong> when a question remains open. If a provision’s role is unclear, leave its label open and add a note beside it.</p>
+    </div>
+    <button type="button" class="outline" data-action="print">Print guide</button>
+  </dialog>
+  <dialog id="profile" aria-labelledby="profile-title">
+    <div class="dialog-head"><h2 id="profile-title">Reviewer ID</h2><button type="button" data-action="close-dialog">Close</button></div>
+    <form id="profile-form">
+      <label for="reviewer">Your assigned reviewer ID</label><input id="reviewer" name="reviewer" required maxlength="80" autocomplete="off">
+      <p class="muted">Reviews are saved in this browser under this ID.</p><button class="primary" type="submit">Open reviews</button>
+    </form>
+  </dialog>
+  <dialog id="export" aria-labelledby="export-title">
+    <div class="dialog-head"><h2 id="export-title">Export reviews</h2><button type="button" data-action="close-dialog">Close</button></div>
+    <p id="export-info"></p><div class="dialog-actions"><button class="outline" type="button" data-action="download-csv">Download CSV</button><button class="primary" type="button" data-action="download-json">Download JSON</button></div>
+  </dialog>
+</body>
+</html>

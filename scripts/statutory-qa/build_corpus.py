@@ -8,7 +8,7 @@ experiments/koblex-inspired-retrieval/build_statute_corpus.py does. Amending
 Acts in the same directories are kept as separate documents of kind
 "amendment" so that `amends` edges have a source node.
 
-Output, under data/evaluvation/statutory-qa-v1/corpus/:
+Output, under qa/data/corpus/:
 
   acts.jsonl        one row per document (principal enactment or amending Act)
   sections.jsonl    one row per section: the retrieval and scoring unit

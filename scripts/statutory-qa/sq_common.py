@@ -19,7 +19,8 @@ from typing import Any, Iterable
 
 ROOT = Path(__file__).resolve().parents[2]
 DATASET_DIR = ROOT / "data" / "evaluvation" / "statutory-qa-v1"
-CORPUS_DIR = DATASET_DIR / "corpus"
+QA_DATA_DIR = ROOT / "qa" / "data"
+CORPUS_DIR = QA_DATA_DIR / "corpus"
 CANDIDATES_DIR = DATASET_DIR / "candidates"
 RESERVED_DIR = DATASET_DIR / "reserved"
 ANNOTATIONS_DIR = DATASET_DIR / "annotations"

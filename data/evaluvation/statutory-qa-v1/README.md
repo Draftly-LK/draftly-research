@@ -13,9 +13,8 @@ The plan is `research-paper/plan.md`.
 ## Layout
 
 ```text
-corpus/          frozen structured corpus (acts, sections, provisions, typed edges, manifest)
 candidates/      keep/enrich candidate pool, matters, Tier A / Tier B queues
-annotations/     per-matter legal maps, verification reports, merged proposed gold
+annotations/     per-matter legal maps and verification reports
 reserved/        questions that need case law or common law (not scored)
 benchmark/       private-gold, public-input, development/test ids (+ extended set)
 review/          lawyer review packets, the empty approval forms, and the lawyer annotation workbooks
@@ -25,6 +24,9 @@ schemas/         legal-map JSON schema
 ```
 
 ## Corpus
+
+The frozen structured corpus lives in `qa/data/corpus/` at the repository root.
+The merged questions and draft answers live in `qa/data/qa/proposed-gold.jsonl`.
 
 Built by `scripts/statutory-qa/build_corpus.py` from the finalized statute
 trees under `data/legal-sources/library/finalized/`. One consolidated edition

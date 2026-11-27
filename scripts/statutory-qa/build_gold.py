@@ -3,7 +3,7 @@
 Reads annotations/matters/<MID>/legal-map.json (+ verification-report.json),
 validates each, and writes:
 
-  annotations/proposed-gold.jsonl         every annotated question, any status
+  qa/data/qa/proposed-gold.jsonl          every annotated question, any status (repository-relative)
   annotations/verified-provisions.jsonl   every provision with its decision
   reserved/mixed-statute-case.jsonl, case-only.jsonl, unclear-authority.jsonl
   benchmark/private-gold.jsonl            eligible questions with gold labels
@@ -164,7 +164,7 @@ def main(argv=None) -> int:
 
     for rep in reports:
         pass
-    C.write_jsonl(C.ANNOTATIONS_DIR / "proposed-gold.jsonl", proposed)
+    C.write_jsonl(C.QA_DATA_DIR / "qa" / "proposed-gold.jsonl", proposed)
     C.write_jsonl(C.ANNOTATIONS_DIR / "verified-provisions.jsonl", provisions_out)
     for name in ("mixed-statute-case", "case-only", "unclear-authority"):
         C.write_jsonl(C.RESERVED_DIR / f"{name}.jsonl", reserved.get(name, []))
