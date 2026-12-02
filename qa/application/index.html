@@ -10,7 +10,7 @@
   <title>Statutory review · Draftly Research</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles.css">
-  <script type="module" src="app.js"></script>
+  <script defer src="startup.js"></script>
 </head>
 <body>
   <a class="skip" href="#reading">Skip to question</a>
@@ -40,7 +40,10 @@
         <div class="pager"><button type="button" data-action="previous">Previous</button><button type="button" data-action="next">Next</button></div>
         <button type="button" class="mobile-only outline" data-action="evidence">Citations</button>
       </div>
-      <article id="question-content" aria-label="Question and proposed answer"><p>Loading the review workspace…</p></article>
+      <article id="question-content" aria-label="Question and proposed answer">
+        <p id="loading-status" role="status" hidden>Loading the review workspace…</p>
+        <noscript><p>Enable JavaScript to open the review workspace.</p></noscript>
+      </article>
       <p id="notice" class="notice" role="status"></p>
     </main>
     <aside id="evidence" class="evidence" aria-label="Citations and sources">
@@ -52,7 +55,7 @@
   <dialog id="guide" aria-labelledby="guide-title">
     <div class="dialog-head"><h2 id="guide-title">How to review</h2><button type="button" data-action="close-dialog">Close</button></div>
     <div class="guide-body">
-      <p>Read the scenario and proposed answer. Check that the cited law supports each required step and applies on the relevant date. Check whether any added fact changes the answer.</p>
+      <p>Read the scenario, question, and proposed answer. Check that the cited law supports each required step and applies on the relevant date. Check whether any added fact changes the answer.</p>
       <dl>
         <dt>Essential</dt><dd>Removing the provision leaves a required step unsupported or could change the conclusion.</dd>
         <dt>Supporting</dt><dd>The provision helps explain the answer. The required steps still hold without it.</dd>

@@ -69,6 +69,10 @@ def build():
         question_id = row['benchmark_question_id']
         candidate = next(q for q in load(BENCHMARK / f'candidates/matters/{matter_id}.json')['questions']
                          if q['benchmark_question_id'] == question_id)
+        question = candidate['question_original'] or candidate['question_normalized']
+        background = candidate['effective_background_original'] or candidate['effective_background_normalized']
+        if not (question or '').strip() or not (background or '').strip():
+            raise ValueError(f'{question_id} requires both a scenario and a question')
         legal_map = load(BENCHMARK / f'annotations/matters/{matter_id}/legal-map.json')
         records = {p['provision_id']: p for p in legal_map['provisions']}
         annotation = row['legal_map']
@@ -92,8 +96,7 @@ def build():
         citations.sort(key=lambda c: (c['actId'], c['sectionId'], c['subsection'] or '', c['id']))
         questions.append({
             'id': question_id, 'matter': matter_id, 'date': row['matter_reference_date'],
-            'session': row['exam_session'], 'question': candidate['question_original'] or candidate['question_normalized'],
-            'background': candidate['effective_background_original'] or candidate['effective_background_normalized'],
+            'session': row['exam_session'], 'question': question, 'background': background,
             'facts': [{'id': f['fact_id'], 'text': f['fact']} for f in annotation['enrichment']['added_facts']],
             'answer': annotation['gold_answer_draft'], 'citations': citations,
             'claims': [{'id': c['claim_id'], 'type': c['claim_type'], 'text': c['claim_text'],
@@ -129,7 +132,7 @@ def build():
         'fingerprint': fingerprint, 'draftVersion': hashlib.sha256(draft_path.read_bytes().replace(b'\r\n', b'\n')).hexdigest(),
         'guidelineVersion': '1', 'questions': questions,
     })
-    for name in ('index.html', 'styles.css', 'app.js', 'review.js'):
+    for name in ('index.html', 'styles.css', 'startup.js', 'app.js', 'review.js'):
         shutil.copyfile(APP / name, OUTPUT / name)
     print(f'Built {len(questions)} questions and {len(acts)} instruments in {OUTPUT}', flush=True)
 

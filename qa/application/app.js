@@ -103,10 +103,14 @@ function renderQuestion() {
   $('question-content').innerHTML = `
     <header class="question-header">
       <p class="eyeline">${escape(q.id)} · ${escape(q.date || q.session)}</p>
-      <h1 tabindex="-1">${escape(q.question)}</h1>
+      <h1 tabindex="-1">Scenario</h1>
+      <p class="prose">${escape(q.background)}</p>
     </header>
-    ${q.background ? `<section class="scenario"><h2>Scenario</h2><p class="prose">${escape(q.background)}</p></section>` : ''}
-    ${q.facts.length ? `<section class="scenario"><h2>Facts added by the research team</h2><ul>${q.facts.map(f => `<li>${escape(f.text)}</li>`).join('')}</ul></section>` : ''}
+    <section class="question-prompt" aria-labelledby="question-title">
+      <h2 id="question-title">Question</h2>
+      <p class="prose">${escape(q.question)}</p>
+    </section>
+    ${q.facts.length ? `<section class="added-facts"><h2>Facts added by the research team</h2><ul>${q.facts.map(f => `<li>${escape(f.text)}</li>`).join('')}</ul></section>` : ''}
     <h2 class="question-header">Proposed answer</h2>
     ${Object.entries(q.answer).map(([type, body]) => answerPart(type, body, q)).join('')}
     <section class="missing"><h2>Missing authorities</h2><div id="missing-items"></div>${button('add', 'Add missing authority', `class="outline inline-add"${disabled()}`)}</section>
@@ -332,14 +336,10 @@ for (const query of [small, phone]) query.addEventListener('change', () => {
   if (dialog.open && ((dialog.firstElementChild.id === 'evidence' && !small.matches) || (dialog.firstElementChild.id === 'queue' && !phone.matches))) dialog.close();
 });
 
-try {
-  const response = await fetch('data/questions.json');
-  if (!response.ok) throw new Error('Could not load the question bundle');
-  dataset = await response.json();
-  try { reviewer = localStorage.getItem(profileKey) || ''; }
-  catch { notice('Browser storage is unavailable. Keep this page open and export your work.'); }
-  if (reviewer) openProfile(reviewer);
-  else renderQuestion();
-} catch {
-  $('question-content').innerHTML = '<h1>Question data unavailable</h1><p>Run the local review server and reopen this page.</p>';
-}
+const response = await fetch('data/questions.json', {signal: AbortSignal.timeout(15000)});
+if (!response.ok) throw new Error(`Could not load the question bundle (HTTP ${response.status})`);
+dataset = await response.json();
+try { reviewer = localStorage.getItem(profileKey) || ''; }
+catch { notice('Browser storage is unavailable. Keep this page open and export your work.'); }
+if (reviewer) openProfile(reviewer);
+else renderQuestion();
