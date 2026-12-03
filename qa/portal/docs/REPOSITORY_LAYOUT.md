@@ -26,7 +26,8 @@ override the SRS; `ARCHITECTURE.md` ADR-008 to ADR-010 hold the rationale.
 ```text
 qa/portal/
   docs/                     SRS, ADRs, design, test and legal decision documents
-  package.json              npm workspace root (created in POC-A)
+  package.json              npm workspace root; workspaces contract, scripts (frontend in Phase 04)
+  .npmrc                    ignore-scripts=true (dependency install scripts never run)
   package-lock.json
   .nvmrc                    Node 24
   firebase.json             emulators and rules now; hosting (frontend/dist) in Phase 10
@@ -34,7 +35,7 @@ qa/portal/
     firestore.rules         trusted validation and access control
     firestore.indexes.json  Phase 05
     tests/                  emulator rule tests with synthetic fixtures
-  contract/                 Phase 04: shared types, Zod schemas, validation, export, CSV
+  contract/                 POC-B: types, validation, storage conversion, export, CSV (Zod schemas in Phase 04)
   frontend/                 Phase 04: React + TypeScript (strict) + Vite + Tailwind CSS v4
     src/
       app/                  providers, routing, route guards
@@ -47,7 +48,7 @@ qa/portal/
       hooks/                shared hooks
       types/                frontend-only types
     public/                 approved public assets only
-  scripts/                  POC-B, then Phases 06 and 08: import, export, backup, set-admin
+  scripts/                  POC-B: export, backup, restore CLI; import and set-admin in Phase 06
   tests/                    Phase 09: Playwright end-to-end
 ```
 

@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Proposed. Threat controls S1–S10 verified in the Firestore emulator (POC-A, 2026-12-04). S11–S16 are Phase 09 work. |
+| Status | Conditionally approved. S1–S10 verified in POC-A and S17–S21 in POC-B (Firestore emulator, 2026-12-04). S11–S16 are Phase 09 work. |
 | Date | 2026-12-04 |
 | Scope | Browser app, Firestore rules, Hosting, operator scripts, research data |
 
@@ -50,6 +50,11 @@ The browser is untrusted. Any check the UI performs is repeated in rules
 | S14 | Quota exhaustion caused by abuse | Unapproved users can read almost nothing; App Check optional; usage monitoring (R1) | T14 |
 | S15 | Stale evidence shown for a different question | Request ticket pattern carried over from legacy `sourceTicket` (FR-024) | Phase 09 |
 | S16 | Leftover state after switching accounts | Sign-out clears memory caches and any persisted Firestore cache (FR-005) | Phase 09 |
+| S17 | Backup file stolen or copied | AES-256-GCM with a 32-byte team key; file mode `0600`; never written inside a Git work tree | T13 |
+| S18 | Backup corrupted, truncated, tampered with, replayed from another project, or built from an older data model | GCM authentication with the header as authenticated data; per-document and set hashes; counts; duplicate, version, project and relationship checks, all before any write | T13 |
+| S19 | Restore overwrites live data, or two restores interleave | Restore only into an empty database; `_restore/{backupId}` marker with resume; a second restore is refused while one is in progress; markers are unreadable by clients | T13 |
+| S20 | Operator script pointed at the wrong project | POC-B scripts refuse unless the emulator is configured and the project ID starts with `demo-`; live use needs Phase 10 approval | T13 |
+| S21 | Private annotations or credentials committed to Git | Scripts refuse output, keys and backups inside any Git work tree; `qa/portal/.gitignore` covers keys, backups, exports, service accounts and `.env*`; a test runs `git check-ignore` on each pattern | T13 |
 
 ## 4. Rules (implemented in POC-A)
 
@@ -113,15 +118,24 @@ would not remove them from Git history or from existing clones and forks.
 
 - The Firebase web config (API key, project ID) is not secret. Access is
   controlled by rules, not by hiding the config.
-- Admin SDK credentials are needed only from Phase 05 onward. Phase 02 uses
-  the emulator with `demo-draftly-portal` and needs no credentials.
+- Admin SDK credentials are needed only from Phase 05 onward. Phase 02
+  (POC-A and POC-B) uses the emulator with `demo-draftly-portal` and needs
+  no credentials; the operator scripts refuse anything else.
 - Store any service-account key outside the repository with mode `600`. Add
   `*service-account*.json`, `*.key.json` and `.env*` to
   `qa/portal/.gitignore`.
 - Organisation policies can block service-account key creation (R8). The
   credential method is chosen with the project owner (OQ-02).
-- Backups are encrypted to a team key before leaving the operator's
-  machine (NFR-10).
+- Backups are encrypted with a 32-byte team key created by
+  `draftly-portal-ops keygen` (mode `0600`, refused inside Git, never
+  overwritten). The scripts refuse a key file that other users can read.
+- Losing the key makes every backup unreadable; leaking it makes backups
+  readable and forgeable (R13). The key needs a named custodian and a sealed
+  second copy in the team's secret store. This procedure is part of the
+  Phase 10 runbook.
+- Exports contain private annotations. They are written only outside Git
+  work trees, with mode `0600`, and carry pseudonyms instead of emails or
+  UIDs.
 
 ## 7. Web security (Phase 09)
 
@@ -150,4 +164,4 @@ legacy (NFR-12).
 | §3 S4, §5 | FR-025, FR-037, LQ-06, LQ-09 |
 | §3 S5–S8, §4 | FR-032, FR-034, FR-035, FR-036, FR-046 |
 | §3 S11–S16, §7 | FR-005, FR-024, FR-042, NFR-11, NFR-12 |
-| §6, §8 | NFR-02, NFR-03, NFR-10, NFR-13 |
+| §3 S17–S21, §6, §8 | NFR-02, NFR-03, NFR-10, NFR-13 |

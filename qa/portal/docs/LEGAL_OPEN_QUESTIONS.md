@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Mostly open. D1–D4 have provisional decisions from the Phase 02 review (§4); everything else is open. |
+| Status | Mostly open. D1–D4 and the architecture have decisions from the Phase 02 reviews (§4); D9 and D10 await their owners; the LQ and OQ items are open. |
 | Date | 2026-12-04 |
 | Rule | No engineer or coding agent resolves these by inventing rules. Baseline v1 semantics stay in force until a decision is recorded here with its owner and date. |
 
@@ -37,8 +37,8 @@
 | D6 | Firestore region and owning account | The region cannot be changed after creation | Decide together with OQ-02 and LQ-08 before creating any project | Team |
 | D7 | Supabase fallback acceptance | Its free projects pause after 7 days of low activity and have no backups | Accept only if the Firebase POC fails; name a keep-alive owner | Research lead |
 | D8 | Admin actions in the browser or through the operator CLI | Browser admin writes need audited batches in rules | Browser: POC-A showed audited approval, assignment and revocation batches enforced by rules (T1). The admin claim stays CLI-only. | Engineering lead |
-| D9 | Order of label and suggestion rows in CSV exports | Legacy follows the reviewer's click order; Firestore maps do not keep insertion order | Deterministic order: question citation order, then IRAC. Content is unchanged; only row order differs. | Research lead |
-| D10 | Reuse of draftly-platform brand marks and fonts | Fonts are OFL 1.1 with licence files; the logo PNGs have no licence note | Copy the OFL fonts with their licences; use the logo marks only after a Draftly owner confirms. Nothing from `landing-page/`. | Draftly platform owner |
+| D9 | Order of label and suggestion rows in CSV exports | Legacy follows the reviewer's click order; Firestore maps do not keep insertion order | **Recommended by the Phase 02 review; implemented in POC-B, pending research lead confirmation.** Deterministic order: question citation order, then IRAC. Content is unchanged; only row order differs, and identical reviews give identical exports. | Research lead |
+| D10 | Reuse of draftly-platform brand marks and fonts | Fonts are OFL 1.1 with licence files; the logo PNGs have no licence note | **Pending owner approval.** Reuse of authorized assets approved; logo marks only after a Draftly owner confirms. `landing-page/` and assets of uncertain licence are excluded. | Draftly platform owner |
 
 ## 3. Research limitation: public agent annotations (LQ-09)
 
@@ -77,3 +77,6 @@ methodology owner must choose.
 | 2026-12-04 | D3 | 2 s debounce, 15 s minimum interval, explicit save, retry, unsaved-change protection | Praveen (Phase 02 review); Himath review pending |
 | 2026-12-04 | D4 | Keep legacy JSON and CSV export semantics | Praveen (Phase 02 review) |
 | 2026-12-04 | ADR-001 | Firebase Spark conditionally approved, Supabase as fallback; production implementation not approved | Praveen (Phase 02 review) |
+| 2026-12-04 | ADR-001–010 | Conditionally approved after POC-A; Firebase Spark selected; Supabase kept as a documented fallback only; POC-B approved; production deployment not approved | Praveen (POC-A review) |
+| 2026-12-04 | D9 | Deterministic CSV ordering recommended and implemented; research lead to confirm | Praveen (POC-A review); research lead pending |
+| 2026-12-04 | D10 | Logo reuse pending Draftly owner approval; scraped `landing-page/` assets excluded | Praveen (POC-A review); owner pending |

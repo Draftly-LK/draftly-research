@@ -2,16 +2,15 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Proposed. POC-A passed in the Firestore emulator on 2026-12-04 (`POC_A_REPORT.md`). Final approval pending team review. |
+| Status | ADR-001 to ADR-010 conditionally approved on 2026-12-04 after POC-A. POC-B (export, backup, restore) passed on 2026-12-04 (`POC_B_REPORT.md`). Production release not approved. |
 | Date | 2026-12-04 (revised after POC-A) |
 | Baseline | `SRS.md` v0.1, `REPOSITORY_LAYOUT.md` |
 | Related | `DATABASE_DESIGN.md`, `SECURITY.md`, `TEST_PLAN.md`, `IMPLEMENTATION_PLAN.md`, `LEGAL_OPEN_QUESTIONS.md`, `POC_A_REPORT.md` |
 
-POC-A (rules, access, validation, submission, limits) passed: 85 of 85
-tests on the emulator. POC-B (import, export and backup scripts) has not
-been built. The physical schema stays provisional until the team approves
-this record. Emulator results are strong evidence, not proof of production
-behaviour; see risk R10.
+POC-A (rules, access, validation, submission, limits) and POC-B (export
+fidelity, encrypted backup, verified restore) pass together: 131 of 131
+tests on the emulator. Import (FR-044) is Phase 06 work. Emulator results
+are strong evidence, not proof of production behaviour; see risk R10.
 
 ## 1. Context
 
@@ -43,16 +42,16 @@ Facts verified in the repository on 2026-12-04:
 
 | ADR | Decision | Status | Main SRS drivers |
 | --- | --- | --- | --- |
-| 001 | Firebase Spark: legacy Firebase Authentication with Google, Cloud Firestore Standard and Firebase Hosting. Supabase Free is the fallback. | Conditionally approved; POC-A passed | NFR-01, NFR-02, FR-032, §8 |
-| 002 | No custom backend. Privileged operations run as operator scripts using the Admin SDK. | Approved if security tests pass (they passed in POC-A) | §3, FR-044, FR-046, NFR-10 |
-| 003 | Trusted validation of VAL-01 to VAL-06 in Firestore rules, using a loop-free formulation. The UI shares one TypeScript contract, and parity tests use legacy `review.js` as the oracle. | Verified in emulator | FR-032, NFR-09 |
-| 004 | Agent notes stored in a separate collection with every client read denied. The public-repository limitation is documented. | Approved; verified in emulator | FR-025, FR-037, LQ-06, LQ-09 |
-| 005 | Statute corpus served as versioned static files from Hosting. Questions stay behind authentication. | D1: only after publication rights and privacy are confirmed | FR-021, NFR-05, NFR-11 |
-| 006 | Approval and suspension in a `users` document; the admin role as a custom claim set by an operator. | Proposed; rules verified in emulator | FR-003, FR-004 |
-| 007 | Backups via an Admin SDK dump, encrypted locally, restored into the emulator for testing. | Approved in principle; POC-B pending | NFR-10 |
-| 008 | Repository layout under `qa/portal/` with npm workspaces and a shared `contract` package. | Approved | NFR-09 |
-| 009 | Frontend: React with strict TypeScript, Vite, Tailwind CSS v4, shadcn/ui primitives, lucide-react and React Router. Zod, TanStack Query and React Hook Form are added only where they solve a stated need. | Proposed; implementation not approved | FR-015, NFR-07, NFR-09 |
-| 010 | Reuse the draftly-platform design language (tokens, fonts, brand marks, component conventions) as copied, versioned assets. No runtime dependency on draftly-platform. | Proposed; `DESIGN_SYSTEM.md` due in Phase 03 | FR-015, NFR-07, NFR-09 |
+| 001 | Firebase Spark: legacy Firebase Authentication with Google, Cloud Firestore Standard and Firebase Hosting. Supabase Free is the fallback. | Approved (conditional on production verification, R10); Supabase kept as documented fallback only | NFR-01, NFR-02, FR-032, §8 |
+| 002 | No custom backend. Privileged operations run as operator scripts using the Admin SDK. | Conditionally approved; operator scripts built in POC-B | §3, FR-044, FR-046, NFR-10 |
+| 003 | Trusted validation of VAL-01 to VAL-06 in Firestore rules, using a loop-free formulation. The UI shares one TypeScript contract, and parity tests use legacy `review.js` as the oracle. | Conditionally approved; verified in emulator; contract package built | FR-032, NFR-09 |
+| 004 | Agent notes stored in a separate collection with every client read denied. The public-repository limitation is documented. | Conditionally approved; verified in emulator | FR-025, FR-037, LQ-06, LQ-09 |
+| 005 | Statute corpus served as versioned static files from Hosting. Questions stay behind authentication. | Conditionally approved; D1 needs publication rights and privacy confirmed | FR-021, NFR-05, NFR-11 |
+| 006 | Approval and suspension in a `users` document; the admin role as a custom claim set by an operator. | Conditionally approved; rules verified in emulator | FR-003, FR-004 |
+| 007 | Encrypted, hash-verified full-database backup and verified restore through Admin SDK operator scripts; no paid services. | Conditionally approved; POC-B passed (T13) | NFR-10 |
+| 008 | Repository layout under `qa/portal/` with npm workspaces and a shared `contract` package. | Approved; `contract` and `scripts` workspaces created in POC-B | NFR-09 |
+| 009 | Frontend: React with strict TypeScript, Vite, Tailwind CSS v4, shadcn/ui primitives, lucide-react and React Router. Zod, TanStack Query and React Hook Form are added only where they solve a stated need. | Conditionally approved; implementation not started (Phase 04) | FR-015, NFR-07, NFR-09 |
+| 010 | Reuse the draftly-platform design language (tokens, fonts, brand marks, component conventions) as copied, versioned assets. No runtime dependency on draftly-platform. | Conditionally approved for authorized assets; D10 (logos) pending owner approval; `DESIGN_SYSTEM.md` due in Phase 03 | FR-015, NFR-07, NFR-09 |
 
 ## 3. ADR-001: hosting and data platform
 
@@ -302,19 +301,52 @@ viewed.
 
 ## 9. ADR-007: backup and recovery on Spark
 
-Managed export, scheduled backups and PITR need billing. The proposal is an
-operator script that reads `users`, `assignments`, `reviews` and `audit`
-through the Admin SDK and writes deterministic JSON with a manifest of
-counts and SHA-256 hashes. The output is encrypted with `age` or `gpg` to a
-team-held key and stored outside the repository (NFR-10).
+Managed export, scheduled backups and PITR need billing, so backup and
+restore are operator scripts (`qa/portal/scripts/`) using the Admin SDK.
+Built and tested in POC-B (`POC_B_REPORT.md`).
 
-Datasets are not backed up this way. They are reproducible from Git and
-the import manifest (FR-044).
+Backup (`draftly-portal-ops backup`):
 
-A restore script writes into an emulator or a separate test project, and
-the restore drill diffs the result against the manifest. With about 1,500
-reviews and assignments, a backup costs on the order of 3,000 to 5,000
-reads, which fits in the daily quota. The RPO of 24 hours and RTO of one
+- Reads every document in every collection, including datasets, questions
+  and agent notes. A restore must not depend on re-running the import.
+  Operator bookkeeping (`_restore`) is excluded.
+- Encodes values with their Firestore types (int via `useBigInt`, double,
+  timestamp to the nanosecond, bytes, geo point, reference, nested maps and
+  arrays) in canonical JSON, and hashes each document (SHA-256 of path and
+  data).
+- Writes a manifest: format and data-model versions, backup ID, project,
+  per-collection counts, total, a set hash over all document hashes, and
+  any relationship problems found.
+- gzip, then AES-256-GCM with a 32-byte team key. The file header is bound
+  as authenticated data. The file is `0600` and is refused inside any Git
+  work tree.
+
+Restore (`draftly-portal-ops restore`):
+
+1. Decrypts and validates everything before writing anything: magic, file
+   version, key ID, GCM authentication, format and data-model versions,
+   paths, duplicates, per-document hashes, counts, set hash, project ID and
+   relationships.
+2. Writes only into an empty database. A `_restore/{backupId}` marker
+   records progress, so an interrupted restore resumes and a different
+   restore cannot start over it.
+3. Reads everything back and compares exact paths and hashes before marking
+   the restore complete.
+
+Limits and consequences:
+
+- Firebase Auth accounts are not in Firestore and are not backed up.
+  Google-provider UIDs are per project, so the scripts refuse a restore
+  into another project (R14).
+- The integrity checks are only as strong as the key's secrecy. Whoever
+  holds the key can forge a consistent backup (R13).
+- A double that happens to be integral cannot be written back as a double
+  by the Admin SDK. The web SDKs never produce one, and restore
+  verification would fail loudly rather than change a type.
+
+Cost: one read per document backed up (about 300 for the current dataset
+plus about 3,000 for a 10-reviewer pilot). Restore costs one write per
+document. Both fit in the daily quota. The RPO of 24 hours and RTO of one
 working day remain targets for team approval.
 
 ## 10. ADR-008: repository layout
@@ -324,9 +356,8 @@ kept, with three changes:
 
 1. **Workspaces.** `qa/portal/package.json` is the workspace root, so the
    rules tests, frontend, scripts and shared contract use one lockfile and
-   one toolchain. POC-A created the root with its test tooling only. The
-   `workspaces` field is added in Phase 04, when `contract/` and
-   `frontend/` exist.
+   one toolchain. POC-B added the `contract` and `scripts` workspaces;
+   `frontend` joins in Phase 04.
 2. **Shared contract.** A `contract/` workspace holds the TypeScript
    review types, Zod schemas, `validation()`, the v1 export and `toCsv()`.
    The frontend, rules parity tests and export script import it, so there
@@ -337,7 +368,7 @@ kept, with three changes:
 ```text
 qa/portal/
   docs/                     specifications and ADRs
-  package.json              workspace root (POC-A); "workspaces" added in Phase 04
+  package.json              workspace root; workspaces: contract, scripts (frontend in Phase 04)
   package-lock.json
   .nvmrc                    24
   tsconfig.json             POC-A test typecheck
@@ -347,9 +378,9 @@ qa/portal/
     firestore.rules         POC-A
     firestore.indexes.json  Phase 05, when a composite index is needed
     tests/                  POC-A: access, validation, parity, submission, limits, headroom
-  contract/                 Phase 04
+  contract/                 POC-B: types, validation(), storage conversion, v1/v2 export, toCsv()
   frontend/                 Phase 04 (structure in ADR-009)
-  scripts/                  POC-B, then Phases 06 and 08: import, export, backup, set-admin
+  scripts/                  POC-B: export, backup, restore CLI (emulator only); import and set-admin in Phase 06
   tests/                    Phase 09: Playwright end-to-end
   reports/raw/              local test evidence (git-ignored)
 ```
@@ -516,8 +547,11 @@ measured in a real project during the pilot (NFR-11).
 | R8 | Organisation policy blocks service-account key creation | Unknown | Medium | Decide credential method with the project owner (OQ-02) |
 | R9 | Concurrent edits from two tabs lose work | Low | Medium | Revision field enforced by rules (FR-036); verified in T10 |
 | R10 | Production rules evaluation differs from the emulator (expression accounting, limits) | Low–medium | High | Worst-case headroom 29%; re-run the rules suite against a controlled project before the pilot (Phase 10); keep the headroom test in CI |
-| R11 | Known advisories in dev-only tooling (`npm audit`: 6 high, 14 moderate, all transitive through `firebase-tools` and the Node build of `firebase`) | Medium | Low (local tests only; nothing shipped) | Re-audit in Phase 04; update pins; never ship dev tooling |
+| R11 | Known advisories in dev and test tooling (`npm audit`: 20 entries from 6 root causes; see `POC_B_REPORT.md` §5). None is on the operator-script runtime path; no compatible fix exists upstream. | Medium | Low–medium (developer machines and CI) | Accepted with mitigations and re-check triggers; `npm audit` in CI from Phase 04; never use `--force` downgrades |
 | R12 | Unlicensed third-party assets enter the portal from draftly-platform `landing-page/` | Low | Medium | ADR-010 excludes that directory; licence files required for every reused asset |
+| R13 | Backup key lost (backups unreadable) or leaked (backups readable and forgeable) | Low | High | Named key custodian, second sealed copy in the team secret store, `0600` files, rotation procedure (Phase 10 runbook) |
+| R14 | Firebase Auth accounts are not in the backup; restoring into a new project breaks UID mapping | Low | Medium | Restore refuses a different project; account re-linking procedure needed before any project migration (Phase 10) |
+| R15 | Rules regressions erode the 29% evaluation headroom as features grow | Medium | High | `headroom.test.ts` gate (at least 20%) runs with every rules change and in CI |
 
 ## 15. Traceability
 
@@ -534,4 +568,4 @@ measured in a real project during the pilot (NFR-11).
 | NFR-02, NFR-12 | 003, 006; `SECURITY.md` |
 | NFR-04, NFR-06 | 003, 009, §13 |
 | NFR-09 | 003, 008, 009, 010 |
-| NFR-10 | 007 |
+| NFR-10 | 007; `POC_B_REPORT.md` |

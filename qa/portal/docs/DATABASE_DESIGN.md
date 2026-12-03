@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Provisional. POC-A verified this schema against the real rules engine in the emulator on 2026-12-04 (`POC_A_REPORT.md`). Final once the architecture record is approved. |
+| Status | Conditionally approved with ADR-001 to ADR-010 (2026-12-04). Verified by POC-A (rules) and POC-B (export, backup and restore round trips) in the emulator. |
 | Date | 2026-12-04 |
 | Platform | Cloud Firestore Standard on Firebase Spark (`ARCHITECTURE.md` ADR-001) |
 
@@ -225,30 +225,39 @@ draft --update to submitted + audit (same batch)--> submitted   [terminal]
 The import costs about 289 writes: 144 question documents, 144 agent-notes
 documents and 1 dataset document. The D1 fallback adds about 4,700.
 
-## 7. Export (FR-042, FR-043, §6.1)
+## 7. Export (FR-042, FR-043, SRS 6.1)
 
-- **v1-compatible export**, per reviewer and dataset. Same envelope as
-  `review.js` `exportData`, with `reviewerId` set to the pseudonym. It
-  contains submitted reviews only unless drafts are explicitly requested.
-  Drafts carry `submittedAt: null`.
-- **Legacy semantics kept (D4).** The JSON `suggestions` object is
-  `suggestions` merged with `blankSuggestions`, so empty and
-  whitespace-only entries appear exactly as legacy stored them. The CSV
-  comes from the shared `toCsv()`, which, like legacy, omits blank
-  suggestions and keeps the formula-injection guard and the BOM.
-- **One difference needs research sign-off.** Legacy orders labels and
-  suggestions in the JSON objects, and the matching CSV rows, in the order
-  the reviewer clicked or typed. Firestore maps do not keep insertion
-  order, so the export uses a deterministic order: the question's citation
-  order, then IRAC order. JSON object order carries no meaning, but CSV row
-  order might matter to a consumer. This is recorded as D9 in
-  `LEGAL_OPEN_QUESTIONS.md`.
-- **Canonical export.** Schema version 2 (not labelled v1). It holds all
-  reviewers and a manifest with filters, counts, export time and SHA-256 of
-  each file. Ordering is deterministic: dataset question order, then
-  reviewer ID (NFR-14). Independent reviews per question are kept and not
-  aggregated.
-- No email addresses or names appear in routine exports (§6.1, NFR-03).
+Implemented in POC-B: `contract/src/export.ts` holds the logic, and
+`scripts/src/export.ts` is the operator script. It is tested against legacy
+`review.js` in T12 (`POC_B_REPORT.md`).
+
+| Output | Content |
+| --- | --- |
+| `draftly-review-<reviewerId>.json` | v1 envelope per reviewer, same keys and key order as legacy `exportData`; legacy file name and `JSON.stringify(data, null, 2)` formatting |
+| `draftly-review-<reviewerId>.csv` | Legacy `toCsv()` ported byte-for-byte: header, row types, BOM, CRLF, quoting and formula-injection guard |
+| `draftly-export-v2-<datasetVersion>.json` | Canonical schema 2: every reviewer's independent reviews, plus `datasetVersion`, `state`, `revision` and nanosecond timestamps |
+| `manifest.json` | Dataset provenance, export time, filters, ordering rule, counts and SHA-256 of every file |
+
+Semantics:
+
+- Submitted reviews only by default. Drafts are included only with
+  `--include-drafts`, and carry `submittedAt: null` as in legacy (FR-043).
+- **D4:** the JSON `suggestions` object merges `suggestions` and
+  `blankSuggestions`, so empty and whitespace-only entries appear exactly as
+  legacy stored them. The CSV omits them, as legacy does.
+- **D9 (pending research lead confirmation):** labels and suggestions are
+  ordered by the question's citation order, then IRAC order. Missing
+  authorities keep their entered order. Exports are byte-identical across
+  runs (NFR-14).
+- **Timestamps:** v1 uses the legacy form (`toISOString()`, millisecond
+  precision, UTC) from server time. v2 keeps the exact nanosecond value.
+  Legacy client-clock timestamps are replaced by trusted server time
+  (FR-034).
+- **Identity:** reviewers appear only by pseudonymous `reviewerId`. The
+  export refuses accounts without one and never writes emails or UIDs
+  (NFR-03).
+- **Safety:** output directories must be outside any Git work tree and
+  empty. Files are written with mode `0600`.
 
 ## 8. Indexes
 
@@ -271,4 +280,4 @@ in Phase 05 when the emulator or console reports them. No index exists yet.
 | §3.6, §4 | FR-030, FR-031, FR-032, VAL-01 to VAL-06 |
 | §5 | FR-033 to FR-036, FR-046, NFR-04 |
 | §6 | FR-044, FR-045 |
-| §7 | FR-042, FR-043, NFR-14 |
+| §7 | FR-042, FR-043, NFR-03, NFR-14, D4, D9 |

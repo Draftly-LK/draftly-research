@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | POC-A executed 2026-12-04: T1–T11 and T14 passed (85 of 85 tests). T12 and T13 belong to POC-B and have not been run. |
+| Status | POC-A and POC-B executed 2026-12-04: T1–T14 passed, 131 of 131 tests in one run (`POC_B_REPORT.md`). |
 | Date | 2026-12-04 |
 | Principle | Software is treated as not working until a test shows otherwise. Unexecuted tests are never reported as passed. |
 
@@ -48,6 +48,16 @@ POC-A results (2026-12-04, Firestore emulator from `firebase-tools`
 | `firebase/tests/limits.test.ts` | T14 | 8 | Passed |
 | `firebase/tests/headroom.test.ts` | T14 | 4 | Passed: worst-case headroom 29% |
 
+POC-B results (2026-12-04, same toolchain plus `firebase-admin` 14.5.1).
+POC-A was re-run in the same run:
+
+| Test file | Test IDs | Tests | Result |
+| --- | --- | --- | --- |
+| `contract/test/contract.test.ts` | T12, T5 | 10 | Passed: 3,000 storage round trips, 500 byte-identical CSVs, 5,000 validation-message matches |
+| `scripts/test/export.test.ts` | T12 | 14 | Passed: v1 JSON and CSV equal to legacy `exportData()`/`toCsv()` |
+| `scripts/test/backup.test.ts` | T13 | 22 | Passed: identical restore; 11 kinds of damaged or forged backup rejected before any write |
+| POC-A files (above) | T1–T11, T14 | 85 | Passed again; T5 now also checks the contract package's messages |
+
 Per-test results and measurements are in `POC_A_REPORT.md`.
 
 ## 3. Phase 02 POC matrix
@@ -68,23 +78,23 @@ Actors in every authorization test:
 | T2 | Isolation | A reads or lists B's assignments and reviews; question read without an assignment; read after the assignment is revoked | All denied | FR-010, FR-016 |
 | T3 | Blinding | Each actor reads `agentNotes`; question documents scanned for `agentLabel`, `reason`, `verifier`, `agentBlocker`, `block_reason` | All denied; no field names present | FR-025, FR-037 |
 | T4 | VAL-01–06 negatives | Every fixture in SRS §5.2; Approve with a note but no label; Approve with one complete missing authority | Rejected by rules | FR-032 |
-| T5 | Parity | 1,000 seeded fixtures (0–56 citations; POC-A); verdict from `qa/application/review.js` and the rules. The `contract` package joins as a third oracle in Phase 04. | All agree, except documented structural divergences | FR-032, NFR-09 |
+| T5 | Parity | 1,000 seeded fixtures (0–56 citations; POC-A); verdicts from `qa/application/review.js`, the `contract` package (exact message text, added in POC-B) and the rules. | All agree, except documented structural divergences | FR-032, NFR-09 |
 | T6 | Whitespace | Note, suggestion and reason made of: ASCII space, tab and newline, U+00A0, U+FEFF, U+2028, U+3000, mixed; U+0085 and U+200B (not JS whitespace) | Rules match JS `trim()`; rules compile with the chosen escapes | VAL-02–05 |
 | T7 | Structure and size | Unknown top-level key; label for a non-citation; suggestion for an unknown key; wrong types; nested maps in values; duplicate `missingOrder`; mismatch between order and maps; 21 missing entries; joined length over bound; separator characters inside values | Rejected | FR-032, §5.2 |
 | T8 | Submission | Draft→submitted with audit in one batch; submit without audit; audit without submit; retry after commit; two concurrent submits; client `submittedAt` | Exactly one submitted state and one audit; the others denied; no partial write | FR-034, FR-046, NFR-04 |
 | T9 | Immutability | Owner and admin update, delete, or set `state` back to draft after submit | Denied | FR-035 |
 | T10 | Concurrency | Two clients write with the same base revision | Second denied; latest readable | FR-036 |
 | T11 | Version binding | Review whose `datasetVersion` or `guidelineVersion` differs from the assignment; write after `active` is false | Denied | FR-034, FR-045 |
-| T12 | Export fidelity | Fixture reviews to v1 JSON and CSV, compared with legacy `exportData` and `toCsv` on the same input; formula-leading cells; Unicode; empty-suggestion handling per D4 | Byte-equal or difference listed under D4 | FR-042, FR-043 |
-| T13 | Backup and restore | Dump the emulator to JSON plus manifest; restore into a fresh emulator; diff | Identical documents and counts | NFR-10 |
+| T12 | Export fidelity | Reviews written through the client SDK under the rules, exported by the operator script, compared with legacy `exportData()`/`toCsv()` on the same reviews; storage round trips; formula-leading cells; Unicode; blank suggestions (D4); deterministic order (D9); drafts filter; v2 exact timestamps; pseudonyms only; output refusals | JSON semantically equal with legacy key order; CSV byte-equal to legacy `toCsv` of the same data and row-equal to legacy output | FR-042, FR-043, NFR-03, NFR-14 |
+| T13 | Backup and restore | Encrypted backup of every document; restore into an empty emulator; independent hash comparison; rules checks after restore (isolation, immutability, blinding, int types); corrupted, truncated, header-modified, wrong-key, incomplete, duplicate, tampered, incompatible-version, broken-relationship and other-project backups; non-empty target; interrupted and resumed restore; guards (emulator only, demo- project, outside Git, key permissions, no overwrite); `git check-ignore` patterns; CLI | Identical documents, counts and hashes; every damaged input rejected before any write | NFR-10, NFR-02, NFR-03, FR-035, FR-045 |
 | T14 | Limits and cost | 0, 1, 28 and 56 citations; 20 missing entries; maximum lengths; count `get` calls and reads and writes per action | Allowed at 56 citations; read and write counts recorded for the `ARCHITECTURE.md` §13 model | §8 gate items 2 and 5, NFR-11 |
 
 Fixtures live in `qa/portal/firebase/tests/fixtures/`. Citation IDs use a
 synthetic prefix such as `PROV-T001-001` so they cannot be confused with
 real data.
 
-T12 and T13 need Admin SDK scripts. They form POC-B and run after T1 to
-T11 (POC-A) pass.
+T12 and T13 use the Admin SDK operator scripts in `qa/portal/scripts/`.
+They form POC-B and ran after T1 to T11 (POC-A) passed.
 
 ## 4. POC commands (after approval and tool installation)
 
@@ -94,7 +104,8 @@ cd qa/portal
 export PATH="$HOME/.local/opt/node24/bin:$HOME/.local/opt/jre21/bin:$PATH" JAVA_HOME="$HOME/.local/opt/jre21"
 npm ci
 npm run typecheck
-npm run test:rules
+npm test            # everything: rules (POC-A), contract, export, backup and restore (POC-B)
+npm run test:unit   # contract tests only; no emulator needed
 ```
 
 The `demo-` project ID makes the emulator refuse any connection to real

@@ -9,45 +9,36 @@
 Every phase ends at an approval gate. Nothing is pushed, merged, deployed,
 or created in the cloud without explicit approval for that step.
 
-## 1. Phase numbering
+## 1. Roadmap
 
-This plan follows the team roadmap. SRS §11 numbers the same work
-differently; the mapping is in the second column.
+Revised on 2026-12-04 after the POC-A review. SRS §11 numbers the work
+differently; its phases map onto these.
 
-| Roadmap phase | SRS §11 | Deliverable | Exit criterion | Main SRS IDs |
+| Phase | Deliverable | Exit criterion | Main SRS IDs | Status |
 | --- | --- | --- | --- | --- |
-| 00 Reverse engineering | 00 | Legacy analysis | Done; bundle rebuild verified 2026-12-04. The browser workflow has not been exercised. | §2 |
-| 01 SRS | 01 | `SRS.md` | Research-team approval checklist (SRS §11) | All |
-| 02 Architecture and feasibility | 02 | These six documents; rules POC; ADR decision | POC gate passed (`TEST_PLAN.md` §5); ADR approved | §8, NFR-01, NFR-02 |
-| 03 UI/UX specification | 03 | Page list, flows, wireframes, component inventory, accessibility notes | Reviewed with a representative reviewer if available | FR-005–FR-016, FR-020–FR-024, NFR-07 |
-| 04 Project initialization | 04 | npm workspaces, `contract` package, Vite app shell, lint, typecheck, CI | CI green on lint, types, unit and rules tests | NFR-09 |
-| 05 Authentication and authorization | 05 | Google sign-in, pending, active and suspended states, admin claim script, final rules | T1–T3 green in CI; account-switch test | FR-001–FR-006 |
-| 06 Research data integration | 05 | Import script, dataset versioning, static corpus output | Import idempotent; counts and hashes verified | FR-044, FR-045 |
-| 07 Annotation workspace | 06 | Queue, reading pane, evidence, review controls, autosave, submit | T4–T11 plus UI tests | FR-010–FR-038 |
-| 08 Administration and exports | 07 | Approvals, assignments, progress, v1 and canonical export, backup | T12–T13; reconciliation with fixtures | FR-040–FR-047, NFR-10 |
-| 09 Testing and security hardening | 08 | End-to-end, accessibility, performance, CSP, secret scan | All P0 criteria evidenced | §10, NFR-05, NFR-07, NFR-12 |
-| 10 Deployment | 09 | Approved project, rules and hosting deploy, runbooks | Deployment test; restore drill; named owner | NFR-01, NFR-10, NFR-11 |
-| 11 Lawyer pilot evaluation | 10 | Controlled pilot | Pilot exit criteria in SRS §10 | — |
-
-Phases 05 and 06 can overlap after Phase 04, because import does not
-depend on the UI.
+| 00 Reverse engineering | Legacy analysis | Bundle rebuild verified | §2 | Done (browser workflow not exercised) |
+| 01 SRS | `SRS.md` | Research-team approval checklist | All | Prepared |
+| 02-A Architecture and security feasibility | ADRs, rules POC | 85 rules tests, headroom at least 20% | §8, NFR-01, NFR-02 | Done; ADRs conditionally approved |
+| 02-B Export, backup and recovery feasibility | Contract package, operator scripts | Export parity, verified restore, damaged-backup rejection | FR-042–FR-045, NFR-10 | Done (`POC_B_REPORT.md`); awaiting review |
+| 03 Design system and UI/UX specification | `DESIGN_SYSTEM.md`, `UI_UX_SPECIFICATION.md`, wireframes | Reviewed with a representative reviewer if available | FR-005–FR-024, NFR-07 | Next |
+| 04 Frontend project initialization | `frontend` workspace, lint, typecheck, CI | CI green | NFR-09 | Not started |
+| 05 Landing page and Google authentication | Landing, sign-in, access states, admin claim script | T1–T3 in CI; account-switch test | FR-001–FR-006 | Not started |
+| 06 Research dataset integration | Import script, dataset versioning, corpus delivery (D1) | Import idempotent; counts and hashes verified | FR-044, FR-045 | Not started |
+| 07 Lawyer annotation workspace | Queue, reading pane, evidence, review controls, autosave (D3), submit | T4–T11 plus UI tests | FR-010–FR-038 | Not started |
+| 08 Administration and research exports | Approvals, assignments, progress, export UI over the POC-B scripts | Reconciliation with fixtures | FR-040–FR-047 | Not started |
+| 09 Production quality and security testing | End-to-end, accessibility, performance, CSP, secret scan | All P0 criteria evidenced | §10, NFR-05, NFR-07, NFR-12 | Not started |
+| 10 Firebase deployment | Controlled project, rules and hosting deploy, runbooks, R10 check | Deployment test; restore drill; named owner | NFR-01, NFR-10, NFR-11 | Not approved |
+| 11 Lawyer pilot and evaluation | Controlled pilot | SRS §10 pilot exit | — | Not approved |
 
 ## 2. Phase 02 status
-
-The roadmap was revised on 2026-12-04 to: reverse engineering, SRS,
-architecture documentation, development environment setup, Firebase
-feasibility POC, final architecture approval, UI/UX specification,
-production implementation, testing and security hardening, deployment,
-lawyer pilot. The table in §1 keeps the finer phase split; the steps below
-cover the current stages.
 
 | Step | Action | Status |
 | --- | --- | --- |
 | 2.1 | Install local tools (§3) | Done 2026-12-04, user-level, approved |
 | 2.2 | POC-A: rules and emulator tests | Done: 85 of 85 passed (`POC_A_REPORT.md`) |
-| 2.3 | POC-B: import, export and backup scripts against the emulator (T12, T13) | Not started; needs approval |
-| 2.4 | Final architecture approval (ADR sign-off) | Waiting for review of `POC_A_REPORT.md` and the six documents |
-| 2.5 | Local commits on `feature/legal-annotation-portal` | Done for POC-A; no push |
+| 2.3 | POC-B: export, backup and restore scripts against the emulator (T12, T13); import moved to Phase 06 | Done: 131 of 131 tests with the POC-A regression (`POC_B_REPORT.md`) |
+| 2.4 | Architecture approval | ADR-001 to ADR-010 conditionally approved after POC-A; final sign-off after POC-B review |
+| 2.5 | Local commits on `feature/legal-annotation-portal` | Done for POC-A and POC-B; no push |
 
 ## 3. Local tools
 
@@ -84,14 +75,16 @@ for at least two weeks. POC-A pins:
 | `vitest` | 5.1.1 |
 | `typescript` | 6.0.3 |
 | `@types/node` | 24.19.4 |
+| `firebase-admin` (scripts workspace) | 14.5.1 |
 
 TypeScript 7 exists but was not chosen; the decision is revisited in
 Phase 04 once ESLint support is confirmed.
 
-`npm audit` reports 6 high and 14 moderate advisories, all transitive
-in dev-only tooling (R11).
+`npm audit` reports 20 entries (6 high, 14 moderate) from 6 root causes,
+all in dev and test tooling and none on the operator-script runtime path.
+The full assessment is in `POC_B_REPORT.md` §5 (R11).
 
-## 4. POC-A files (created)
+## 4. POC files (created)
 
 | Path | Content |
 | --- | --- |
@@ -102,6 +95,8 @@ in dev-only tooling (R11).
 | `firebase/firestore.rules` | Rules (`SECURITY.md` §4) |
 | `firebase/tests/support/env.ts` | Harness, synthetic actors and data, client write helpers |
 | `firebase/tests/*.test.ts` | access, validation, parity, submission, limits, headroom |
+| `contract/` | POC-B: shared review contract (`validation()`, storage conversion, v1 and v2 export, `toCsv()`) and its unit tests |
+| `scripts/` | POC-B: operator CLI `draftly-portal-ops` (keygen, backup, verify, restore, export), libraries and emulator tests |
 
 ## 5. Working rules for every phase
 
