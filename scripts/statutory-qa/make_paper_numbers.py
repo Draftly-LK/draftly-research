@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import sq_common as C  # noqa: E402
 
-PAPER = C.ROOT / "research-paper"
+PAPER = C.ROOT / "final-submission" / "research-paper"
 
 
 def macro(name: str, value) -> str:

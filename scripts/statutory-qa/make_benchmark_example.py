@@ -1,4 +1,4 @@
-"""Write research-paper/tables/example.tex: one development-split benchmark
+"""Write final-submission/research-paper/tables/example.tex: one development-split benchmark
 question rendered from public-input.jsonl and private-gold.jsonl, so the
 appendix example is the record itself and not a retyped copy.
 
@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import sq_common as C  # noqa: E402
 
-OUT = C.ROOT / "research-paper" / "tables" / "example.tex"
+OUT = C.ROOT / "final-submission" / "research-paper" / "tables" / "example.tex"
 
 _ESC = {"&": r"\&", "%": r"\%", "$": r"\$", "#": r"\#", "_": r"\_", "{": r"\{", "}": r"\}",
         "~": r"\textasciitilde{}", "^": r"\textasciicircum{}"}

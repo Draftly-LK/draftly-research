@@ -1,4 +1,4 @@
-"""Write research-paper/tables/statutes.tex: every Act in the frozen corpus,
+"""Write final-submission/research-paper/tables/statutes.tex: every Act in the frozen corpus,
 read from corpus/acts.jsonl so the appendix list is never typed by hand.
 
     uv run python scripts/statutory-qa/make_statute_table.py
@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import sq_common as C  # noqa: E402
 
-OUT = C.ROOT / "research-paper" / "tables" / "statutes.tex"
+OUT = C.ROOT / "final-submission" / "research-paper" / "tables" / "statutes.tex"
 
 EDITION = {
     "consolidated": "consolidated",

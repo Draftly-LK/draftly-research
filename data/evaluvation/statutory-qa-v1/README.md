@@ -7,8 +7,8 @@ produced by a research agent and checked by an independent verification agent
 (both Claude Opus 5), and no lawyer has signed anything off. Every file that
 carries a label says so.
 
-The paper draft that reads these files is `research-paper/neurips_2026.tex`.
-The plan is `research-paper/plan.md`.
+The paper draft that reads these files is `final-submission/research-paper/neurips_2026.tex`.
+The plan is `final-submission/research-paper/plan.md`.
 
 ## Layout
 

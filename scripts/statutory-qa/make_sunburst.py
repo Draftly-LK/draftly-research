@@ -5,7 +5,7 @@ sections in one Act counts twice in that Act, once per section).
 
 Reads benchmark/private-gold.jsonl and corpus/sections.jsonl; writes
 experiments/figures/gold-sunburst.{pdf,png} and copies the PDF to
-research-paper/figures/.
+final-submission/research-paper/figures/.
 
     uv run python scripts/statutory-qa/make_sunburst.py [--top-acts 8] [--set main|extended]
 """
@@ -136,8 +136,8 @@ def main(argv=None) -> int:
     fig.savefig(out / f"gold-sunburst-{args.gold_set}.pdf")
     fig.savefig(out / f"gold-sunburst-{args.gold_set}.png")
     if args.gold_set == "main":
-        (C.ROOT / "research-paper" / "figures").mkdir(exist_ok=True)
-        shutil.copy(out / "gold-sunburst-main.pdf", C.ROOT / "research-paper" / "figures" / "gold-sunburst.pdf")
+        (C.ROOT / "final-submission" / "research-paper" / "figures").mkdir(exist_ok=True)
+        shutil.copy(out / "gold-sunburst-main.pdf", C.ROOT / "final-submission" / "research-paper" / "figures" / "gold-sunburst.pdf")
     print({"acts_shown": inner_labels, "act_counts": inner_sizes, "sections": len(sec_count)})
     return 0
 

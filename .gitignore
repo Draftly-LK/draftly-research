@@ -125,25 +125,25 @@ probe.txt
 tmp-alt.html
 
 # PaperBanana intermediate runs (raster candidates, prompts); final figure is figures/architecture.{svg,pdf}
-research-paper/figures/runs/
-research-paper/figures/architecture-preview.png
-research-paper/figures/benchmark-construction-preview.png
-research-paper/figures/corpus-retrieval-preview.png
+final-submission/research-paper/figures/runs/
+final-submission/research-paper/figures/architecture-preview.png
+final-submission/research-paper/figures/benchmark-construction-preview.png
+final-submission/research-paper/figures/corpus-retrieval-preview.png
 
 # Local checkout of the official PaperBanana app and its isolated environment.
 third_party/PaperBanana/
-research-paper/neurips_2026.before-submission-edit.*
-research-paper/figures/pagecheck*.png
+final-submission/research-paper/neurips_2026.before-submission-edit.*
+final-submission/research-paper/figures/pagecheck*.png
 
 # LaTeX build artifacts for the research paper (source .tex/.bib and final .pdf are tracked)
-research-paper/*.aux
-research-paper/*.bbl
-research-paper/*.blg
-research-paper/*.fdb_latexmk
-research-paper/*.fls
-research-paper/*.log
-research-paper/*.out
-research-paper/*.synctex.gz
+final-submission/research-paper/*.aux
+final-submission/research-paper/*.bbl
+final-submission/research-paper/*.blg
+final-submission/research-paper/*.fdb_latexmk
+final-submission/research-paper/*.fls
+final-submission/research-paper/*.log
+final-submission/research-paper/*.out
+final-submission/research-paper/*.synctex.gz
 latexmk.log
 
 # Rebuildable retrieval caches for the statutory-qa-v1 experiments
@@ -154,7 +154,7 @@ qa/data/corpus/.search_cache.pkl
 .aris/
 .claude/skills/*/
 
-# Final report and scratch paper LaTeX build artifacts.
+# Final report and contribution LaTeX build artifacts.
 final-submission/*.aux
 final-submission/*.fdb_latexmk
 final-submission/*.fls
@@ -163,10 +163,17 @@ final-submission/*.out
 final-submission/*.toc
 final-submission/*.xdv
 final-submission/report-contact-sheet.png
-paper/*.aux
-paper/*.blg
-paper/*.fdb_latexmk
-paper/*.fls
-paper/*.log
-paper/*.out
-paper/*.synctex.gz
+
+# Local submission snapshots and downloaded poster references.
+/final-submission/draftly-platform-code.zip
+/final-submission/draftly-research-code.zip
+/final-submission/neurips-poster-presentation/drive-download-*/
+
+# Rebuildable poster review screenshots and scratch exports.
+/final-submission/neurips-poster-presentation/review/before-[0-9].png
+/final-submission/neurips-poster-presentation/review/after-[0-9].png
+/final-submission/neurips-poster-presentation/review/after-contact.png
+/final-submission/neurips-poster-presentation/review/test-reference.pdf
+/final-submission/neurips-poster-presentation/review-before.png
+/final-submission/presentation/target-retrieval-pipeline/*-grayscale-preview.png
+/final-submission/presentation/target-retrieval-pipeline/rewrite-label-crop.png
