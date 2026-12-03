@@ -10,3 +10,14 @@ reports/raw/
 *service-account*.json
 *.key.json
 .env*
+# operator outputs: backups, exports and keys must live outside the repository
+# (the scripts also refuse to write inside any Git work tree)
+*.dbk
+*.draftly-backup
+*.key
+*.pem
+backups/
+exports/
+draftly-review-*.json
+draftly-review-*.csv
+draftly-export-*.json

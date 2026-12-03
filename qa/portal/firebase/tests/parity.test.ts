@@ -5,6 +5,7 @@ import type { RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import type { Firestore } from 'firebase/firestore';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { labels as LEGACY_LABELS, validation, verdicts as LEGACY_VERDICTS } from '../../../application/review.js';
+import { validation as contractValidation } from '@draftly-portal/contract';
 import {
   citationIds,
   createDraft,
@@ -76,14 +77,17 @@ afterAll(async () => {
   await env.cleanup();
 });
 
-describe('[T5] parity: legacy review.js validation() vs Firestore rules', () => {
+describe('[T5] parity: legacy review.js vs contract validation() vs Firestore rules', () => {
   it(`[T5][FR-032][NFR-09][VAL-01..06] ${COUNT} seeded fixtures (seed ${SEED}) agree`, async () => {
     const mismatches: string[] = [];
     let legacyValid = 0;
     const byN = new Map<number, { valid: number; invalid: number }>();
     for (const f of fixtures) {
-      const legacyMsg = validation(f.review, citationIds(f.qid, f.n).map((id) => ({ id })));
+      const cites = citationIds(f.qid, f.n).map((id) => ({ id }));
+      const legacyMsg = validation(f.review, cites);
       const legacyOk = legacyMsg === '';
+      const contractMsg = contractValidation(f.review, cites);
+      if (contractMsg !== legacyMsg) mismatches.push(`${f.qid}: contract message ${JSON.stringify(contractMsg)} != legacy ${JSON.stringify(legacyMsg)}`);
       if (legacyOk) legacyValid++;
       const stat = byN.get(f.n) ?? { valid: 0, invalid: 0 };
       stat[legacyOk ? 'valid' : 'invalid']++;

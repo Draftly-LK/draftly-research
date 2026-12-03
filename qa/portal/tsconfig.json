@@ -9,7 +9,17 @@
     "checkJs": false,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ],
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": false
   },
-  "include": ["firebase/tests/**/*.ts", "vitest.config.ts"]
+  "include": [
+    "firebase/tests/**/*.ts",
+    "contract/**/*.ts",
+    "scripts/**/*.ts",
+    "vitest.config.ts"
+  ]
 }

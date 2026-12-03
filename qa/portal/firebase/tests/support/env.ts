@@ -2,6 +2,7 @@
 // client-side helpers that mirror how the portal will write documents.
 // All data here is synthetic. No reviewer data is used.
 import { readFileSync } from 'node:fs';
+import { toStored as contractToStored, type ReviewFields } from '@draftly-portal/contract';
 import { fileURLToPath } from 'node:url';
 import {
   initializeTestEnvironment,
@@ -104,15 +105,16 @@ export async function seed(env: RulesTestEnvironment, s: Seed): Promise<void> {
       await put(`datasets/${ds}`, {
         state: 'active',
         guidelineVersion: ds === DS ? '1' : '2',
-        corpusFingerprint: 'synthetic',
-        draftVersion: 'synthetic',
+        corpusFingerprint: `synthetic-fingerprint-${ds}`,
+        draftVersion: `synthetic-draft-${ds}`,
       });
     }
-    for (const q of s.questions) {
+    for (const [order, q] of s.questions.entries()) {
       const ds = q.ds ?? DS;
       await put(`datasets/${ds}/questions/${q.qid}`, {
         id: q.qid,
-        matter: 'TM001',
+        order,
+        matter: `TM${q.qid.slice(2, 5)}`,
         question: `Synthetic question ${q.qid}`,
         citationIds: citationIds(q.qid, q.n),
       });
@@ -140,42 +142,14 @@ export async function seed(env: RulesTestEnvironment, s: Seed): Promise<void> {
   });
 }
 
-// ---------- legacy review shape (qa/application/review.js) ----------
+// ---------- review contract (single source: @draftly-portal/contract) ----------
 
-export interface LegacyReview {
-  verdict: string;
-  statutesOnly: string;
-  note: string;
-  labels: Record<string, string>;
-  suggestions: Record<string, string>;
-  missing: Array<{ id: string; citation: string; reason: string }>;
-}
+export type { ReviewFields as LegacyReview } from '@draftly-portal/contract';
+export { blankFields as blankLegacy, isBlank as jsBlank } from '@draftly-portal/contract';
 
-export function blankLegacy(): LegacyReview {
-  return { verdict: '', statutesOnly: '', note: '', labels: {}, suggestions: {}, missing: [] };
-}
-
-// JavaScript trim() decides blankness, exactly as the legacy validator does.
-export const jsBlank = (s: string): boolean => s.trim() === '';
-
-// Client representation stored in Firestore (DATABASE_DESIGN.md 3.6).
-// Blank suggestions are kept verbatim in blankSuggestions so the v1 JSON export
-// can reproduce them (decision D4).
-export function toStored(r: LegacyReview): DocumentData {
-  const suggestions: Record<string, string> = {};
-  const blankSuggestions: Record<string, string> = {};
-  for (const [k, v] of Object.entries(r.suggestions)) (jsBlank(v) ? blankSuggestions : suggestions)[k] = v;
-  return {
-    verdict: r.verdict,
-    statutesOnly: r.statutesOnly,
-    note: r.note,
-    labels: { ...r.labels },
-    suggestions,
-    blankSuggestions,
-    missingOrder: r.missing.map((m) => m.id),
-    missingReasons: Object.fromEntries(r.missing.map((m) => [m.id, m.reason])),
-    missingCitations: Object.fromEntries(r.missing.map((m) => [m.id, m.citation])),
-  };
+// Client representation stored in Firestore (DATABASE_DESIGN.md 3.6), from the shared contract.
+export function toStored(r: ReviewFields): DocumentData {
+  return contractToStored(r) as unknown as DocumentData;
 }
 
 // ---------- client write helpers ----------
@@ -195,7 +169,7 @@ export function reviewDoc(meta: ReviewMeta, body: DocumentData, extra: DocumentD
     guidelineVersion: meta.guidelineVersion ?? ((meta.ds ?? DS) === DS ? '1' : '2'),
     state: 'draft',
     revision: 1,
-    ...toStored(blankLegacy()),
+    ...toStored({ verdict: '', statutesOnly: '', note: '', labels: {}, suggestions: {}, missing: [] }),
     ...body,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -253,7 +227,7 @@ export async function submit(
 }
 
 // A legacy-valid approval for n citations.
-export function approveAll(qid: string, n: number): LegacyReview {
+export function approveAll(qid: string, n: number): ReviewFields {
   const labels = Object.fromEntries(citationIds(qid, n).map((c) => [c, 'Essential']));
-  return { ...blankLegacy(), verdict: 'Approve', statutesOnly: 'Yes', labels };
+  return { verdict: 'Approve', statutesOnly: 'Yes', note: '', labels, suggestions: {}, missing: [] };
 }
