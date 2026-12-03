@@ -1,0 +1,167 @@
+# Legal QA review portal: security and threat model
+
+| Field | Value |
+| --- | --- |
+| Status | Conditionally approved. S1–S10 verified in POC-A and S17–S21 in POC-B (Firestore emulator, 2026-12-04). S11–S16 are Phase 09 work. |
+| Date | 2026-12-04 |
+| Scope | Browser app, Firestore rules, Hosting, operator scripts, research data |
+
+## 1. Assets
+
+| Asset | Why it matters |
+| --- | --- |
+| Submitted reviews | Research results; must be attributable, complete and unaltered (NFR-04, FR-035) |
+| Drafts | Reviewer work in progress (FR-033) |
+| Agent assessments | Revealing them before review biases the lawyer (FR-025) |
+| Reviewer identities and emails | Personal data (NFR-03, LQ-08) |
+| Admin claim and operator credentials | Bypass every control |
+| Dataset versions | Reproducibility of the benchmark (FR-045) |
+
+## 2. Actors and trust
+
+| Actor | Trust | Boundary |
+| --- | --- | --- |
+| Anonymous visitor | None | Hosting shell, static corpus |
+| Signed-in pending or suspended user | Authenticated, unapproved | Own `users` document only |
+| Active reviewer | Approved; may be curious or careless | Own assignments, questions and reviews |
+| Admin | Trusted for access management, not for review content | Approvals, assignments, progress; cannot edit reviews |
+| Operator | Holds Admin SDK credentials | Import, export, backup, admin claim; bypasses rules |
+
+The browser is untrusted. Any check the UI performs is repeated in rules
+(FR-032, NFR-02).
+
+## 3. Threats and controls
+
+| ID | Threat | Control | Test |
+| --- | --- | --- | --- |
+| S1 | Self-approval or role escalation through direct SDK writes | `status`, `reviewerId` and the admin claim are writable only by admin or operator; create forces `pending`; reviewers cannot create assignments | T1 |
+| S2 | Reading another reviewer's queue, drafts or submissions | Every read is tied to `resource.data.uid == request.auth.uid`; list queries must filter on `uid` | T2 |
+| S3 | Reading questions without an assignment | Question `get` requires an active assignment `{v}__{qid}__{uid}` | T2 |
+| S4 | Reading agent notes before review | `agentNotes` denies all client access; no agent fields in question documents or the Hosting bundle | T3 |
+| S5 | Submitting an invalid review through the SDK | Rules enforce VAL-01 to VAL-06 and structure | T4–T7 |
+| S6 | Forging `submittedAt`, ownership or revision | Server time required; immutable keys checked with `diff().affectedKeys()` | T8, T10 |
+| S7 | Editing, deleting or reverting a submitted review | No update or delete when `state == 'submitted'`; no delete at all | T9 |
+| S8 | Duplicate submission, or submission without an audit record | Deterministic audit ID plus `existsAfter` in the same batch | T8 |
+| S9 | Suspended user keeps working with a valid token | `users` status read on each protected request | T1 |
+| S10 | Oversized or deeply nested payloads (cost, denial of service) | Key allow-lists, joined-length bounds, list bounds; 1 MiB document limit | T7 |
+| S11 | XSS through legal text, notes or suggestions | React text rendering only; no `dangerouslySetInnerHTML`; highlight built from ranges; CSP | Phase 09 |
+| S12 | CSV formula injection in exports | Shared `toCsv()` guard from legacy | T12 |
+| S13 | Operator key leaked to Git or the bundle | Keys outside the repository; `.gitignore` patterns; bundle and secret scan in CI | Phase 09 |
+| S14 | Quota exhaustion caused by abuse | Unapproved users can read almost nothing; App Check optional; usage monitoring (R1) | T14 |
+| S15 | Stale evidence shown for a different question | Request ticket pattern carried over from legacy `sourceTicket` (FR-024) | Phase 09 |
+| S16 | Leftover state after switching accounts | Sign-out clears memory caches and any persisted Firestore cache (FR-005) | Phase 09 |
+| S17 | Backup file stolen or copied | AES-256-GCM with a 32-byte team key; file mode `0600`; never written inside a Git work tree | T13 |
+| S18 | Backup corrupted, truncated, tampered with, replayed from another project, or built from an older data model | GCM authentication with the header as authenticated data; per-document and set hashes; counts; duplicate, version, project and relationship checks, all before any write | T13 |
+| S19 | Restore overwrites live data, or two restores interleave | Restore only into an empty database; `_restore/{backupId}` marker with resume; a second restore is refused while one is in progress; markers are unreadable by clients | T13 |
+| S20 | Operator script pointed at the wrong project | POC-B scripts refuse unless the emulator is configured and the project ID starts with `demo-`; live use needs Phase 10 approval | T13 |
+| S21 | Private annotations or credentials committed to Git | Scripts refuse output, keys and backups inside any Git work tree; `qa/portal/.gitignore` covers keys, backups, exports, service accounts and `.env*`; a test runs `git check-ignore` on each pattern | T13 |
+
+## 4. Rules (implemented in POC-A)
+
+The rules are in `qa/portal/firebase/firestore.rules`. All 85 POC-A tests
+pass against them in the Firestore emulator (`POC_A_REPORT.md`). Rules
+language behaviour was checked in the emulator before it was relied on:
+
+| Behaviour | Result |
+| --- | --- |
+| `'\u001E'` string escape and the RE2 `\x{1E}` class | Work |
+| Explicit whitespace class equal to the JavaScript `trim()` set | NBSP, U+FEFF, U+2028, U+3000 and VT treated as whitespace; U+0085, U+200B, U+180E and U+200D not, as in V8 |
+| `String.size()` | Counts UTF-16 code units (𝐀 = 2, é = 1) |
+| `List.join` | Silently converts ints, floats, booleans and nulls to strings, so it is not a type check |
+| `join` then `split` round trip compared with the list | Type-strict; used as the per-element string check |
+| `==` on lists and sets; ternary | Work, and are type-strict (`[5] == ['5']` is false) |
+| Maps nested in a joined list | Evaluation error, so the request is denied |
+| 11 `get()` calls in one request | Denied; the emulator enforces the documented limit of 10 |
+| Expression budget | Enforced; denied once a calibrated padding rule passes about 1,000 expressions |
+
+Structure of the rules:
+
+- `isActive()` reads `users/{uid}` on each protected request, so suspension
+  is immediate.
+- `isAdmin()` additionally requires the `admin` token claim.
+- `wellFormed()` holds the structural checks for drafts and submissions;
+  `submittable()` holds VAL-01 to VAL-06.
+- Submissions, assignments, revocations and account changes are valid only
+  together with a deterministic audit event in the same batch, checked with
+  `existsAfter`/`getAfter`.
+- Nothing can be deleted, and frozen research data accepts no client
+  writes.
+
+Lookups per request: a review write uses at most 3 per document; an admin
+assignment uses 5 per document and at most 8 per batch. The limits are 10
+and 20.
+
+What the emulator cannot show:
+
+- Custom claims are signed by Firebase Authentication and cannot be forged
+  by a client. The test harness mints tokens freely, so "forged claim"
+  cases test the rule logic, not token security.
+- Production may count expressions differently from the emulator (R10).
+
+## 5. Blinding limitation
+
+The portal keeps agent assessments out of reviewer reads, question
+documents and the static bundle. It cannot stop a reviewer from finding
+them, because these tracked files in the public repository
+`Draftly-LK/draftly-research` contain them:
+
+- `qa/data/qa/proposed-gold.jsonl` holds provision roles, `block_reason`,
+  `research_status` and `verified_pass`.
+- `data/evaluvation/statutory-qa-v1/annotations/matters/*/legal-map.json`
+  holds `why_relevant` and `verifier_note`.
+
+The statement of this limitation and the options are in
+`LEGAL_OPEN_QUESTIONS.md` LQ-09. Removing the files from the current tree
+would not remove them from Git history or from existing clones and forks.
+
+## 6. Secrets and operator credentials
+
+- The Firebase web config (API key, project ID) is not secret. Access is
+  controlled by rules, not by hiding the config.
+- Admin SDK credentials are needed only from Phase 05 onward. Phase 02
+  (POC-A and POC-B) uses the emulator with `demo-draftly-portal` and needs
+  no credentials; the operator scripts refuse anything else.
+- Store any service-account key outside the repository with mode `600`. Add
+  `*service-account*.json`, `*.key.json` and `.env*` to
+  `qa/portal/.gitignore`.
+- Organisation policies can block service-account key creation (R8). The
+  credential method is chosen with the project owner (OQ-02).
+- Backups are encrypted with a 32-byte team key created by
+  `draftly-portal-ops keygen` (mode `0600`, refused inside Git, never
+  overwritten). The scripts refuse a key file that other users can read.
+- Losing the key makes every backup unreadable; leaking it makes backups
+  readable and forgeable (R13). The key needs a named custodian and a sealed
+  second copy in the team's secret store. This procedure is part of the
+  Phase 10 runbook.
+- Exports contain private annotations. They are written only outside Git
+  work trees, with mode `0600`, and carry pseudonyms instead of emails or
+  UIDs.
+
+## 7. Web security (Phase 09)
+
+Hosting `headers` in `firebase.json` are supported. The plan is a CSP
+without inline scripts, with `connect-src` limited to Google auth and
+Firestore endpoints, plus `frame-ancestors 'none'`, `Referrer-Policy`,
+`X-Content-Type-Options` and `Permissions-Policy`. Hosting manages HSTS on
+`*.web.app`. External statute links keep `rel="noopener noreferrer"` as in
+legacy (NFR-12).
+
+## 8. Privacy (pending LQ-08)
+
+- Stored personal data: Google email and display name, plus the
+  pseudonymous `reviewerId`. Exports use only the pseudonym.
+- No analytics or external telemetry without approval (NFR-13).
+- Retention, data location (the Firestore region is permanent),
+  participant notice and authorized recipients must be approved before any
+  real reviewer signs in (NFR-03, LQ-08).
+
+## 9. Traceability
+
+| Section | SRS IDs |
+| --- | --- |
+| §3 S1, S9 | FR-003, FR-004 |
+| §3 S2, S3 | FR-010, FR-016, NFR-02 |
+| §3 S4, §5 | FR-025, FR-037, LQ-06, LQ-09 |
+| §3 S5–S8, §4 | FR-032, FR-034, FR-035, FR-036, FR-046 |
+| §3 S11–S16, §7 | FR-005, FR-024, FR-042, NFR-11, NFR-12 |
+| §3 S17–S21, §6, §8 | NFR-02, NFR-03, NFR-10, NFR-13 |

@@ -1,0 +1,313 @@
+rules_version = '2';
+
+// Draftly legal QA review portal: Firestore Security Rules.
+// Phase 02 POC-A. Provisional until the architecture decision is approved.
+// Design: qa/portal/docs/DATABASE_DESIGN.md and SECURITY.md.
+//
+// Rules cannot loop, so per-citation checks use set algebra over map keys,
+// and per-value checks use List.join with U+001E/U+001F delimiters plus one
+// RE2 pattern. "Whitespace" is the exact set JavaScript String.prototype.trim()
+// removes, because the legacy validator (qa/application/review.js) uses trim().
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- identity ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isActive() {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active';
+    }
+
+    // The admin claim can only be set with the Admin SDK (operator script).
+    function isAdmin() {
+      return isActive() && request.auth.token.get('admin', false) == true;
+    }
+
+    // ---------- text helpers ----------
+
+    // JavaScript trim() whitespace: TAB VT FF SP NBSP ZWNBSP, Unicode Zs, LF CR LS PS.
+    function ws() {
+      return '\\t\\x{0B}\\f\\n\\r \\x{A0}\\x{1680}\\x{2000}-\\x{200A}\\x{2028}\\x{2029}\\x{202F}\\x{205F}\\x{3000}\\x{FEFF}';
+    }
+
+    function nonBlank(s) {
+      return s is string && s.matches('(?s).*[^' + ws() + '].*');
+    }
+
+    // Every element is a string (join->split round trip is type-strict) and
+    // no element contains the U+001E/U+001F delimiters.
+    function allStrings(vals) {
+      return vals.size() == 0
+        || (!vals.join('').matches('(?s).*[\\x{1E}\\x{1F}].*')
+            && (vals.join('\u001F') + '\u001FEND').split('\\x{1F}') == vals.concat(['END']));
+    }
+
+    // Requires allStrings(vals). True when no element is empty or whitespace-only.
+    function allNonBlank(vals) {
+      return vals.size() == 0
+        || !('\u001E' + vals.join('\u001F\u001E') + '\u001F').matches('(?s).*\\x{1E}[' + ws() + ']*\\x{1F}.*');
+    }
+
+    // Requires allStrings(vals). True when every element is empty or whitespace-only.
+    function allBlank(vals) {
+      return vals.join('').matches('(?s)[' + ws() + ']*');
+    }
+
+    function idList(vals) {
+      return allStrings(vals)
+        && (vals.size() == 0 || vals.join(',').matches('[A-Za-z0-9_-]{1,64}(,[A-Za-z0-9_-]{1,64})*'));
+    }
+
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // ---------- users ----------
+
+    match /users/{uid} {
+      function newUserOk() {
+        let d = request.resource.data;
+        return d.keys().hasAll(['email', 'status', 'statusRevision', 'createdAt'])
+          && d.keys().hasOnly(['email', 'displayName', 'status', 'statusRevision', 'createdAt'])
+          && d.status == 'pending'
+          && d.statusRevision == 0
+          && d.email == request.auth.token.email
+          && d.createdAt == request.time
+          && (!('displayName' in d) || (d.displayName is string && d.displayName.size() <= 200));
+      }
+
+      function ownerUpdateOk() {
+        let q = request.resource.data.lastQuestion;
+        return resource.data.status == 'active'
+          && changed().hasOnly(['lastQuestion'])
+          && q is map && q.keys().hasOnly(['datasetVersion', 'questionId'])
+          && q.keys().hasAll(['datasetVersion', 'questionId'])
+          && q.datasetVersion is string && q.questionId is string
+          && idList([q.datasetVersion, q.questionId]);
+      }
+
+      function adminUpdateOk() {
+        let d = request.resource.data;
+        return changed().hasOnly(['status', 'reviewerId', 'statusRevision'])
+          && d.status in ['pending', 'active', 'suspended']
+          && d.statusRevision == resource.data.statusRevision + 1
+          && (!('reviewerId' in resource.data) || d.reviewerId == resource.data.reviewerId)
+          && (!('reviewerId' in d) || (d.reviewerId is string && d.reviewerId.matches('[A-Z0-9-]{1,16}')))
+          && existsAfter(/databases/$(database)/documents/audit/$('user__' + uid + '__' + string(d.statusRevision)));
+      }
+
+      allow get: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if signedIn() && request.auth.uid == uid && newUserOk();
+      allow update: if (signedIn() && request.auth.uid == uid && ownerUpdateOk())
+        || (isAdmin() && adminUpdateOk());
+      allow delete: if false;
+    }
+
+    // ---------- frozen research data (written only by the operator import) ----------
+
+    match /datasets/{v} {
+      allow get: if isActive();
+      allow list: if isAdmin();
+      allow write: if false;
+
+      match /questions/{qid} {
+        allow get: if isAdmin()
+          || (isActive()
+              && get(/databases/$(database)/documents/assignments/$(v + '__' + qid + '__' + request.auth.uid)).data.active == true);
+        allow list: if isAdmin();
+        allow write: if false;
+      }
+
+      // Agent assessments: no client access until LQ-06 is decided (FR-025, FR-037).
+      match /agentNotes/{qid} {
+        allow read, write: if false;
+      }
+    }
+
+    // ---------- assignments ----------
+
+    match /assignments/{aid} {
+      function assignmentOk() {
+        let d = request.resource.data;
+        let q = get(/databases/$(database)/documents/datasets/$(d.datasetVersion)/questions/$(d.questionId)).data;
+        let ds = get(/databases/$(database)/documents/datasets/$(d.datasetVersion)).data;
+        return d.keys().hasOnly(['uid', 'datasetVersion', 'questionId', 'guidelineVersion', 'citationIds', 'active', 'assignedBy', 'assignedAt'])
+          && d.keys().hasAll(['uid', 'datasetVersion', 'questionId', 'guidelineVersion', 'citationIds', 'active', 'assignedBy', 'assignedAt'])
+          && aid == d.datasetVersion + '__' + d.questionId + '__' + d.uid
+          && ds.state == 'active'
+          && d.guidelineVersion == ds.guidelineVersion
+          && d.citationIds == q.citationIds
+          && get(/databases/$(database)/documents/users/$(d.uid)).data.status == 'active'
+          && d.active == true
+          && d.assignedBy == request.auth.uid
+          && d.assignedAt == request.time
+          && existsAfter(/databases/$(database)/documents/audit/$('assign__' + aid));
+      }
+
+      // Revocation is one-way in the POC (LQ-07). Reviews are kept.
+      function revokeOk() {
+        return changed().hasOnly(['active'])
+          && resource.data.active == true
+          && request.resource.data.active == false
+          && existsAfter(/databases/$(database)/documents/audit/$('revoke__' + aid));
+      }
+
+      allow get, list: if isAdmin() || (isActive() && resource.data.uid == request.auth.uid);
+      allow create: if isAdmin() && assignmentOk();
+      allow update: if isAdmin() && revokeOk();
+      allow delete: if false;
+    }
+
+    // ---------- reviews ----------
+
+    match /reviews/{aid} {
+      function reviewKeys() {
+        return ['uid', 'datasetVersion', 'questionId', 'guidelineVersion', 'state', 'revision',
+                'verdict', 'statutesOnly', 'note', 'labels', 'suggestions', 'blankSuggestions',
+                'missingOrder', 'missingReasons', 'missingCitations',
+                'createdAt', 'updatedAt', 'submittedAt'];
+      }
+
+      function mutableKeys() {
+        return ['state', 'revision', 'verdict', 'statutesOnly', 'note', 'labels', 'suggestions',
+                'blankSuggestions', 'missingOrder', 'missingReasons', 'missingCitations',
+                'updatedAt', 'submittedAt'];
+      }
+
+      // Structural checks applied to drafts and submissions (FR-032, SRS 5.2 safeguards).
+      // C = assignment.citationIds. Size bounds: decision D2.
+      function wellFormed(d, C) {
+        let keysAllowed = C.concat(['issue', 'rule', 'application', 'conclusion']);
+        let sugg = d.suggestions.values();
+        let blank = d.blankSuggestions.values();
+        let reasons = d.missingReasons.values();
+        let cites = d.missingCitations.values();
+        return d.keys().hasOnly(reviewKeys()) && d.keys().hasAll(reviewKeys())
+          && d.state in ['draft', 'submitted']
+          && d.revision is int
+          && d.verdict in ['', 'Approve', 'Needs changes', 'Unsure']
+          && d.statutesOnly in ['', 'Yes', 'No', 'Unsure']
+          && d.note is string && d.note.size() <= 10000
+          && d.labels is map && d.labels.keys().hasOnly(C)
+          && d.labels.values().hasOnly(['Essential', 'Supporting', 'Not needed'])
+          && d.suggestions is map && d.suggestions.keys().hasOnly(keysAllowed)
+          && d.blankSuggestions is map && d.blankSuggestions.keys().hasOnly(keysAllowed)
+          && !d.suggestions.keys().hasAny(d.blankSuggestions.keys())
+          && allStrings(sugg) && allNonBlank(sugg)
+          && allStrings(blank) && allBlank(blank)
+          && (sugg.join('').size() + blank.join('').size()) <= 60000
+          && d.missingOrder is list && d.missingOrder.size() <= 20
+          && idList(d.missingOrder)
+          && d.missingOrder.toSet().size() == d.missingOrder.size()
+          && d.missingReasons is map && d.missingCitations is map
+          && d.missingReasons.keys().toSet() == d.missingOrder.toSet()
+          && d.missingCitations.keys().toSet() == d.missingOrder.toSet()
+          && allStrings(reasons) && allStrings(cites)
+          && (reasons.join('').size() + cites.join('').size()) <= 40000;
+      }
+
+      // VAL-01..VAL-06, the exact logical baseline of review.js validation().
+      function submittable(d, C) {
+        return d.verdict in ['Approve', 'Needs changes', 'Unsure']                         // VAL-01
+          && d.statutesOnly in ['Yes', 'No', 'Unsure']                                     // VAL-01
+          && (d.verdict != 'Needs changes' || nonBlank(d.note) || d.suggestions.size() > 0) // VAL-02
+          && (d.verdict != 'Unsure' || nonBlank(d.note))                                   // VAL-03
+          && (d.verdict == 'Approve'                                                       // VAL-04
+                ? d.labels.keys().hasAll(C)
+                : C.toSet().difference(d.labels.keys().toSet()).difference(d.suggestions.keys().toSet()).size() == 0)
+          && allNonBlank(d.missingReasons.values())                                        // VAL-05
+          && (d.verdict != 'Approve' || d.missingOrder.size() == 0);                       // VAL-06
+      }
+
+      function stateOk(d, C) {
+        return (d.state == 'draft' && d.submittedAt == null)
+          || (d.state == 'submitted'
+              && d.submittedAt == request.time
+              && submittable(d, C)
+              && existsAfter(/databases/$(database)/documents/audit/$('submit__' + aid)));
+      }
+
+      function createOk() {
+        let d = request.resource.data;
+        let a = get(/databases/$(database)/documents/assignments/$(aid)).data;
+        return a.uid == request.auth.uid && a.active == true
+          && d.uid == request.auth.uid
+          && d.datasetVersion == a.datasetVersion
+          && d.questionId == a.questionId
+          && d.guidelineVersion == a.guidelineVersion
+          && d.revision == 1
+          && d.createdAt == request.time
+          && d.updatedAt == request.time
+          && wellFormed(d, a.citationIds)
+          && stateOk(d, a.citationIds);
+      }
+
+      function updateOk() {
+        let d = request.resource.data;
+        let a = get(/databases/$(database)/documents/assignments/$(aid)).data;
+        return resource.data.state == 'draft'
+          && resource.data.uid == request.auth.uid
+          && a.uid == request.auth.uid && a.active == true
+          && changed().hasOnly(mutableKeys())
+          && d.revision == resource.data.revision + 1
+          && d.updatedAt == request.time
+          && wellFormed(d, a.citationIds)
+          && stateOk(d, a.citationIds);
+      }
+
+      allow get, list: if isAdmin() || (isActive() && resource.data.uid == request.auth.uid);
+      allow create: if isActive() && createOk();
+      allow update: if isActive() && updateOk();
+      allow delete: if false;
+    }
+
+    // ---------- audit (append-only, written in the same batch as the action) ----------
+
+    match /audit/{eventId} {
+      function baseOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['actor', 'action', 'target', 'at'])
+          && d.keys().hasAll(['actor', 'action', 'target', 'at'])
+          && d.actor == request.auth.uid
+          && d.at == request.time
+          && d.target is string;
+      }
+
+      function submitEventOk() {
+        let d = request.resource.data;
+        let r = getAfter(/databases/$(database)/documents/reviews/$(d.target)).data;
+        return d.action == 'submit'
+          && eventId == 'submit__' + d.target
+          && r.uid == request.auth.uid
+          && r.state == 'submitted'
+          && r.submittedAt == request.time;
+      }
+
+      function adminEventOk() {
+        let d = request.resource.data;
+        return isAdmin()
+          && ((d.action == 'assign' && eventId == 'assign__' + d.target
+                && !exists(/databases/$(database)/documents/assignments/$(d.target))
+                && getAfter(/databases/$(database)/documents/assignments/$(d.target)).data.assignedAt == request.time)
+              || (d.action == 'revoke' && eventId == 'revoke__' + d.target
+                && get(/databases/$(database)/documents/assignments/$(d.target)).data.active == true
+                && getAfter(/databases/$(database)/documents/assignments/$(d.target)).data.active == false)
+              || (d.action == 'user'
+                && get(/databases/$(database)/documents/users/$(d.target)).data.statusRevision
+                     != getAfter(/databases/$(database)/documents/users/$(d.target)).data.statusRevision
+                && eventId == 'user__' + d.target + '__'
+                     + string(getAfter(/databases/$(database)/documents/users/$(d.target)).data.statusRevision)));
+      }
+
+      allow get, list: if isAdmin();
+      allow create: if isActive() && baseOk() && (submitEventOk() || adminEventOk());
+      allow update, delete: if false;
+    }
+  }
+}

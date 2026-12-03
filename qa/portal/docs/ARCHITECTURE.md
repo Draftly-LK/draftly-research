@@ -1,0 +1,571 @@
+# Legal QA review portal: architecture decision record
+
+| Field | Value |
+| --- | --- |
+| Status | ADR-001 to ADR-010 conditionally approved on 2026-12-04 after POC-A. POC-B (export, backup, restore) passed on 2026-12-04 (`POC_B_REPORT.md`). Production release not approved. |
+| Date | 2026-12-04 (revised after POC-A) |
+| Baseline | `SRS.md` v0.1, `REPOSITORY_LAYOUT.md` |
+| Related | `DATABASE_DESIGN.md`, `SECURITY.md`, `TEST_PLAN.md`, `IMPLEMENTATION_PLAN.md`, `LEGAL_OPEN_QUESTIONS.md`, `POC_A_REPORT.md` |
+
+POC-A (rules, access, validation, submission, limits) and POC-B (export
+fidelity, encrypted backup, verified restore) pass together: 131 of 131
+tests on the emulator. Import (FR-044) is Phase 06 work. Emulator results
+are strong evidence, not proof of production behaviour; see risk R10.
+
+## 1. Context
+
+The legacy workspace in `qa/application/` is a static bundle served from
+loopback. Reviewer identity is a typed string, drafts live in browser
+`localStorage`, submission is a client timestamp, and the generated
+`questions.json` carries the agent labels, rationale, verifier notes and
+blocker text to every browser before review. The portal must keep the
+reviewer-facing behaviour and the v1 annotation contract (SRS §5) while
+adding trusted identity, central persistence, immutable submissions and
+blinding (FR-002 to FR-004, FR-025, FR-032 to FR-037).
+
+Facts verified in the repository on 2026-12-04:
+
+- `build.py` rebuilt into a scratch directory is byte-identical to the local
+  `qa/application/dist/`. All SRS §2.1 inventory figures match: 144
+  questions, 92 matters, 112 instruments, 4,557 sections, 1,587 citation
+  entries, a maximum of 28 citations, 1,734 claims, corpus fingerprint
+  `f119236b…ce9d30` and draft version `46b358e1…b2a281`.
+- `qa/application/dist/` is git-ignored. The source files that carry agent
+  assessments are tracked: `qa/data/qa/proposed-gold.jsonl` and 208 files
+  under `data/evaluvation/statutory-qa-v1/`.
+- The GitHub repository `Draftly-LK/draftly-research` is public.
+- The largest instrument file is 704,700 bytes, under Firestore's 1 MiB
+  document limit. The median instrument file is 8,752 bytes. A question
+  cites provisions from at most 14 instruments, 2.85 on average.
+
+## 2. Decision summary
+
+| ADR | Decision | Status | Main SRS drivers |
+| --- | --- | --- | --- |
+| 001 | Firebase Spark: legacy Firebase Authentication with Google, Cloud Firestore Standard and Firebase Hosting. Supabase Free is the fallback. | Approved (conditional on production verification, R10); Supabase kept as documented fallback only | NFR-01, NFR-02, FR-032, §8 |
+| 002 | No custom backend. Privileged operations run as operator scripts using the Admin SDK. | Conditionally approved; operator scripts built in POC-B | §3, FR-044, FR-046, NFR-10 |
+| 003 | Trusted validation of VAL-01 to VAL-06 in Firestore rules, using a loop-free formulation. The UI shares one TypeScript contract, and parity tests use legacy `review.js` as the oracle. | Conditionally approved; verified in emulator; contract package built | FR-032, NFR-09 |
+| 004 | Agent notes stored in a separate collection with every client read denied. The public-repository limitation is documented. | Conditionally approved; verified in emulator | FR-025, FR-037, LQ-06, LQ-09 |
+| 005 | Statute corpus served as versioned static files from Hosting. Questions stay behind authentication. | Conditionally approved; D1 needs publication rights and privacy confirmed | FR-021, NFR-05, NFR-11 |
+| 006 | Approval and suspension in a `users` document; the admin role as a custom claim set by an operator. | Conditionally approved; rules verified in emulator | FR-003, FR-004 |
+| 007 | Encrypted, hash-verified full-database backup and verified restore through Admin SDK operator scripts; no paid services. | Conditionally approved; POC-B passed (T13) | NFR-10 |
+| 008 | Repository layout under `qa/portal/` with npm workspaces and a shared `contract` package. | Approved; `contract` and `scripts` workspaces created in POC-B | NFR-09 |
+| 009 | Frontend: React with strict TypeScript, Vite, Tailwind CSS v4, shadcn/ui primitives, lucide-react and React Router. Zod, TanStack Query and React Hook Form are added only where they solve a stated need. | Conditionally approved; implementation not started (Phase 04) | FR-015, NFR-07, NFR-09 |
+| 010 | Reuse the draftly-platform design language (tokens, fonts, brand marks, component conventions) as copied, versioned assets. No runtime dependency on draftly-platform. | Conditionally approved for authorized assets; D10 (logos) pending owner approval; `DESIGN_SYSTEM.md` due in Phase 03 | FR-015, NFR-07, NFR-09 |
+
+## 3. ADR-001: hosting and data platform
+
+### Options compared
+
+The sources below are official provider pages fetched on 2026-12-04. Some
+of those pages contradict each other; the conflicts are listed after the
+table.
+
+| Concern | Firebase Spark | Supabase Free | Neon Free |
+| --- | --- | --- | --- |
+| Database quota | Firestore Standard: 1 GiB stored, 50,000 reads, 20,000 writes and 20,000 deletes per day, 10 GiB egress per month. One free database per project. | 500 MB per project, 2 active projects, 5 GB uncached egress | 1 GB per project, 100 CU-hours per project per month |
+| Trusted validation | Security Rules: no loops or recursion, 10 `get()`/`exists()` calls per single-document request (20 per batch), 1,000 expressions per request | Postgres CHECK constraints, RLS and SQL functions; can iterate over every element | Postgres, but needs a separately hosted API or the Data API plus auth wiring |
+| Auth | Google sign-in. Upgrading to Identity Platform caps Spark at 3,000 daily active users and is not needed. | 50,000 MAU, Google OAuth included | Managed Better Auth, 60,000 MAU. Google OAuth on Free is unverified. |
+| Availability | When a quota is exhausted, the plans page says the product shuts off "for the remainder of that month". The Firestore pricing page says quotas reset daily. | Paused after 7 days of low activity. Resume from the dashboard within 1 year. | Compute scales to zero after 5 minutes. This cannot be disabled. |
+| Backup | Export/import, scheduled backups and PITR all need billing | No daily backups or PITR on Free. Use `supabase db dump`. | 6-hour restore window |
+| Static hosting | Included: 10 GB storage. Transfer is listed as 360 MB/day on the pricing page and 10 GB/month on the quotas page. | Not included; needs a separate host | Not included |
+| Custom server code | Cloud Functions and App Hosting need Blaze | Edge Functions included | Needs a separate host |
+
+Sources: firebase.google.com/pricing,
+firebase.google.com/docs/firestore/pricing,
+firebase.google.com/docs/firestore/quotas,
+firebase.google.com/docs/projects/billing/firebase-pricing-plans,
+firebase.google.com/docs/auth,
+firebase.google.com/docs/firestore/manage-data/export-import,
+firebase.google.com/docs/hosting/usage-quotas-pricing,
+supabase.com/pricing,
+supabase.com/docs/guides/platform/free-project-pausing,
+neon.com/pricing.
+
+Not verified: whether Spark allows a custom domain, whether Spark restricts
+the Firestore region, and the maximum number of writes per batch.
+
+### Decision
+
+Use Firebase Spark with legacy Firebase Authentication (do not upgrade to
+Identity Platform), Cloud Firestore Standard, and Firebase Hosting.
+
+Reasons:
+
+- It is the only option that provides authentication, database and static
+  hosting together with no billing account and no inactivity pause.
+- A pilot with gaps of more than a week between review sessions is
+  realistic. Supabase's pause would then lock lawyers out until an operator
+  resumes the project.
+- The main weakness, rule expressiveness, is testable before any cloud
+  resource exists, because the Emulator Suite runs with a `demo-` project ID
+  and no account.
+
+### Gate and fallback
+
+Firebase is selected only if the POC shows all of the following:
+
+1. VAL-01 to VAL-06, the structural checks and immutable submission are
+   enforced with no per-index unrolling.
+2. Rule evaluation stays within limits at 56 citations, twice the observed
+   maximum.
+3. All tests in `TEST_PLAN.md` §3 pass.
+
+If any of these fails, the fallback is Supabase Free: Postgres with RLS and
+a `submit_review` SQL function, the same fixtures and parity tests, static
+hosting on Firebase Hosting Spark, and a weekly keep-alive procedure owned
+by a named operator. The pause risk must be recorded and accepted by the
+research lead before that switch. Paid services are not an option without
+explicit approval (NFR-01).
+
+### Consequences
+
+- The quota reset behaviour must be confirmed before the pilot (risk R1).
+  Until it is, treat exhaustion as an outage for the rest of the month.
+- The Firestore region cannot be changed after creation, so the region and
+  project owner must be decided before Phase 10 (D6, LQ-08, OQ-02).
+- Every rule `get()` is billed as a read even when the request is denied.
+  The quota model in §13 includes these reads.
+
+## 4. ADR-002: no custom backend
+
+Cloud Functions require Blaze, so on Spark the trusted boundary is
+Firestore Security Rules for every browser request, plus Node scripts using
+the Admin SDK, run by an operator, for privileged work:
+
+- dataset import and verification (FR-044, FR-045)
+- research export (FR-042, FR-043)
+- backup and restore (NFR-10)
+- setting the admin custom claim (FR-004)
+
+The Admin SDK bypasses rules, so these scripts never ship to the browser.
+They need operator credentials that stay out of Git (`SECURITY.md` §6).
+
+Approvals, assignment changes and the progress view run in the browser
+under rules, with an audit record written in the same batch (FR-040,
+FR-041, FR-046). If the POC cannot enforce admin writes safely, the SRS §3
+allowance applies: those actions move to the operator CLI and the progress
+interface stays in the browser.
+
+A `backend/` directory is not created. Revisit this only if a requirement
+cannot be met by rules plus operator scripts, and record the cost first.
+
+## 5. ADR-003: trusted validation without loops
+
+Rules cannot iterate, so per-citation checks are written as set algebra
+over map keys, plus one regular expression over joined values. The
+following representation invariants make that possible (details in
+`DATABASE_DESIGN.md` §4):
+
+1. Suggestions are split into two maps. `suggestions` holds only non-blank
+   text; `blankSuggestions` keeps empty or whitespace-only text verbatim,
+   so the legacy v1 JSON export can be reproduced (D4). Rules check both
+   maps on every write, and the keys may not overlap. VAL-02 then reduces
+   to `nonBlank(note) || suggestions.size() > 0`.
+2. VAL-04 becomes:
+   - for `Approve`, `labels.keys().hasAll(citationIds)`
+   - otherwise, `citationIds.toSet().difference(labels.keys().toSet()).difference(suggestions.keys().toSet()).size() == 0`
+3. Missing authorities are stored as `missingOrder` (list), `missingReasons`
+   (map) and `missingCitations` (map), so the VAL-05 check over reason
+   values can join them.
+4. "Every value is non-blank" is checked by joining the values between
+   delimiter characters that values may not contain, then testing one RE2
+   pattern for an empty or whitespace-only slot. An empty list
+   short-circuits to true.
+5. "Whitespace" uses an explicit Unicode class equal to the set JavaScript
+   `String.prototype.trim()` removes. RE2 `\s` is ASCII-only, so a note made
+   only of U+00A0 would wrongly pass with `\s`.
+
+6. Element types are checked by a `join` and `split` round trip compared
+   with the original list. Rules `List.join` silently converts ints,
+   floats, booleans and nulls to strings, so a join on its own does not
+   prove that every value is a string. The round trip is type-strict;
+   this was verified in the emulator.
+
+Evidence, in order of strength:
+
+1. **Emulator (POC-A).** 85 of 85 tests passed against the real rules
+   engine in the Firestore emulator. The parity run sent 1,000 seeded
+   fixtures (0 to 56 citations) through legacy `review.js` and real
+   Firestore writes: 182 valid, 818 invalid, 0 disagreements. Rules
+   `String.size()` counts UTF-16 code units, the same unit as JavaScript
+   `.length`.
+2. **Logic model.** A Python model of the same formulation found 0
+   disagreements in 300,000 randomized cases before the POC.
+
+Cost against limits: the emulator enforces the 1,000-expression limit (a
+calibration rule is denied once the limit is passed). Rule cost does not
+grow with the citation count. The most expensive request (submit on the
+update path with 56 suggestions and 20 missing entries) leaves 29% of the
+budget unused; a maximum-size draft save leaves 42%. Lookups counted from
+the rules: a review write uses at most 3 per document and 5 per batch; an
+admin assignment uses 5 per document and at most 8 per batch, against
+limits of 10 and 20. The emulator enforces those limits (an 11-lookup
+probe was denied), and every allowed-path test passed under them. Details
+are in `POC_A_REPORT.md` §4.
+
+Intentional divergences from legacy, which the SRS permits as structural
+safeguards:
+
+- Enum values are enforced for verdicts, `statutesOnly` and labels.
+  Legacy accepted any non-empty verdict, although its UI cannot produce
+  one.
+- Label and suggestion keys must be valid citation IDs or IRAC keys.
+- Size limits apply (D2).
+- Text may not contain U+001E or U+001F. These are invisible
+  control characters used as delimiters, and nothing in the legacy UI
+  produces them.
+
+The client validator lives in the shared `contract` package. The parity
+tests run the same fixtures through legacy `qa/application/review.js`
+(imported read-only), the contract package and the emulator rules
+(NFR-09).
+
+## 6. ADR-004: blinding and the public repository
+
+The agent label, rationale, verifier note, question blocker and research
+status go into `datasets/{v}/agentNotes/{questionId}`. No client role can
+read that collection in the MVP (FR-025, FR-037 default deny until LQ-06 is
+decided). The legacy post-submission "Research agent notes" panel is
+therefore absent at pilot start. That is a visible change for anyone who
+used the prototype.
+
+The portal reduces exposure but cannot make the review blind. The same
+assessments are tracked in the public repository:
+
+- `qa/data/qa/proposed-gold.jsonl`, which holds provision roles,
+  `block_reason`, `research_status` and `verified_pass`
+- `data/evaluvation/statutory-qa-v1/annotations/matters/*/legal-map.json`,
+  which holds `why_relevant` and `verifier_note`
+
+A reviewer who looks can find them. This is recorded as a research
+limitation (LQ-09 in `LEGAL_OPEN_QUESTIONS.md`), with options for the
+research lead. The portal must never claim full blinding (FR-025, §6).
+
+## 7. ADR-005: statute corpus delivery
+
+Status: D1 is approved only once the research lead confirms publication
+rights and privacy requirements for the corpus files. Until then, the
+Firestore fallback at the end of this section is the default.
+
+Proposal (decision D1): publish the per-instrument corpus files (the
+current `acts/*.json` shape) as static Hosting assets under a versioned
+path such as `/corpus/{datasetVersion}/acts/{actId}.json`, with long-lived
+cache headers.
+
+Reasons:
+
+- The files contain enacted statute text, editions, amendment events and
+  source URLs. That is public law and is already public in `qa/data/corpus/`.
+- They contain nothing question-specific and no agent assessment.
+- This keeps evidence navigation free of Firestore reads (NFR-05, NFR-11).
+- It keeps the legacy loading and highlighting behaviour (FR-021 to
+  FR-024).
+
+Transfer estimate: 10 reviewers × 15 questions × 2.85 instruments × about
+140 KB compressed for a large file comes to roughly 60 MB a day in a worst
+case without caching. That is under the more restrictive 360 MB/day
+figure. This is an estimate; NFR-11 requires measurement during the pilot.
+
+Questions, IRAC drafts, claims and citation lists are served only from
+Firestore to active reviewers holding an active assignment (FR-001, FR-003,
+FR-010).
+
+Fallback if D1 is rejected: section documents in Firestore at
+`datasets/{v}/sections/{sectionId}` plus one table-of-contents document per
+instrument. That costs about 4,700 import writes and one read per section
+viewed.
+
+## 8. ADR-006: identity, approval and roles
+
+- **Accounts.** Google sign-in through legacy Firebase Authentication. The
+  identity key is the Firebase UID. Reviewers have no editable identity
+  field (FR-002).
+- **Approval and suspension.** A signed-in user may create only their own
+  `users/{uid}` document, with `status: 'pending'` and their token email.
+  Only an admin, inside an audited batch, or an operator can change
+  `status` or assign the pseudonymous `reviewerId` (FR-003, FR-004). Rules
+  read this document on each protected request, so suspension takes effect
+  on the next request (FR-004) instead of waiting for a token refresh.
+- **Admin role.** The `admin: true` custom claim is set only by the
+  operator script. A browser cannot grant it, and it applies only while
+  the user's document is also `active`. Revoking the claim takes effect at
+  the next token refresh, up to one hour, so suspension through `status` is
+  the immediate control.
+- **Not used:**
+  - Identity Platform (DAU cap, no benefit).
+  - Blocking functions (need Blaze). Unapproved sign-ups are allowed but
+    see nothing.
+  - App Check: optional. reCAPTCHA Enterprise is free up to 10,000
+    assessments a month. Decide in Phase 09.
+
+## 9. ADR-007: backup and recovery on Spark
+
+Managed export, scheduled backups and PITR need billing, so backup and
+restore are operator scripts (`qa/portal/scripts/`) using the Admin SDK.
+Built and tested in POC-B (`POC_B_REPORT.md`).
+
+Backup (`draftly-portal-ops backup`):
+
+- Reads every document in every collection, including datasets, questions
+  and agent notes. A restore must not depend on re-running the import.
+  Operator bookkeeping (`_restore`) is excluded.
+- Encodes values with their Firestore types (int via `useBigInt`, double,
+  timestamp to the nanosecond, bytes, geo point, reference, nested maps and
+  arrays) in canonical JSON, and hashes each document (SHA-256 of path and
+  data).
+- Writes a manifest: format and data-model versions, backup ID, project,
+  per-collection counts, total, a set hash over all document hashes, and
+  any relationship problems found.
+- gzip, then AES-256-GCM with a 32-byte team key. The file header is bound
+  as authenticated data. The file is `0600` and is refused inside any Git
+  work tree.
+
+Restore (`draftly-portal-ops restore`):
+
+1. Decrypts and validates everything before writing anything: magic, file
+   version, key ID, GCM authentication, format and data-model versions,
+   paths, duplicates, per-document hashes, counts, set hash, project ID and
+   relationships.
+2. Writes only into an empty database. A `_restore/{backupId}` marker
+   records progress, so an interrupted restore resumes and a different
+   restore cannot start over it.
+3. Reads everything back and compares exact paths and hashes before marking
+   the restore complete.
+
+Limits and consequences:
+
+- Firebase Auth accounts are not in Firestore and are not backed up.
+  Google-provider UIDs are per project, so the scripts refuse a restore
+  into another project (R14).
+- The integrity checks are only as strong as the key's secrecy. Whoever
+  holds the key can forge a consistent backup (R13).
+- A double that happens to be integral cannot be written back as a double
+  by the Admin SDK. The web SDKs never produce one, and restore
+  verification would fail loudly rather than change a type.
+
+Cost: one read per document backed up (about 300 for the current dataset
+plus about 3,000 for a 10-reviewer pilot). Restore costs one write per
+document. Both fit in the daily quota. The RPO of 24 hours and RTO of one
+working day remain targets for team approval.
+
+## 10. ADR-008: repository layout
+
+Approved after the Phase 02 review. The `REPOSITORY_LAYOUT.md` candidate is
+kept, with three changes:
+
+1. **Workspaces.** `qa/portal/package.json` is the workspace root, so the
+   rules tests, frontend, scripts and shared contract use one lockfile and
+   one toolchain. POC-B added the `contract` and `scripts` workspaces;
+   `frontend` joins in Phase 04.
+2. **Shared contract.** A `contract/` workspace holds the TypeScript
+   review types, Zod schemas, `validation()`, the v1 export and `toCsv()`.
+   The frontend, rules parity tests and export script import it, so there
+   are never three copies of the authoritative rules (NFR-09).
+3. **Pinned Firebase CLI.** `firebase-tools` is a pinned dev dependency
+   run with `npx`, not a global install.
+
+```text
+qa/portal/
+  docs/                     specifications and ADRs
+  package.json              workspace root; workspaces: contract, scripts (frontend in Phase 04)
+  package-lock.json
+  .nvmrc                    24
+  tsconfig.json             POC-A test typecheck
+  vitest.config.ts          POC-A rules tests (one emulator, files run serially)
+  firebase.json             emulators and rules only; hosting added in Phase 10
+  firebase/
+    firestore.rules         POC-A
+    firestore.indexes.json  Phase 05, when a composite index is needed
+    tests/                  POC-A: access, validation, parity, submission, limits, headroom
+  contract/                 POC-B: types, validation(), storage conversion, v1/v2 export, toCsv()
+  frontend/                 Phase 04 (structure in ADR-009)
+  scripts/                  POC-B: export, backup, restore CLI (emulator only); import and set-admin in Phase 06
+  tests/                    Phase 09: Playwright end-to-end
+  reports/raw/              local test evidence (git-ignored)
+```
+
+The rest of the layout is unchanged:
+
+- `qa/application/`, `qa/data/` and `qa/references/` are not modified.
+  The import script reads `build.py` output, and the parity tests import
+  `review.js` read-only.
+- CI goes in the repository-root `.github/workflows/`, which does not exist
+  yet. It is added in Phase 04 after approval.
+
+POC-A creates no `.firebaserc`, and every command passes
+`--project demo-draftly-portal`, so no real project can be targeted.
+Directories appear only in the phase that needs them.
+
+## 11. ADR-009: frontend stack
+
+Status: proposed. No frontend code is written until the UI/UX
+specification and this record are approved. Versions are chosen in
+Phase 04, pinned exactly, and must have been public for at least two weeks.
+
+| Concern | Choice | Reason, and condition for optional items |
+| --- | --- | --- |
+| UI runtime | React 19 | Same major version as draftly-platform (19.1.1) |
+| Language | TypeScript, `strict` plus `noUncheckedIndexedAccess` | NFR-09 |
+| Build | Vite, static output to Firebase Hosting | Spark serves static files only. draftly-platform uses the Next.js App Router with server components, which needs a server (App Hosting requires Blaze). |
+| Styling | Tailwind CSS v4 (`@tailwindcss/vite`), CSS-first `@theme` | Draftly tokens map to semantic utilities in one place (ADR-010) |
+| Primitives | shadcn/ui components copied in as source, only those needed (for example dialog, dropdown menu, tooltip) | Radix accessibility behaviour; restyled with Draftly tokens |
+| Icons | `lucide-react` | Same library as draftly-platform |
+| Routing | React Router with route guards for signed-out, pending, suspended, reviewer and admin | FR-001, FR-005, FR-006 |
+| Data | Firebase JS SDK (modular); repository functions in `lib/` and feature `api/` modules | Keeps Firestore access out of components |
+| Runtime validation | Zod, in `contract/` | Validates documents read from Firestore, import and export payloads, and form state against the same contract |
+| Server-state cache | TanStack Query, only if needed | Firestore listeners already cache and push updates. Use it for statute file fetches (retry, stale-request handling, FR-024) if it removes custom code. |
+| Forms | React Hook Form, only if needed | The annotation form autosaves per field through its own scheduler (D3). Admin forms may justify it. |
+| Quality | ESLint (flat config, typescript-eslint, jsx-a11y), Prettier with the Tailwind plugin | Matches draftly-platform conventions (semicolons, double quotes) |
+| Tests | Vitest, Testing Library, Playwright, `@axe-core/playwright` | Same toolset pattern as draftly-platform; NFR-07 |
+
+Proposed `frontend/` structure. Each directory is created only when needed.
+
+```text
+frontend/
+  index.html
+  vite.config.ts
+  tsconfig.json
+  package.json
+  public/                   approved public assets only (favicon)
+  src/
+    main.tsx
+    app/                    providers, router, route guards, error boundary
+    styles/
+      tokens.css            Draftly tokens copied from draftly-platform (ADR-010)
+      globals.css           @import "tailwindcss", @theme mapping, base layer
+    assets/                 approved brand marks and fonts with licence files
+    components/
+      ui/                   primitives (shadcn/ui source, Draftly-styled)
+      layout/               app shell, panels, page header
+    features/
+      landing/  auth/  dashboard/  annotation/  evidence/  admin/
+        (each: components/, hooks/, api/ for Firestore access, model/ for state)
+    lib/                    firebase client, autosave scheduler, formatting
+    hooks/                  shared hooks
+    types/                  frontend-only types (domain types live in contract/)
+```
+
+Layering rule: components render and raise events. Hooks own state and
+side effects. `api/` modules own Firestore and Hosting I/O. `contract/`
+owns validation and business rules. Components never import the Firebase
+SDK directly.
+
+D3 safeguards belong to the annotation feature:
+
+- 2 s debounce, at most one automatic save every 15 s while typing, and an
+  immediate save on blur, navigation and submit
+- an explicit Save button
+- retry with backoff, with a failed save never shown as saved
+- an unsaved-changes indicator
+- navigation and sign-out protection
+
+## 12. ADR-010: design system reuse from draftly-platform
+
+Source: `Draftly-LK/draftly-platform` (public repository), commit `b7b7591`.
+It was inspected read-only from a shallow clone outside this repository,
+and nothing was modified. Nothing under its `inputs/`, `backend/` or
+`deploy/` directories was opened.
+
+Findings:
+
+| Area | draftly-platform | Portal plan |
+| --- | --- | --- |
+| Framework | Next.js 15.5 App Router, React 19.1, TypeScript 5.8 | Vite SPA (ADR-009) |
+| Tailwind | v3.4.17, JS config (`frontend/tailwind.config.ts`), `@tailwind` directives | v4 CSS-first. The config is ported by hand to `@theme`. |
+| Tokens | Hex and `rgb()` CSS variables in `frontend/src/styles/globals.css` L5–100 (canvas, surface, ink, muted-ink, border*, navy-*, gold*, primary-*, teal, red, success, shadows) | Copy values verbatim into `tokens.css`, with the source path and commit in a header comment |
+| Colour model | Draftly names, not shadcn names; no `--background` or `--primary` | Keep the Draftly names and add shadcn aliases (`--background: var(--canvas)`, `--foreground: var(--ink)`, `--ring: var(--ring)`, and so on) so primitives work unchanged |
+| Dark mode | None. Navy surfaces use `[data-surface="inverse"]`. | Light theme only for the MVP. A dark theme would be a new design decision. |
+| Type | Closed font-size scale (xs 12 to 3xl 30) scaled by `--type-scale`. IBM Plex Sans for UI, Source Serif 4 for display. Noto Sans and Serif Sinhala. | Same scale as `--text-*` theme variables. Plex and Source Serif woff2 files copied with their OFL 1.1 licence files. Sinhala fonts only if OQ-04 adds a Sinhala UI. |
+| Radius and shadow | Default 12px, cards 16px, dialogs 16px, controls pill-shaped; popover, dialog, toast and sidebar shadows | Same values in `@theme` |
+| Components | Hand-written `components/ui` (button, card, field, status-badge, …). `components.json` exists, but shadcn generation and `cva` are not used. | Recreate the visual variants (button primary, secondary, ghost, destructive) on shadcn primitives. No code is copied wholesale. |
+| Icons | lucide-react 0.468, 16/20/24px, 1.5 stroke | Same |
+| Rules in its `CLAUDE.md` L80–131 | Status shown as icon plus text, never colour alone; no zinc or slate greys; gradients only on the navy backdrop and primary button | Adopted; they match NFR-07 |
+| Brand marks | `frontend/public/images/logo-mark-{black,blue,white}.png` (540×540); no licence note found | Reuse after a Draftly owner confirms use in the research portal |
+| `landing-page/` | A scraped mirror of the third-party site sammylabs.com, with its own tokens, fonts (Satoshi, Erode, PerfectlyNineties) and orange brand colour | **Do not reuse anything from it.** The licences of its fonts and assets are unknown (R12). |
+
+Compatibility issues to handle in Phase 04:
+
+- Tailwind v3 to v4: the JS config becomes `@theme`; `tailwindcss-animate`
+  becomes `tw-animate-css` (if animation is needed at all); the custom
+  `rail:` variant becomes `@custom-variant`; the closed font-size scale
+  must not merge with v4 defaults.
+- `tailwind-merge` must be v3 or later for v4 class names. draftly-platform
+  uses 2.6.
+- `components.json` for a Vite project uses `rsc: false`.
+- The platform documentation and code disagree on two tokens: `amber-text`
+  (documented `#784405`, code uses `var(--ink)`) and `selected-bg`
+  (documented `#EAF0F7`, code `#eaf0f8`). The portal follows the code and
+  raises the discrepancy with the platform owners.
+
+Drift: tokens are copied, not imported, so the portal builds and deploys
+on its own. `tokens.css` records the source commit. Re-syncing is a
+deliberate, reviewed change.
+
+`DESIGN_SYSTEM.md` (tokens, typography, components, usage rules) and
+`UI_UX_SPECIFICATION.md` (pages, layouts, interactions, accessibility) are
+written in Phase 03.
+
+## 13. Quota model (estimate, not a measurement)
+
+Assumptions: 10 active reviewers; 15 questions per reviewer-day, each
+opened twice; two sessions per reviewer-day; about 30 assignments per
+reviewer. Autosave follows D3 as approved: 2 s debounce and a 15 s minimum
+interval. Evidence comes from Hosting if D1 is confirmed; otherwise
+section reads add about 1 read per section opened.
+
+| Action | Firestore reads | Writes |
+| --- | --- | --- |
+| Session start: user doc, assignments and reviews (30 + 30) | about 61 | 0 |
+| Open a question: question doc plus rule lookups | about 3 | 0 |
+| Draft save: 2 rule lookups | 2 | 1 |
+| Submit: lookups, review and audit in one batch | about 4 | 2 |
+
+| Scenario | Saves per question | Reads per day | Writes per day |
+| --- | --- | --- | --- |
+| SRS §8 provisional | 20 | about 9,000 | about 3,300 |
+| Moderate editing | 40 | about 15,000 | about 6,300 |
+| Heavy editing | 80 | about 27,000 | about 12,300 |
+
+These leave headroom under 50,000 reads and 20,000 writes per day, but
+admin dashboards, retries and backups add to them. The emulator does not
+report billed reads, so these counts are derived from the rules (lookups
+per request, verified to stay within the 10 and 20 limits) and must be
+measured in a real project during the pilot (NFR-11).
+
+## 14. Risks
+
+| ID | Risk | Likelihood | Impact | Mitigation |
+| --- | --- | --- | --- | --- |
+| R1 | Spark quota exhaustion shuts Firestore off until month end (docs conflict) | Low–medium | High | Confirm before pilot; D3 throttling; monitor usage daily; operator runbook; never enable billing without approval |
+| R2 | Rules cannot express a validation within limits | Low (POC-A passed) | High | Headroom test in CI; Supabase fallback |
+| R3 | Rule logic diverges from legacy UI semantics | Low (0 of 1,000 parity mismatches) | High | Three-way parity tests kept in CI |
+| R4 | Reviewers find agent assessments in the public repository | Medium | Medium (research validity) | LQ-09 decision; documented limitation |
+| R5 | Operator credential leak (Admin SDK) | Low | High | Keys outside repo, least privilege, `.gitignore` guards, rotation |
+| R6 | Wrong Firestore region or account ownership is permanent | Medium | Medium | D6 before project creation |
+| R7 | Toolchain drift | Low | Low | Node 24 LTS (supported to April 2028) and Temurin JRE 21, both user-level; `engines` and `.nvmrc` pinned. `@firebase/rules-unit-testing` 6 needs Node 24.12 or later. |
+| R8 | Organisation policy blocks service-account key creation | Unknown | Medium | Decide credential method with the project owner (OQ-02) |
+| R9 | Concurrent edits from two tabs lose work | Low | Medium | Revision field enforced by rules (FR-036); verified in T10 |
+| R10 | Production rules evaluation differs from the emulator (expression accounting, limits) | Low–medium | High | Worst-case headroom 29%; re-run the rules suite against a controlled project before the pilot (Phase 10); keep the headroom test in CI |
+| R11 | Known advisories in dev and test tooling (`npm audit`: 20 entries from 6 root causes; see `POC_B_REPORT.md` §5). None is on the operator-script runtime path; no compatible fix exists upstream. | Medium | Low–medium (developer machines and CI) | Accepted with mitigations and re-check triggers; `npm audit` in CI from Phase 04; never use `--force` downgrades |
+| R12 | Unlicensed third-party assets enter the portal from draftly-platform `landing-page/` | Low | Medium | ADR-010 excludes that directory; licence files required for every reused asset |
+| R13 | Backup key lost (backups unreadable) or leaked (backups readable and forgeable) | Low | High | Named key custodian, second sealed copy in the team secret store, `0600` files, rotation procedure (Phase 10 runbook) |
+| R14 | Firebase Auth accounts are not in the backup; restoring into a new project breaks UID mapping | Low | Medium | Restore refuses a different project; account re-linking procedure needed before any project migration (Phase 10) |
+| R15 | Rules regressions erode the 29% evaluation headroom as features grow | Medium | High | `headroom.test.ts` gate (at least 20%) runs with every rules change and in CI |
+
+## 15. Traceability
+
+| SRS ID | Decision(s) |
+| --- | --- |
+| FR-001 to FR-006 | 001, 006, 009 |
+| FR-010 to FR-016 | 001, 009; `DATABASE_DESIGN.md` §3 |
+| FR-015, NFR-07 | 009, 010 |
+| FR-020 to FR-024 | 005, 009 |
+| FR-025, FR-037 | 004 |
+| FR-030 to FR-036, FR-038 | 003, 009 (D3); `DATABASE_DESIGN.md` §4–5 |
+| FR-040 to FR-047 | 002, 006, 007; `DATABASE_DESIGN.md` §6–7 |
+| NFR-01, NFR-11 | 001, 005, §13 |
+| NFR-02, NFR-12 | 003, 006; `SECURITY.md` |
+| NFR-04, NFR-06 | 003, 009, §13 |
+| NFR-09 | 003, 008, 009, 010 |
+| NFR-10 | 007; `POC_B_REPORT.md` |

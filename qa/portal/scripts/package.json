@@ -1,0 +1,14 @@
+{
+  "name": "@draftly-portal/scripts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Operator scripts (Admin SDK): research export, encrypted backup and verified restore. POC-B: emulator only.",
+  "type": "module",
+  "bin": {
+    "draftly-portal-ops": "./src/cli.ts"
+  },
+  "dependencies": {
+    "@draftly-portal/contract": "0.0.0",
+    "firebase-admin": "14.5.1"
+  }
+}

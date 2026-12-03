@@ -1,0 +1,23 @@
+node_modules/
+*.log
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+.firebase/
+coverage/
+reports/raw/
+# never commit credentials or local env
+*service-account*.json
+*.key.json
+.env*
+# operator outputs: backups, exports and keys must live outside the repository
+# (the scripts also refuse to write inside any Git work tree)
+*.dbk
+*.draftly-backup
+*.key
+*.pem
+backups/
+exports/
+draftly-review-*.json
+draftly-review-*.csv
+draftly-export-*.json
