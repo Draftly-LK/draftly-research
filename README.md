@@ -5,6 +5,10 @@ This repository holds the research side: the legal corpus, the extraction
 pipelines, and the retrieval engine. Everything it produces is
 `status=unverified` until a lawyer signs it off.
 
+The [submission index](final-submission/README.md) links to the final report,
+presentations, workshop paper, posters and product film. The [Obsidian vault](notes/Start%20Here.md)
+maps the research code, data and results.
+
 ## Retrieval engine pipeline status
 
 Stage-by-stage status of `src/draftly/retrieval/`, from raw corpus to a
