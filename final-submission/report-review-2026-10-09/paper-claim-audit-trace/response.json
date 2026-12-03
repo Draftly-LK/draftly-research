@@ -1,0 +1,2938 @@
+{
+  "audit_skill": "paper-claim-audit",
+  "verdict": "WARN",
+  "reason_code": "ambiguous_units_comparison_and_missing_evidence",
+  "summary": "Core corpus/split values and all 35 retrieval table cells match. Clarify occurrence units and unpaired enrichment, and attach missing historical/platform evidence.",
+  "audited_input_hashes": {
+    "D:/projects/Draftly-Project/draftly-research/archive/data/case laws/extract-rejects.csv": "sha256:afc0474903975b4014e989cf008e447c3a77c3d9aa9a72f47f0a3593eee7d04a",
+    "D:/projects/Draftly-Project/draftly-research/archive/data/case laws/rules.csv": "sha256:cc4bd0e3b06e314af40ff1539d2edc39e578977af7f5bac948d9aed5e1c5ee17",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/audits/authority-coverage.json": "sha256:b679248cfdbd8a234d2dcfd5b6a4c0c7d52700db8895d16ea66ca6100e8a1b7b",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/audits/candidate-funnel.json": "sha256:d4ba5b7c0b0d59a0845d509a4c1a05146e181bb54de8c45aacd75f92d148993c",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/audits/gold-funnel.json": "sha256:7d07e2050df7e8c1acdbb6729ba64267de038dd0ad00657e1d9565f222973e3a",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/audits/validation-report.json": "sha256:033a24e77168045960aeda75d799ab8eb632f0484bd4ad6a33e1fa8f0bf97230",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/benchmark/development-ids.json": "sha256:ad64d8931390e495a345bd4adaf841e353d090ca07c90fc8d49423b8e3676681",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl": "sha256:204adefaeff9d47d3ba41366a9daaada78c21fdf72e14a3dac30e82da5241cb9",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/benchmark/public-input.jsonl": "sha256:38136a341889e50d5277c2b536500201f916e77f5ddedb85735c26fb3434c2ef",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/benchmark/test-ids.json": "sha256:2c7b5187a35db1e937a647a42e5d6e7f9f892d47e76e737cc2d0ec05b8590dea",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/corpus/acts.jsonl": "sha256:56e3ff83c8c9cbc5ecd81baefa0cf06186f4c329b5be1443aa8bd6954ed8242c",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/corpus/edges.jsonl": "sha256:0717ca77cca2c9f3a0f34a29b718169e426e9d4e235e5efcbe247bd8b7f0f08c",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/corpus/manifest.json": "sha256:e493e162042bcf143d662669341f2528fd908de4e9047a2caf078753c8927dad",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/corpus/provisions.jsonl": "sha256:ae97948a79b6840bc664fbdf0277b14b9d42a8c4b0a0f3784d5b9025b6cb701e",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/corpus/sections.jsonl": "sha256:f6e8e3a0ba0f4d897377225f4700b623fa9160e12b69cfe06aa867088af7875a",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/configs/main-test.json": "sha256:b704d17f601e1af739aa553892aeff2b44690bbce664e42ccf709b4af4f25755",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/error-analysis/main-test/errors.jsonl": "sha256:e1740f942b4cc578e12a5cfc5b1f92e4d724df399c47e03a1dd7633247c3d447",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/error-analysis/main-test/taxonomy.json": "sha256:ede0ab31d04daaada469f0825b3d02d75a2b59b6f91b201995b7da2cdb154717",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S1_bm25.per-question.jsonl": "sha256:b0b110be7ae9603e0a400a5e5e754e2c238c048b63dcc6a240e18a330b9bd18f",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S2_bm25f.per-question.jsonl": "sha256:2b843a3eb3ed40e42431c6431e6114b9953eca6b7bc0d9c709954b2eb6e21e77",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S3_dense.per-question.jsonl": "sha256:03b3f24b62d90741d82fbb1044ce8699d7a4fd57b48b1e96a774c741b90a7168",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S4_hybrid_rrf.per-question.jsonl": "sha256:1e5f7000ca7a9c1d2af3aeb4e6b1fbb3bad3d29143e3d7939d5c8836e334718a",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S5_hybrid_rerank.per-question.jsonl": "sha256:57a0be7b6c1ac2382b7b5648b53013736733fae1bad63ed28e88e171395973db",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S6_hier.per-question.jsonl": "sha256:e0a5bb1838c869fc4d5731ee6c4f281106a6130c4062df01b82b5fb5a6ab6647",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S7_bundle.per-question.jsonl": "sha256:09aed48cc5e85145f79a1d5cbeeab309bd31645721f724b1d26c46061f598e91",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json": "sha256:46ae24f16db8b0d1dc7df7e8acdcd714eb5e2de22965361cf80c1b89dfb46d48",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/A10_no_expansion.jsonl": "sha256:47d178193ec19338f63c251e7581d8f38de999f91a5199a03077972f8e8a592b",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S1_bm25.jsonl": "sha256:ebdd8a10c1ddbaad2adcc41cd9aadc20cb9acbb57b6f9fa5fb027b790d230002",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S2_bm25f.jsonl": "sha256:fdd8dc2b40ce5b494fd9f08f017080f4d748f6d2b7b8a1cba63035c010a225a0",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S3_dense.jsonl": "sha256:8bb3c289352f0347dfe28016a088434f26a2b6e0ad69e8080bfbf70fbeb3eb59",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S4_hybrid_rrf.jsonl": "sha256:3c7f70cfd45f0f03ed3d05c1078ada4a77c550d47757c8bddcf68d1b2912c93f",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S5_hybrid_rerank.jsonl": "sha256:fec535d9e9bdc62d534d65d5f47345cadfa0671faa3b2e2064d93c3526dcbf84",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S6_hier.jsonl": "sha256:c6f4928c8ca67c59bbe603e7210c6b1b7a69b604f432656f6bc455f6b5346c49",
+    "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S7_bundle.jsonl": "sha256:8b5c946ee26602291d18e8bd093e3bea6aeb1826b4526f0062e92a83280ec1a6",
+    "D:/projects/Draftly-Project/draftly-research/data/legal-sources/manifests/case-law-commonlii-index.csv": "sha256:0ba4f1b46405ef62db137609f5083bb1cd531f6feace51bde27cf25fd447f1ab",
+    "D:/projects/Draftly-Project/draftly-research/data/legal-sources/manifests/case-law-courts.csv": "sha256:e16a24bc8e6286fd5eeedc4240ed0017290cf2b3fb5c7059a9cee6392e4376a1",
+    "D:/projects/Draftly-Project/draftly-research/evaluation/runs/similar-case-retrieval-v1-rebaseline/metrics.json": "sha256:144a34244d767c9174dc0ca6fdc32b966387784e615efb3032581697d9e49c04",
+    "D:/projects/Draftly-Project/draftly-research/evaluation/runs/similar-case-retrieval-v1/metrics.json": "sha256:672ad87cc8b59483d9c43695f5a2e70ae2c95411b0303c03678382ce8b2a2678",
+    "D:/projects/Draftly-Project/draftly-research/evaluation/runs/similar-case-retrieval-v2/metrics.json": "sha256:12c292d65380ddfe5467943e21409e3c8dfe728e6af1f1aa044cf9f7f9ae7e42",
+    "D:/projects/Draftly-Project/draftly-research/evaluation/runs/similar-case-retrieval-v3/metrics.json": "sha256:f8b6fce4268e263b13153815ef48d2284d20fa529fa415243c6d054beb406c42",
+    "D:/projects/Draftly-Project/draftly-research/evaluation/runs/similar-case-retrieval-v4/metrics.json": "sha256:44dd001ce4b51ac2572563c7d440f9949c180ee40645fab5c4875b5b0c97bbb4",
+    "D:/projects/Draftly-Project/draftly-research/evaluation/runs/similar-case-retrieval-v5/metrics.json": "sha256:253d6d2c68fa5e8db6ad081e06ae954908a6ff0f5e120c86d9e411f7a17bec81",
+    "D:/projects/Draftly-Project/draftly-research/evaluation/runs/similar-case-retrieval-v6/metrics.json": "sha256:b00673ed72c919d303bd22320f6865b82e5486026baf66a8ea692d95eba1da44",
+    "D:/projects/Draftly-Project/draftly-research/evaluation/runs/similar-case-retrieval-v7/metrics.json": "sha256:e7b1a2aadd213b4a509040fa554fc1ea7a52dbf26b612d723a4df15dbaeb6752",
+    "D:/projects/Draftly-Project/draftly-research/evaluation/runs/similar-case-retrieval-v8/metrics.json": "sha256:0cca667926469dd984980439aa2db649a0a4d696ba8c0a0d5deb56fe5c1310a2",
+    "final-report.tex": "sha256:caacfd2dd1bebcbbe8d88da8ffefd4e66cbac9a4fa4a487aef882c9e072653ac",
+    "D:/projects/Draftly-Project/draftly-research/ocr-benchmark/reports/metrics.json": "sha256:2feaf38f911358d668a7c4076e3fc70c1b8b9dcbee1da9d7bcc2ca7130020fbd",
+    "D:/projects/Draftly-Project/draftly-research/ocr-benchmark/reports/vision-corpus-metrics.json": "sha256:2e48a00ad08ae891db13085610a019aae51a45ee35316256a75801231536661d",
+    "D:/projects/Draftly-Project/draftly-research/research-paper/neurips_2026.tex": "sha256:1b6e2164148ea07dbde91d3d7a1346d7e3bd72b1d555fea72216bda78081622b",
+    "D:/projects/Draftly-Project/draftly-research/research-paper/paper-numbers.tex": "sha256:56db2fb7e03ac6e6e8333ed7c0b316ef3b07ba4c8b0fbd17e414f73ee821aa14",
+    "D:/projects/Draftly-Project/draftly-research/research-paper/tables/ablations.tex": "sha256:261897c696150fc29efad4c06c4922af36b5919a7ddf17e21761179ae737f511",
+    "D:/projects/Draftly-Project/draftly-research/research-paper/tables/config.tex": "sha256:80579b9cd5908909820ac509caaf8763d3e867e7262ee09be7e8203ad06154ad",
+    "D:/projects/Draftly-Project/draftly-research/research-paper/tables/example.tex": "sha256:989ae873de03e798cfe3b2fdb7a9b2720ca6fc1c51574a323df101304ad80180",
+    "D:/projects/Draftly-Project/draftly-research/research-paper/tables/main-ci.tex": "sha256:21a35553f5412d1aca4669fc8672b0f004aa3d1937e29ce2718e7dbd81c4cccb",
+    "D:/projects/Draftly-Project/draftly-research/research-paper/tables/main.tex": "sha256:0f8dcc12f9c7c4bb61118588637d818244a7b740f2601e5c461b82f6db308ac4",
+    "D:/projects/Draftly-Project/draftly-research/research-paper/tables/statutes.tex": "sha256:7c2d7640ce123123f5bdfb422dfd4d809ea1aa3b227f9f2120d3de3e7f052a54",
+    "D:/projects/Draftly-Project/draftly-research/scripts/case-law-information-extraction/output/case_meta.csv": "sha256:4fc1507fe6b08d5e85a555fe958b0261fe74a076aa5d94739d119c8d9e3f653b",
+    "D:/projects/Draftly-Project/draftly-research/scripts/case-law-information-extraction/output/extract-rejects.csv": "sha256:7eb6501e121e991c6807151827b4aec3544a09e31477e5be417b7b0feb03a183",
+    "D:/projects/Draftly-Project/draftly-research/scripts/case-law-information-extraction/output/rules.csv": "sha256:42de75d38c3a4c1936001f4543d0c1a38b4d5c6b2c3e74babee01c6a1c494529",
+    "D:/projects/Draftly-Project/draftly-research/scripts/case-law-information-extraction/output/rules_high_confidence.csv": "sha256:d64a312ad1338dd2e6a2ad5555a119dd08d96b9ec558ae4010a1f1e2cb751887",
+    "D:/projects/Draftly-Project/draftly-research/scripts/case-law-information-extraction/output/v1-backup/case_meta.csv": "sha256:9d512ca47679c5c4e6869046eb6246c5e78bd91e86e8f3d5c52a753038038ad5",
+    "D:/projects/Draftly-Project/draftly-research/scripts/case-law-information-extraction/output/v1-backup/extract-rejects.csv": "sha256:205fbab82880896f4533295a5190b036c6e3b55eae169da2e0af553593e2e1de",
+    "D:/projects/Draftly-Project/draftly-research/scripts/case-law-information-extraction/output/v1-backup/rules.csv": "sha256:11ecf60123535c130655c1f9a74ea69e3a3038e19f3f3a464ac006d651162b9b",
+    "D:/projects/Draftly-Project/draftly-research/scripts/case-law-information-extraction/output/v1-backup/rules_high_confidence.csv": "sha256:95b129322d2a78bccdea1f34be90a51f8b8c38bad81c29fbbced9c130b6c5e9b"
+  },
+  "trace_path": "final-submission/report-review-2026-10-09/paper-claim-audit-trace",
+  "thread_id": "/root/report_claim_audit",
+  "executor_model": "Codex; exact runtime model not exposed",
+  "executor_family": "openai",
+  "reviewer_model": "Codex; exact runtime model not exposed",
+  "reviewer_family": "openai",
+  "review_independence": "same-family",
+  "acceptance_status": "provisional",
+  "reviewer_reasoning": "inherited; exact runtime setting not exposed",
+  "generated_at": "2026-10-09T15:45:15.309977+00:00",
+  "render_html": false,
+  "scope": {
+    "excluded": [
+      "data/raw",
+      "executor-written Markdown context/summaries/reviews/logs",
+      "legal correctness",
+      "external bibliographic metadata",
+      "platform implementation correctness",
+      "visual figure audit"
+    ],
+    "note": "Fresh file-path-only initial task. Later parent findings were not used as evidence. Missing-evidence claims are restricted to consulted artifacts; planned events, page/figure numbering, typography and bibliographic numbers excluded."
+  },
+  "details": {
+    "total_claims": 107,
+    "status_counts": {
+      "exact_match": 36,
+      "rounding_ok": 36,
+      "ambiguous_mapping": 4,
+      "missing_evidence": 31
+    },
+    "claims": [
+      {
+        "claim_id": 1,
+        "location": "final-report.tex:185",
+        "line": 185,
+        "title": "Principal enactments",
+        "paper_text": "The research corpus contains 52 principal enactments and 60 amending Acts, 4,557 sections, 17,854 sub-section provisions, and 6,346 typed edges. Edges encode definitions, exceptions, qualifications, procedural requirements, cross-references, and amendments. The 16 Law College examination papers were split into 667 atomic questions. After eligibility review and two-agent annotation, 50 statute-only questions in 40 matters formed the scored benchmark, with 84 distinct provisions proposed as indispensable. A deterministic validator checked section identifiers and verbatim excerpts. This verifies that a label points to text in the frozen corpus; it does not establish that the provision is legally indispensable. Fig. 6 shows the proposed annotation process and its planned human legal review. The three-attorney validation shown there has not run.",
+        "paper_value": 52,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/corpus/manifest.json"
+        ],
+        "evidence_value": 52,
+        "status": "exact_match",
+        "details": "",
+        "severity": "info",
+        "occurrence_lines": [
+          73,
+          185,
+          265
+        ]
+      },
+      {
+        "claim_id": 2,
+        "location": "final-report.tex:185",
+        "line": 185,
+        "title": "Amending Acts",
+        "paper_text": "The research corpus contains 52 principal enactments and 60 amending Acts, 4,557 sections, 17,854 sub-section provisions, and 6,346 typed edges. Edges encode definitions, exceptions, qualifications, procedural requirements, cross-references, and amendments. The 16 Law College examination papers were split into 667 atomic questions. After eligibility review and two-agent annotation, 50 statute-only questions in 40 matters formed the scored benchmark, with 84 distinct provisions proposed as indispensable. A deterministic validator checked section identifiers and verbatim excerpts. This verifies that a label points to text in the frozen corpus; it does not establish that the provision is legally indispensable. Fig. 6 shows the proposed annotation process and its planned human legal review. The three-attorney validation shown there has not run.",
+        "paper_value": 60,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/corpus/manifest.json"
+        ],
+        "evidence_value": 60,
+        "status": "exact_match",
+        "details": "60 non-principal act records; corpus kind label is amendment.",
+        "severity": "info",
+        "occurrence_lines": [
+          73,
+          185,
+          265
+        ]
+      },
+      {
+        "claim_id": 3,
+        "location": "final-report.tex:89",
+        "line": 89,
+        "title": "All enactments",
+        "paper_text": "Three consultations with lawyers and legal experts, recorded in the mid-evaluation materials, described how junior practitioners assemble legal authority and client evidence across several publishers and formats. The difficulty is more than locating a document. A partial answer can look well supported while omitting a definition, exception, or procedural provision on which the transaction turns. The corpus assembled for this project contains 112 principal and amending Acts. In the separate case-law linking work, some judgments refer to statutory provisions that changed after the decision, which also makes the date of the question material. Scanned evidence creates another source of uncertainty: reading a parcel identifier incorrectly can change the subject of the matter. These observations motivated two linked tasks: measure whether retrieval supplies complete statutory authority, and make every machine-produced candidate reviewable in a lawyer-owned workflow.",
+        "paper_value": 112,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/corpus/manifest.json"
+        ],
+        "evidence_value": 112,
+        "status": "exact_match",
+        "details": "",
+        "severity": "info",
+        "occurrence_lines": [
+          89
+        ]
+      },
+      {
+        "claim_id": 4,
+        "location": "final-report.tex:185",
+        "line": 185,
+        "title": "Sections",
+        "paper_text": "The research corpus contains 52 principal enactments and 60 amending Acts, 4,557 sections, 17,854 sub-section provisions, and 6,346 typed edges. Edges encode definitions, exceptions, qualifications, procedural requirements, cross-references, and amendments. The 16 Law College examination papers were split into 667 atomic questions. After eligibility review and two-agent annotation, 50 statute-only questions in 40 matters formed the scored benchmark, with 84 distinct provisions proposed as indispensable. A deterministic validator checked section identifiers and verbatim excerpts. This verifies that a label points to text in the frozen corpus; it does not establish that the provision is legally indispensable. Fig. 6 shows the proposed annotation process and its planned human legal review. The three-attorney validation shown there has not run.",
+        "paper_value": 4557,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/corpus/manifest.json"
+        ],
+        "evidence_value": 4557,
+        "status": "exact_match",
+        "details": "",
+        "severity": "info",
+        "occurrence_lines": [
+          73,
+          185
+        ]
+      },
+      {
+        "claim_id": 5,
+        "location": "final-report.tex:185",
+        "line": 185,
+        "title": "Subsection provision nodes",
+        "paper_text": "The research corpus contains 52 principal enactments and 60 amending Acts, 4,557 sections, 17,854 sub-section provisions, and 6,346 typed edges. Edges encode definitions, exceptions, qualifications, procedural requirements, cross-references, and amendments. The 16 Law College examination papers were split into 667 atomic questions. After eligibility review and two-agent annotation, 50 statute-only questions in 40 matters formed the scored benchmark, with 84 distinct provisions proposed as indispensable. A deterministic validator checked section identifiers and verbatim excerpts. This verifies that a label points to text in the frozen corpus; it does not establish that the provision is legally indispensable. Fig. 6 shows the proposed annotation process and its planned human legal review. The three-attorney validation shown there has not run.",
+        "paper_value": 17854,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/corpus/manifest.json"
+        ],
+        "evidence_value": 17854,
+        "status": "exact_match",
+        "details": "",
+        "severity": "info",
+        "occurrence_lines": [
+          185
+        ]
+      },
+      {
+        "claim_id": 6,
+        "location": "final-report.tex:185",
+        "line": 185,
+        "title": "Typed edges",
+        "paper_text": "The research corpus contains 52 principal enactments and 60 amending Acts, 4,557 sections, 17,854 sub-section provisions, and 6,346 typed edges. Edges encode definitions, exceptions, qualifications, procedural requirements, cross-references, and amendments. The 16 Law College examination papers were split into 667 atomic questions. After eligibility review and two-agent annotation, 50 statute-only questions in 40 matters formed the scored benchmark, with 84 distinct provisions proposed as indispensable. A deterministic validator checked section identifiers and verbatim excerpts. This verifies that a label points to text in the frozen corpus; it does not establish that the provision is legally indispensable. Fig. 6 shows the proposed annotation process and its planned human legal review. The three-attorney validation shown there has not run.",
+        "paper_value": 6346,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/corpus/manifest.json"
+        ],
+        "evidence_value": 6346,
+        "status": "exact_match",
+        "details": "",
+        "severity": "info",
+        "occurrence_lines": [
+          73,
+          185
+        ]
+      },
+      {
+        "claim_id": 7,
+        "location": "final-report.tex:185",
+        "line": 185,
+        "title": "Examination papers",
+        "paper_text": "The research corpus contains 52 principal enactments and 60 amending Acts, 4,557 sections, 17,854 sub-section provisions, and 6,346 typed edges. Edges encode definitions, exceptions, qualifications, procedural requirements, cross-references, and amendments. The 16 Law College examination papers were split into 667 atomic questions. After eligibility review and two-agent annotation, 50 statute-only questions in 40 matters formed the scored benchmark, with 84 distinct provisions proposed as indispensable. A deterministic validator checked section identifiers and verbatim excerpts. This verifies that a label points to text in the frozen corpus; it does not establish that the provision is legally indispensable. Fig. 6 shows the proposed annotation process and its planned human legal review. The three-attorney validation shown there has not run.",
+        "paper_value": 16,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/audits/candidate-funnel.json"
+        ],
+        "evidence_value": 16,
+        "status": "exact_match",
+        "details": "",
+        "severity": "info",
+        "occurrence_lines": [
+          185,
+          254,
+          266
+        ]
+      },
+      {
+        "claim_id": 8,
+        "location": "final-report.tex:185",
+        "line": 185,
+        "title": "Atomic questions",
+        "paper_text": "The research corpus contains 52 principal enactments and 60 amending Acts, 4,557 sections, 17,854 sub-section provisions, and 6,346 typed edges. Edges encode definitions, exceptions, qualifications, procedural requirements, cross-references, and amendments. The 16 Law College examination papers were split into 667 atomic questions. After eligibility review and two-agent annotation, 50 statute-only questions in 40 matters formed the scored benchmark, with 84 distinct provisions proposed as indispensable. A deterministic validator checked section identifiers and verbatim excerpts. This verifies that a label points to text in the frozen corpus; it does not establish that the provision is legally indispensable. Fig. 6 shows the proposed annotation process and its planned human legal review. The three-attorney validation shown there has not run.",
+        "paper_value": 667,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/audits/candidate-funnel.json"
+        ],
+        "evidence_value": 667,
+        "status": "exact_match",
+        "details": "",
+        "severity": "info",
+        "occurrence_lines": [
+          185,
+          254,
+          266
+        ]
+      },
+      {
+        "claim_id": 9,
+        "location": "final-report.tex:185",
+        "line": 185,
+        "title": "Benchmark questions",
+        "paper_text": "The research corpus contains 52 principal enactments and 60 amending Acts, 4,557 sections, 17,854 sub-section provisions, and 6,346 typed edges. Edges encode definitions, exceptions, qualifications, procedural requirements, cross-references, and amendments. The 16 Law College examination papers were split into 667 atomic questions. After eligibility review and two-agent annotation, 50 statute-only questions in 40 matters formed the scored benchmark, with 84 distinct provisions proposed as indispensable. A deterministic validator checked section identifiers and verbatim excerpts. This verifies that a label points to text in the frozen corpus; it does not establish that the provision is legally indispensable. Fig. 6 shows the proposed annotation process and its planned human legal review. The three-attorney validation shown there has not run.",
+        "paper_value": 50,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/audits/candidate-funnel.json"
+        ],
+        "evidence_value": 50,
+        "status": "exact_match",
+        "details": "",
+        "severity": "info",
+        "occurrence_lines": [
+          73,
+          185,
+          266
+        ]
+      },
+      {
+        "claim_id": 10,
+        "location": "final-report.tex:185",
+        "line": 185,
+        "title": "Benchmark matters",
+        "paper_text": "The research corpus contains 52 principal enactments and 60 amending Acts, 4,557 sections, 17,854 sub-section provisions, and 6,346 typed edges. Edges encode definitions, exceptions, qualifications, procedural requirements, cross-references, and amendments. The 16 Law College examination papers were split into 667 atomic questions. After eligibility review and two-agent annotation, 50 statute-only questions in 40 matters formed the scored benchmark, with 84 distinct provisions proposed as indispensable. A deterministic validator checked section identifiers and verbatim excerpts. This verifies that a label points to text in the frozen corpus; it does not establish that the provision is legally indispensable. Fig. 6 shows the proposed annotation process and its planned human legal review. The three-attorney validation shown there has not run.",
+        "paper_value": 40,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/audits/candidate-funnel.json"
+        ],
+        "evidence_value": 40,
+        "status": "exact_match",
+        "details": "",
+        "severity": "info",
+        "occurrence_lines": [
+          185
+        ]
+      },
+      {
+        "claim_id": 11,
+        "location": "final-report.tex:185",
+        "line": 185,
+        "title": "Distinct indispensable sections",
+        "paper_text": "The research corpus contains 52 principal enactments and 60 amending Acts, 4,557 sections, 17,854 sub-section provisions, and 6,346 typed edges. Edges encode definitions, exceptions, qualifications, procedural requirements, cross-references, and amendments. The 16 Law College examination papers were split into 667 atomic questions. After eligibility review and two-agent annotation, 50 statute-only questions in 40 matters formed the scored benchmark, with 84 distinct provisions proposed as indispensable. A deterministic validator checked section identifiers and verbatim excerpts. This verifies that a label points to text in the frozen corpus; it does not establish that the provision is legally indispensable. Fig. 6 shows the proposed annotation process and its planned human legal review. The three-attorney validation shown there has not run.",
+        "paper_value": 84,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/audits/candidate-funnel.json"
+        ],
+        "evidence_value": 84,
+        "status": "exact_match",
+        "details": "",
+        "severity": "info",
+        "occurrence_lines": [
+          185
+        ]
+      },
+      {
+        "claim_id": 12,
+        "location": "final-report.tex:361",
+        "line": 361,
+        "title": "Test questions",
+        "paper_text": "Retrieval was scored on 40 test questions grouped into 32 matters. Indispensable recall at 20, R@20, averages the fraction of each question's indispensable sections retrieved. Complete-indispensable recall at 20, C@20, credits a question only when all of its indispensable sections appear in the first 20 results. Question scores were averaged within each matter and then across matters; 95 percent intervals used 2,000 matter-level bootstrap resamples. All labels are agent-produced proposed gold and remain subject to attorney review. Table 4 reports the seven main systems.",
+        "paper_value": 40,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/audits/candidate-funnel.json"
+        ],
+        "evidence_value": 40,
+        "status": "exact_match",
+        "details": "",
+        "severity": "info",
+        "occurrence_lines": [
+          73,
+          361,
+          386,
+          395
+        ]
+      },
+      {
+        "claim_id": 13,
+        "location": "final-report.tex:361",
+        "line": 361,
+        "title": "Test matters",
+        "paper_text": "Retrieval was scored on 40 test questions grouped into 32 matters. Indispensable recall at 20, R@20, averages the fraction of each question's indispensable sections retrieved. Complete-indispensable recall at 20, C@20, credits a question only when all of its indispensable sections appear in the first 20 results. Question scores were averaged within each matter and then across matters; 95 percent intervals used 2,000 matter-level bootstrap resamples. All labels are agent-produced proposed gold and remain subject to attorney review. Table 4 reports the seven main systems.",
+        "paper_value": 32,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/audits/candidate-funnel.json"
+        ],
+        "evidence_value": 32,
+        "status": "exact_match",
+        "details": "",
+        "severity": "info",
+        "occurrence_lines": [
+          73,
+          361,
+          386
+        ]
+      },
+      {
+        "claim_id": 14,
+        "location": "final-report.tex:361",
+        "line": 361,
+        "title": "Bootstrap resamples",
+        "paper_text": "Retrieval was scored on 40 test questions grouped into 32 matters. Indispensable recall at 20, R@20, averages the fraction of each question's indispensable sections retrieved. Complete-indispensable recall at 20, C@20, credits a question only when all of its indispensable sections appear in the first 20 results. Question scores were averaged within each matter and then across matters; 95 percent intervals used 2,000 matter-level bootstrap resamples. All labels are agent-produced proposed gold and remain subject to attorney review. Table 4 reports the seven main systems.",
+        "paper_value": 2000,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/audits/candidate-funnel.json"
+        ],
+        "evidence_value": 2000,
+        "status": "exact_match",
+        "details": "",
+        "severity": "info",
+        "occurrence_lines": [
+          361
+        ]
+      },
+      {
+        "claim_id": 15,
+        "location": "final-report.tex:196",
+        "line": 196,
+        "title": "Main retrievers",
+        "paper_text": "Seven retrievers share the same questions and corpus. The lexical systems use ordinary and field-weighted BM25. Dense retrieval ranks overlapping windows of long sections. Hybrid retrieval fuses lexical and dense ranks. A further variant reranks candidates with a cross-encoder. Hierarchical retrieval first selects likely Acts, while the structure-aware variant expands selected section seeds along typed edges and applies a temporal filter. Fig. 7 shows the corpus, tested alternatives, and the all-or-nothing evaluation rule. It is a research diagram, not a diagram of the currently deployed lexical index.",
+        "paper_value": 7,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/audits/candidate-funnel.json"
+        ],
+        "evidence_value": 7,
+        "status": "exact_match",
+        "details": "",
+        "severity": "info",
+        "occurrence_lines": [
+          73,
+          99,
+          196,
+          226,
+          243,
+          361,
+          406
+        ]
+      },
+      {
+        "claim_id": 16,
+        "location": "final-report.tex:361",
+        "line": 361,
+        "title": "95 percent matter bootstrap intervals",
+        "paper_text": "Retrieval was scored on 40 test questions grouped into 32 matters. Indispensable recall at 20, R@20, averages the fraction of each question's indispensable sections retrieved. Complete-indispensable recall at 20, C@20, credits a question only when all of its indispensable sections appear in the first 20 results. Question scores were averaged within each matter and then across matters; 95 percent intervals used 2,000 matter-level bootstrap resamples. All labels are agent-produced proposed gold and remain subject to attorney review. Table 4 reports the seven main systems.",
+        "paper_value": 95,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json"
+        ],
+        "evidence_value": {
+          "field": "ci95",
+          "resamples": 2000,
+          "seed": 13
+        },
+        "status": "exact_match",
+        "details": "Metadata agrees; population coverage of intervals is not assessed.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 17,
+        "location": "final-report.tex:361",
+        "line": 361,
+        "title": "Metric definitions and matter averaging",
+        "paper_text": "Retrieval was scored on 40 test questions grouped into 32 matters. Indispensable recall at 20, R@20, averages the fraction of each question's indispensable sections retrieved. Complete-indispensable recall at 20, C@20, credits a question only when all of its indispensable sections appear in the first 20 results. Question scores were averaged within each matter and then across matters; 95 percent intervals used 2,000 matter-level bootstrap resamples. All labels are agent-produced proposed gold and remain subject to attorney review. Table 4 reports the seven main systems.",
+        "paper_value": "R@20, C@20; within-matter then across-matter averaging",
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json"
+        ],
+        "evidence_value": {
+          "S1_bm25": {
+            "matter_macro": {
+              "recall@20": 0.4914265422077922,
+              "complete@10": 0.25,
+              "complete@20": 0.28125,
+              "mrr": 0.5033854166666667,
+              "act_acc@10": 0.71875,
+              "latency_ms": 16.028125
+            },
+            "disagreements": [],
+            "hard_completions": 0.0
+          },
+          "S2_bm25f": {
+            "matter_macro": {
+              "recall@20": 0.4824979707792208,
+              "complete@10": 0.25,
+              "complete@20": 0.28125,
+              "mrr": 0.540141369047619,
+              "act_acc@10": 0.671875,
+              "latency_ms": 14.387500000000001
+            },
+            "disagreements": [],
+            "hard_completions": 0.0
+          },
+          "S3_dense": {
+            "matter_macro": {
+              "recall@20": 0.37926136363636365,
+              "complete@10": 0.125,
+              "complete@20": 0.1875,
+              "mrr": 0.3157501352813853,
+              "act_acc@10": 0.5625,
+              "latency_ms": 521.490625
+            },
+            "disagreements": [],
+            "hard_completions": 0.0
+          },
+          "S4_hybrid_rrf": {
+            "matter_macro": {
+              "recall@20": 0.5455560064935064,
+              "complete@10": 0.265625,
+              "complete@20": 0.34375,
+              "mrr": 0.5430415134803922,
+              "act_acc@10": 0.625,
+              "latency_ms": 16.8515625
+            },
+            "disagreements": [],
+            "hard_completions": 0.0
+          },
+          "S5_hybrid_rerank": {
+            "matter_macro": {
+              "recall@20": 0.4128111471861472,
+              "complete@10": 0.125,
+              "complete@20": 0.234375,
+              "mrr": 0.22340807170770405,
+              "act_acc@10": 0.5625,
+              "latency_ms": 6811.5328125
+            },
+            "disagreements": [],
+            "hard_completions": 0.0
+          },
+          "S6_hier": {
+            "matter_macro": {
+              "recall@20": 0.4960768398268398,
+              "complete@10": 0.296875,
+              "complete@20": 0.375,
+              "mrr": 0.5086805555555556,
+              "act_acc@10": 0.46875,
+              "latency_ms": 35.24375
+            },
+            "disagreements": [],
+            "hard_completions": 0.0
+          },
+          "S7_bundle": {
+            "matter_macro": {
+              "recall@20": 0.4804518398268398,
+              "complete@10": 0.28125,
+              "complete@20": 0.3125,
+              "mrr": 0.4953125,
+              "act_acc@10": 0.46875,
+              "latency_ms": 906.2328125
+            },
+            "disagreements": [],
+            "hard_completions": 0.0
+          }
+        },
+        "status": "exact_match",
+        "details": "R@20, C@10/20, MRR and Act@10 independently recomputed from raw rankings. No disagreement.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 18,
+        "location": "final-report.tex:372",
+        "line": 372,
+        "title": "S1_bm25 recall@20",
+        "paper_text": "BM25 & 0.491 & 0.250 & 0.281 & 0.503 & 0.719 \\\\",
+        "paper_value": 0.491,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S1_bm25.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S1_bm25.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.4914265422077922,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 19,
+        "location": "final-report.tex:372",
+        "line": 372,
+        "title": "S1_bm25 complete@10",
+        "paper_text": "BM25 & 0.491 & 0.250 & 0.281 & 0.503 & 0.719 \\\\",
+        "paper_value": 0.25,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S1_bm25.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S1_bm25.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.25,
+        "status": "exact_match",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 20,
+        "location": "final-report.tex:372",
+        "line": 372,
+        "title": "S1_bm25 complete@20",
+        "paper_text": "BM25 & 0.491 & 0.250 & 0.281 & 0.503 & 0.719 \\\\",
+        "paper_value": 0.281,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S1_bm25.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S1_bm25.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.28125,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 21,
+        "location": "final-report.tex:372",
+        "line": 372,
+        "title": "S1_bm25 mrr",
+        "paper_text": "BM25 & 0.491 & 0.250 & 0.281 & 0.503 & 0.719 \\\\",
+        "paper_value": 0.503,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S1_bm25.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S1_bm25.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.5033854166666667,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 22,
+        "location": "final-report.tex:372",
+        "line": 372,
+        "title": "S1_bm25 act_acc@10",
+        "paper_text": "BM25 & 0.491 & 0.250 & 0.281 & 0.503 & 0.719 \\\\",
+        "paper_value": 0.719,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S1_bm25.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S1_bm25.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.71875,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 23,
+        "location": "final-report.tex:373",
+        "line": 373,
+        "title": "S2_bm25f recall@20",
+        "paper_text": "Field-weighted BM25 & 0.482 & 0.250 & 0.281 & 0.540 & 0.672 \\\\",
+        "paper_value": 0.482,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S2_bm25f.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S2_bm25f.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.4824979707792208,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 24,
+        "location": "final-report.tex:373",
+        "line": 373,
+        "title": "S2_bm25f complete@10",
+        "paper_text": "Field-weighted BM25 & 0.482 & 0.250 & 0.281 & 0.540 & 0.672 \\\\",
+        "paper_value": 0.25,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S2_bm25f.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S2_bm25f.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.25,
+        "status": "exact_match",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 25,
+        "location": "final-report.tex:373",
+        "line": 373,
+        "title": "S2_bm25f complete@20",
+        "paper_text": "Field-weighted BM25 & 0.482 & 0.250 & 0.281 & 0.540 & 0.672 \\\\",
+        "paper_value": 0.281,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S2_bm25f.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S2_bm25f.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.28125,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 26,
+        "location": "final-report.tex:373",
+        "line": 373,
+        "title": "S2_bm25f mrr",
+        "paper_text": "Field-weighted BM25 & 0.482 & 0.250 & 0.281 & 0.540 & 0.672 \\\\",
+        "paper_value": 0.54,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S2_bm25f.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S2_bm25f.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.5401413690476191,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 27,
+        "location": "final-report.tex:373",
+        "line": 373,
+        "title": "S2_bm25f act_acc@10",
+        "paper_text": "Field-weighted BM25 & 0.482 & 0.250 & 0.281 & 0.540 & 0.672 \\\\",
+        "paper_value": 0.672,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S2_bm25f.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S2_bm25f.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.671875,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 28,
+        "location": "final-report.tex:374",
+        "line": 374,
+        "title": "S3_dense recall@20",
+        "paper_text": "Dense BGE & 0.379 & 0.125 & 0.188 & 0.316 & 0.562 \\\\",
+        "paper_value": 0.379,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S3_dense.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S3_dense.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.3792613636363636,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 29,
+        "location": "final-report.tex:374",
+        "line": 374,
+        "title": "S3_dense complete@10",
+        "paper_text": "Dense BGE & 0.379 & 0.125 & 0.188 & 0.316 & 0.562 \\\\",
+        "paper_value": 0.125,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S3_dense.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S3_dense.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.125,
+        "status": "exact_match",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 30,
+        "location": "final-report.tex:374",
+        "line": 374,
+        "title": "S3_dense complete@20",
+        "paper_text": "Dense BGE & 0.379 & 0.125 & 0.188 & 0.316 & 0.562 \\\\",
+        "paper_value": 0.188,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S3_dense.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S3_dense.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.1875,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 31,
+        "location": "final-report.tex:374",
+        "line": 374,
+        "title": "S3_dense mrr",
+        "paper_text": "Dense BGE & 0.379 & 0.125 & 0.188 & 0.316 & 0.562 \\\\",
+        "paper_value": 0.316,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S3_dense.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S3_dense.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.3157501352813853,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 32,
+        "location": "final-report.tex:374",
+        "line": 374,
+        "title": "S3_dense act_acc@10",
+        "paper_text": "Dense BGE & 0.379 & 0.125 & 0.188 & 0.316 & 0.562 \\\\",
+        "paper_value": 0.562,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S3_dense.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S3_dense.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.5625,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 33,
+        "location": "final-report.tex:375",
+        "line": 375,
+        "title": "S4_hybrid_rrf recall@20",
+        "paper_text": "Hybrid rank fusion & 0.546 & 0.266 & 0.344 & 0.543 & 0.625 \\\\",
+        "paper_value": 0.546,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S4_hybrid_rrf.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S4_hybrid_rrf.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.5455560064935064,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 34,
+        "location": "final-report.tex:375",
+        "line": 375,
+        "title": "S4_hybrid_rrf complete@10",
+        "paper_text": "Hybrid rank fusion & 0.546 & 0.266 & 0.344 & 0.543 & 0.625 \\\\",
+        "paper_value": 0.266,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S4_hybrid_rrf.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S4_hybrid_rrf.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.265625,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 35,
+        "location": "final-report.tex:375",
+        "line": 375,
+        "title": "S4_hybrid_rrf complete@20",
+        "paper_text": "Hybrid rank fusion & 0.546 & 0.266 & 0.344 & 0.543 & 0.625 \\\\",
+        "paper_value": 0.344,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S4_hybrid_rrf.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S4_hybrid_rrf.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.34375,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 36,
+        "location": "final-report.tex:375",
+        "line": 375,
+        "title": "S4_hybrid_rrf mrr",
+        "paper_text": "Hybrid rank fusion & 0.546 & 0.266 & 0.344 & 0.543 & 0.625 \\\\",
+        "paper_value": 0.543,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S4_hybrid_rrf.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S4_hybrid_rrf.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.5430415134803922,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 37,
+        "location": "final-report.tex:375",
+        "line": 375,
+        "title": "S4_hybrid_rrf act_acc@10",
+        "paper_text": "Hybrid rank fusion & 0.546 & 0.266 & 0.344 & 0.543 & 0.625 \\\\",
+        "paper_value": 0.625,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S4_hybrid_rrf.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S4_hybrid_rrf.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.625,
+        "status": "exact_match",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 38,
+        "location": "final-report.tex:376",
+        "line": 376,
+        "title": "S5_hybrid_rerank recall@20",
+        "paper_text": "Hybrid plus cross-encoder & 0.413 & 0.125 & 0.234 & 0.223 & 0.562 \\\\",
+        "paper_value": 0.413,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S5_hybrid_rerank.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S5_hybrid_rerank.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.4128111471861472,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 39,
+        "location": "final-report.tex:376",
+        "line": 376,
+        "title": "S5_hybrid_rerank complete@10",
+        "paper_text": "Hybrid plus cross-encoder & 0.413 & 0.125 & 0.234 & 0.223 & 0.562 \\\\",
+        "paper_value": 0.125,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S5_hybrid_rerank.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S5_hybrid_rerank.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.125,
+        "status": "exact_match",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 40,
+        "location": "final-report.tex:376",
+        "line": 376,
+        "title": "S5_hybrid_rerank complete@20",
+        "paper_text": "Hybrid plus cross-encoder & 0.413 & 0.125 & 0.234 & 0.223 & 0.562 \\\\",
+        "paper_value": 0.234,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S5_hybrid_rerank.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S5_hybrid_rerank.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.234375,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 41,
+        "location": "final-report.tex:376",
+        "line": 376,
+        "title": "S5_hybrid_rerank mrr",
+        "paper_text": "Hybrid plus cross-encoder & 0.413 & 0.125 & 0.234 & 0.223 & 0.562 \\\\",
+        "paper_value": 0.223,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S5_hybrid_rerank.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S5_hybrid_rerank.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.22340807170770405,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 42,
+        "location": "final-report.tex:376",
+        "line": 376,
+        "title": "S5_hybrid_rerank act_acc@10",
+        "paper_text": "Hybrid plus cross-encoder & 0.413 & 0.125 & 0.234 & 0.223 & 0.562 \\\\",
+        "paper_value": 0.562,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S5_hybrid_rerank.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S5_hybrid_rerank.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.5625,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 43,
+        "location": "final-report.tex:377",
+        "line": 377,
+        "title": "S6_hier recall@20",
+        "paper_text": "Hierarchical & 0.496 & 0.297 & 0.375 & 0.509 & 0.469 \\\\",
+        "paper_value": 0.496,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S6_hier.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S6_hier.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.4960768398268398,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 44,
+        "location": "final-report.tex:377",
+        "line": 377,
+        "title": "S6_hier complete@10",
+        "paper_text": "Hierarchical & 0.496 & 0.297 & 0.375 & 0.509 & 0.469 \\\\",
+        "paper_value": 0.297,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S6_hier.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S6_hier.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.296875,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 45,
+        "location": "final-report.tex:377",
+        "line": 377,
+        "title": "S6_hier complete@20",
+        "paper_text": "Hierarchical & 0.496 & 0.297 & 0.375 & 0.509 & 0.469 \\\\",
+        "paper_value": 0.375,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S6_hier.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S6_hier.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.375,
+        "status": "exact_match",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 46,
+        "location": "final-report.tex:377",
+        "line": 377,
+        "title": "S6_hier mrr",
+        "paper_text": "Hierarchical & 0.496 & 0.297 & 0.375 & 0.509 & 0.469 \\\\",
+        "paper_value": 0.509,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S6_hier.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S6_hier.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.5086805555555556,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 47,
+        "location": "final-report.tex:377",
+        "line": 377,
+        "title": "S6_hier act_acc@10",
+        "paper_text": "Hierarchical & 0.496 & 0.297 & 0.375 & 0.509 & 0.469 \\\\",
+        "paper_value": 0.469,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S6_hier.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S6_hier.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.46875,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 48,
+        "location": "final-report.tex:378",
+        "line": 378,
+        "title": "S7_bundle recall@20",
+        "paper_text": "Hierarchical plus typed expansion & 0.480 & 0.281 & 0.312 & 0.495 & 0.469 \\\\",
+        "paper_value": 0.48,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S7_bundle.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S7_bundle.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.4804518398268398,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 49,
+        "location": "final-report.tex:378",
+        "line": 378,
+        "title": "S7_bundle complete@10",
+        "paper_text": "Hierarchical plus typed expansion & 0.480 & 0.281 & 0.312 & 0.495 & 0.469 \\\\",
+        "paper_value": 0.281,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S7_bundle.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S7_bundle.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.28125,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 50,
+        "location": "final-report.tex:378",
+        "line": 378,
+        "title": "S7_bundle complete@20",
+        "paper_text": "Hierarchical plus typed expansion & 0.480 & 0.281 & 0.312 & 0.495 & 0.469 \\\\",
+        "paper_value": 0.312,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S7_bundle.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S7_bundle.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.3125,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 51,
+        "location": "final-report.tex:378",
+        "line": 378,
+        "title": "S7_bundle mrr",
+        "paper_text": "Hierarchical plus typed expansion & 0.480 & 0.281 & 0.312 & 0.495 & 0.469 \\\\",
+        "paper_value": 0.495,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S7_bundle.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S7_bundle.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.4953125,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 52,
+        "location": "final-report.tex:378",
+        "line": 378,
+        "title": "S7_bundle act_acc@10",
+        "paper_text": "Hierarchical plus typed expansion & 0.480 & 0.281 & 0.312 & 0.495 & 0.469 \\\\",
+        "paper_value": 0.469,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S7_bundle.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S7_bundle.per-question.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": 0.46875,
+        "status": "rounding_ok",
+        "details": "Matches three-decimal formatting, including round-to-even ties.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 53,
+        "location": "final-report.tex:73",
+        "line": 73,
+        "title": "Leading C20 values",
+        "paper_text": "Preparing a land transaction in Sri Lanka requires a notary to reconcile property evidence, locate the law that applied on the relevant date, and record decisions that remain the lawyer's responsibility. These tasks are spread across scanned matter documents, principal and amending Acts, gazetted material, and judgments. Draftly combines a statutory retrieval study with a matter-centred workbench for post-certificate transactions under the Registration of Title Act. The research built a deterministic corpus of 52 principal and 60 amending Acts, containing 4,557 sections and 6,346 typed relationships. A benchmark of 50 Law College scenario questions mapped each question to the provisions proposed as indispensable to a complete answer. Seven retrieval systems were tested on a 40-question, 32-matter test split. Hierarchical retrieval reached complete-indispensable recall at 20 of 0.375, hybrid lexical and dense fusion reached 0.344, and the tested structure-aware variant reached 0.312; the reported pairwise intervals among these systems include zero. No system completed a test question requiring four or more provisions. The platform implements matter records, evidence-linked candidate facts, a governed Registration of Title Act rule pack, deterministic checks, research citations, audit history, and human decision gates. Its test cycle recorded 3,906 passing backend tests at 85.4 percent line coverage. The hosted platform persists matter and document records through its API and connects evidence review, governed checks, drafting controls, research citations, and recorded lawyer decisions. The outcome is an evaluated retrieval foundation and a deployed, lawyer-controlled conveyancing workbench.",
+        "paper_value": [
+          0.375,
+          0.344,
+          0.312
+        ],
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json"
+        ],
+        "evidence_value": [
+          0.375,
+          0.34375,
+          0.3125
+        ],
+        "status": "rounding_ok",
+        "details": "",
+        "severity": "info"
+      },
+      {
+        "claim_id": 54,
+        "location": "final-report.tex:389",
+        "line": 389,
+        "title": "Leading pairwise intervals include zero",
+        "paper_text": "Hybrid fusion produced the highest R@20 and MRR, whereas hierarchical retrieval had the highest observed C@20 and BM25 had the highest Act@10. Fig. 13 compares the four C@20 point estimates. The paired C@20 differences among hybrid, hierarchical and structure-aware retrieval were uncertain on this small test split; the structure-aware minus hybrid difference was −0.031 with a 95 percent interval from −0.156 to +0.078. The cross-encoder variant reduced MRR from 0.543 to 0.223. The structure-aware temporal filter removed out-of-force sections from its top ten results, while the flat systems retained some; this is a tested filtering result rather than a claim that all historical law is represented perfectly. Fig. 14 shows why aggregate recall hides the hardest questions: no system completed any of the 20 test questions requiring four or more indispensable sections.",
+        "paper_value": true,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json"
+        ],
+        "evidence_value": {
+          "S6_hier minus S4_hybrid_rrf": {
+            "delta": 0.03125,
+            "ci_low": -0.078125,
+            "ci_high": 0.15625,
+            "p_le_0": 0.3515,
+            "n_matters": 32
+          },
+          "S6_hier minus S7_bundle": {
+            "delta": 0.0625,
+            "ci_low": 0.0,
+            "ci_high": 0.15625,
+            "p_le_0": 0.1225,
+            "n_matters": 32
+          },
+          "S7_bundle minus S4_hybrid_rrf": {
+            "delta": -0.03125,
+            "ci_low": -0.15625,
+            "ci_high": 0.078125,
+            "p_le_0": 0.743,
+            "n_matters": 32
+          }
+        },
+        "status": "exact_match",
+        "details": "",
+        "severity": "info",
+        "occurrence_lines": [
+          73,
+          386,
+          389
+        ]
+      },
+      {
+        "claim_id": 55,
+        "location": "final-report.tex:389",
+        "line": 389,
+        "title": "Structure-aware minus hybrid C20 interval",
+        "paper_text": "Hybrid fusion produced the highest R@20 and MRR, whereas hierarchical retrieval had the highest observed C@20 and BM25 had the highest Act@10. Fig. 13 compares the four C@20 point estimates. The paired C@20 differences among hybrid, hierarchical and structure-aware retrieval were uncertain on this small test split; the structure-aware minus hybrid difference was −0.031 with a 95 percent interval from −0.156 to +0.078. The cross-encoder variant reduced MRR from 0.543 to 0.223. The structure-aware temporal filter removed out-of-force sections from its top ten results, while the flat systems retained some; this is a tested filtering result rather than a claim that all historical law is represented perfectly. Fig. 14 shows why aggregate recall hides the hardest questions: no system completed any of the 20 test questions requiring four or more indispensable sections.",
+        "paper_value": [
+          -0.031,
+          -0.156,
+          0.078
+        ],
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json"
+        ],
+        "evidence_value": {
+          "delta": -0.03125,
+          "ci_low": -0.15625,
+          "ci_high": 0.078125,
+          "p_le_0": 0.743,
+          "n_matters": 32
+        },
+        "status": "rounding_ok",
+        "details": "",
+        "severity": "info"
+      },
+      {
+        "claim_id": 56,
+        "location": "final-report.tex:389",
+        "line": 389,
+        "title": "Highest observed main-system metrics",
+        "paper_text": "Hybrid fusion produced the highest R@20 and MRR, whereas hierarchical retrieval had the highest observed C@20 and BM25 had the highest Act@10. Fig. 13 compares the four C@20 point estimates. The paired C@20 differences among hybrid, hierarchical and structure-aware retrieval were uncertain on this small test split; the structure-aware minus hybrid difference was −0.031 with a 95 percent interval from −0.156 to +0.078. The cross-encoder variant reduced MRR from 0.543 to 0.223. The structure-aware temporal filter removed out-of-force sections from its top ten results, while the flat systems retained some; this is a tested filtering result rather than a claim that all historical law is represented perfectly. Fig. 14 shows why aggregate recall hides the hardest questions: no system completed any of the 20 test questions requiring four or more indispensable sections.",
+        "paper_value": {
+          "R20": "hybrid",
+          "MRR": "hybrid",
+          "C20": "hierarchical",
+          "Act10": "BM25"
+        },
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json"
+        ],
+        "evidence_value": {
+          "recall@20": "S4_hybrid_rrf",
+          "mrr": "S4_hybrid_rrf",
+          "complete@20": "S6_hier",
+          "act_acc@10": "S1_bm25"
+        },
+        "status": "exact_match",
+        "details": "",
+        "severity": "info"
+      },
+      {
+        "claim_id": 57,
+        "location": "final-report.tex:389",
+        "line": 389,
+        "title": "Cross-encoder MRR decline",
+        "paper_text": "Hybrid fusion produced the highest R@20 and MRR, whereas hierarchical retrieval had the highest observed C@20 and BM25 had the highest Act@10. Fig. 13 compares the four C@20 point estimates. The paired C@20 differences among hybrid, hierarchical and structure-aware retrieval were uncertain on this small test split; the structure-aware minus hybrid difference was −0.031 with a 95 percent interval from −0.156 to +0.078. The cross-encoder variant reduced MRR from 0.543 to 0.223. The structure-aware temporal filter removed out-of-force sections from its top ten results, while the flat systems retained some; this is a tested filtering result rather than a claim that all historical law is represented perfectly. Fig. 14 shows why aggregate recall hides the hardest questions: no system completed any of the 20 test questions requiring four or more indispensable sections.",
+        "paper_value": [
+          0.543,
+          0.223
+        ],
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json"
+        ],
+        "evidence_value": [
+          0.5430415134803922,
+          0.22340807170770405
+        ],
+        "status": "rounding_ok",
+        "details": "",
+        "severity": "info"
+      },
+      {
+        "claim_id": 58,
+        "location": "final-report.tex:389",
+        "line": 389,
+        "title": "No completions among twenty questions needing at least four sections",
+        "paper_text": "Hybrid fusion produced the highest R@20 and MRR, whereas hierarchical retrieval had the highest observed C@20 and BM25 had the highest Act@10. Fig. 13 compares the four C@20 point estimates. The paired C@20 differences among hybrid, hierarchical and structure-aware retrieval were uncertain on this small test split; the structure-aware minus hybrid difference was −0.031 with a 95 percent interval from −0.156 to +0.078. The cross-encoder variant reduced MRR from 0.543 to 0.223. The structure-aware temporal filter removed out-of-force sections from its top ten results, while the flat systems retained some; this is a tested filtering result rather than a claim that all historical law is represented perfectly. Fig. 14 shows why aggregate recall hides the hardest questions: no system completed any of the 20 test questions requiring four or more indispensable sections.",
+        "paper_value": {
+          "questions": 20,
+          "complete": 0
+        },
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json"
+        ],
+        "evidence_value": {
+          "questions": 20,
+          "completions": {
+            "S1_bm25": 0.0,
+            "S2_bm25f": 0.0,
+            "S3_dense": 0.0,
+            "S4_hybrid_rrf": 0.0,
+            "S5_hybrid_rerank": 0.0,
+            "S6_hier": 0.0,
+            "S7_bundle": 0.0
+          }
+        },
+        "status": "exact_match",
+        "details": "",
+        "severity": "info",
+        "occurrence_lines": [
+          73,
+          389,
+          406
+        ]
+      },
+      {
+        "claim_id": 59,
+        "location": "final-report.tex:389",
+        "line": 389,
+        "title": "Temporal filter removes measured violations",
+        "paper_text": "Hybrid fusion produced the highest R@20 and MRR, whereas hierarchical retrieval had the highest observed C@20 and BM25 had the highest Act@10. Fig. 13 compares the four C@20 point estimates. The paired C@20 differences among hybrid, hierarchical and structure-aware retrieval were uncertain on this small test split; the structure-aware minus hybrid difference was −0.031 with a 95 percent interval from −0.156 to +0.078. The cross-encoder variant reduced MRR from 0.543 to 0.223. The structure-aware temporal filter removed out-of-force sections from its top ten results, while the flat systems retained some; this is a tested filtering result rather than a claim that all historical law is represented perfectly. Fig. 14 shows why aggregate recall hides the hardest questions: no system completed any of the 20 test questions requiring four or more indispensable sections.",
+        "paper_value": 0,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+          "data/evaluvation/statutory-qa-v1/corpus/sections.jsonl"
+        ],
+        "evidence_value": {
+          "S1_bm25": 0.0765625,
+          "S2_bm25f": 0.07968750000000001,
+          "S3_dense": 0.043750000000000004,
+          "S4_hybrid_rrf": 0.0734375,
+          "S5_hybrid_rerank": 0.0234375,
+          "S6_hier": 0.084375,
+          "S7_bundle": 0.0
+        },
+        "status": "exact_match",
+        "details": "Confirmed against stored insertion-year metadata, not independently reconstructed legal-version histories.",
+        "severity": "info",
+        "occurrence_lines": [
+          389,
+          406
+        ]
+      },
+      {
+        "claim_id": 60,
+        "location": "final-report.tex:356",
+        "line": 356,
+        "title": "S1_bm25 latency ms",
+        "paper_text": "On the research laptop, the BM25 retrieval baseline took about 16 ms per query, hybrid fusion 17 ms, the structure-aware system about 0.9 s, and the cross-encoder variant about 6.8 s. These are experiment measurements on a fixed corpus and processor, not end-to-end response times of the deployed web application. The deployment record describes a single virtual private server and a lexical retrieval index. If that service is unreachable, the research path returns insufficient authority. The same record states that document extraction is stubbed and real-client use is not yet approved. The platform test plan included load, failover and real-client use only as later work.",
+        "paper_value": 16,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json"
+        ],
+        "evidence_value": 16.028124999999996,
+        "status": "rounding_ok",
+        "details": "Values match matter-macro latency. The ordinary query mean differs: cross-encoder 6908.8 ms in the run manifest. Name the averaging convention.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 61,
+        "location": "final-report.tex:356",
+        "line": 356,
+        "title": "S4_hybrid_rrf latency ms",
+        "paper_text": "On the research laptop, the BM25 retrieval baseline took about 16 ms per query, hybrid fusion 17 ms, the structure-aware system about 0.9 s, and the cross-encoder variant about 6.8 s. These are experiment measurements on a fixed corpus and processor, not end-to-end response times of the deployed web application. The deployment record describes a single virtual private server and a lexical retrieval index. If that service is unreachable, the research path returns insufficient authority. The same record states that document extraction is stubbed and real-client use is not yet approved. The platform test plan included load, failover and real-client use only as later work.",
+        "paper_value": 17,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json"
+        ],
+        "evidence_value": 16.8515625,
+        "status": "rounding_ok",
+        "details": "Values match matter-macro latency. The ordinary query mean differs: cross-encoder 6908.8 ms in the run manifest. Name the averaging convention.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 62,
+        "location": "final-report.tex:356",
+        "line": 356,
+        "title": "S7_bundle latency ms",
+        "paper_text": "On the research laptop, the BM25 retrieval baseline took about 16 ms per query, hybrid fusion 17 ms, the structure-aware system about 0.9 s, and the cross-encoder variant about 6.8 s. These are experiment measurements on a fixed corpus and processor, not end-to-end response times of the deployed web application. The deployment record describes a single virtual private server and a lexical retrieval index. If that service is unreachable, the research path returns insufficient authority. The same record states that document extraction is stubbed and real-client use is not yet approved. The platform test plan included load, failover and real-client use only as later work.",
+        "paper_value": 900,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json"
+        ],
+        "evidence_value": 906.2328125,
+        "status": "rounding_ok",
+        "details": "Values match matter-macro latency. The ordinary query mean differs: cross-encoder 6908.8 ms in the run manifest. Name the averaging convention.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 63,
+        "location": "final-report.tex:356",
+        "line": 356,
+        "title": "S5_hybrid_rerank latency ms",
+        "paper_text": "On the research laptop, the BM25 retrieval baseline took about 16 ms per query, hybrid fusion 17 ms, the structure-aware system about 0.9 s, and the cross-encoder variant about 6.8 s. These are experiment measurements on a fixed corpus and processor, not end-to-end response times of the deployed web application. The deployment record describes a single virtual private server and a lexical retrieval index. If that service is unreachable, the research path returns insufficient authority. The same record states that document extraction is stubbed and real-client use is not yet approved. The platform test plan included load, failover and real-client use only as later work.",
+        "paper_value": 6800,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json"
+        ],
+        "evidence_value": 6811.5328125,
+        "status": "rounding_ok",
+        "details": "Values match matter-macro latency. The ordinary query mean differs: cross-encoder 6908.8 ms in the run manifest. Name the averaging convention.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 64,
+        "location": "final-report.tex:226",
+        "line": 226,
+        "title": "CPU execution environment",
+        "paper_text": "The research code is written in Python and uses deterministic corpus builds, content hashes, versioned experiment configurations, and stored per-question rankings. Its retrieval service exposes a bounded search interface to the platform. The benchmark systems were run on a laptop processor, with identical test questions and corpus inputs across configurations. Corpus and split fingerprints, software versions, and run manifests were recorded so that a score refers to one frozen build. The public release contains the benchmark questions and provisional labels with a small evaluator; it does not include the frozen full-text corpus or all retrieval implementations, so publication of the labels alone does not reproduce the paper's experiment.",
+        "paper_value": "laptop processor",
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/configs/main-test.json"
+        ],
+        "evidence_value": {
+          "python": "3.12.12",
+          "platform": "Windows-11-10.0.26200-SP0",
+          "torch": "2.13.0+cpu",
+          "transformers": "5.15.0",
+          "sentence_transformers": "6.0.0",
+          "device": "cpu"
+        },
+        "status": "exact_match",
+        "details": "CPU execution recorded; processor model/form factor not supplied.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 65,
+        "location": "final-report.tex:226",
+        "line": 226,
+        "title": "Frozen input hashes",
+        "paper_text": "The research code is written in Python and uses deterministic corpus builds, content hashes, versioned experiment configurations, and stored per-question rankings. Its retrieval service exposes a bounded search interface to the platform. The benchmark systems were run on a laptop processor, with identical test questions and corpus inputs across configurations. Corpus and split fingerprints, software versions, and run manifests were recorded so that a score refers to one frozen build. The public release contains the benchmark questions and provisional labels with a small evaluator; it does not include the frozen full-text corpus or all retrieval implementations, so publication of the labels alone does not reproduce the paper's experiment.",
+        "paper_value": true,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/configs/main-test.json",
+          "data/evaluvation/statutory-qa-v1/corpus/manifest.json",
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": {
+          "corpus_manifest_sha256": {
+            "workspace_bytes_match": false,
+            "LF_normalized_match": true
+          },
+          "public_input_sha256": {
+            "workspace_bytes_match": false,
+            "LF_normalized_match": true
+          },
+          "split_file_sha256": {
+            "workspace_bytes_match": false,
+            "LF_normalized_match": true
+          }
+        },
+        "status": "exact_match",
+        "details": "Workspace files use CRLF; original run SHA256 values match after CRLF-to-LF normalization. Actual workspace hashes are retained in audited_input_hashes. No content drift found in these inputs.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 66,
+        "location": "final-report.tex:283",
+        "line": 283,
+        "title": "S7 final rerank",
+        "paper_text": "Input: question q, reference date d, section corpus S, typed edges E\\\\L = BM25(q, S); D = dense\\_search(q, S)\\\\A = select\\_likely\\_Acts(q, L, D)\\\\Seeds = top\\_sections(rank\\_fusion(L, D), within=A)\\\\Candidates = Seeds union typed\\_neighbours(Seeds, E)\\\\Candidates = keep\\_in\\_force(Candidates, d)\\\\Return rerank(q, Candidates)[:20]",
+        "paper_value": true,
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/experiments/configs/main-test.json"
+        ],
+        "evidence_value": {
+          "system": "bundle",
+          "top_k": 20,
+          "field_weights": {
+            "act_title": 3.0,
+            "part_heading": 1.0,
+            "heading": 4.0,
+            "body": 1.0,
+            "defined_terms": 2.0,
+            "xref_text": 0.5
+          },
+          "rrf_k": 60,
+          "rrf_weights": [
+            1.0,
+            1.0
+          ],
+          "candidate_depth": 100,
+          "use_dense": true,
+          "use_field_weights": true,
+          "acts_retained": 3,
+          "act_routing": true,
+          "act_score_from_sections": 5,
+          "seeds": 15,
+          "expansion_relations": [
+            "defines",
+            "excepts",
+            "qualifies",
+            "cross_references",
+            "procedurally_requires",
+            "amends"
+          ],
+          "temporal_filter": true,
+          "rerank": true,
+          "rerank_query": "question+bg",
+          "reranker_model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+          "rerank_bg_chars": 400,
+          "graph_support_weight": 0.15,
+          "expansion_decay": 0.6,
+          "subqueries": null
+        },
+        "status": "exact_match",
+        "details": "S7 has rerank=true with cross-encoder/ms-marco-MiniLM-L-6-v2. A9 is a separate ablation; Fig.9 final rerank matches S7. Pseudocode abbreviates blended scoring.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 67,
+        "location": "final-report.tex:398",
+        "line": 398,
+        "title": "Missed-section denominator and reachability",
+        "paper_text": "Only two of the 114 indispensable sections missed by the structure-aware system were reachable by a single typed edge from a retrieved seed. The graph therefore lacks most of the dependencies a complete answer needs, even when its edges are valid descriptions of explicit textual relationships. Scenarios enriched with relevant conditions scored better than the original wording, which suggests that identifying legally operative facts may matter more than adding more of the same one-hop edges. This remains a research inference, not a proven improvement in the deployed platform.",
+        "paper_value": {
+          "missed_sections": 114,
+          "reachable": 2
+        },
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S7_bundle.jsonl",
+          "data/evaluvation/statutory-qa-v1/corpus/edges.jsonl"
+        ],
+        "evidence_value": {
+          "occurrences": 114,
+          "distinct_sections": 46,
+          "reachable_occurrences": 2
+        },
+        "status": "ambiguous_mapping",
+        "details": "The denominator repeats a section when missed for multiple questions. 114 denotes question-section occurrences, covering 46 distinct sections. The two reachable occurrences are confirmed.",
+        "severity": "medium",
+        "recommended_fix": "Say two of 114 missed question-section occurrences (46 distinct sections)."
+      },
+      {
+        "claim_id": 68,
+        "location": "final-report.tex:398",
+        "line": 398,
+        "title": "Enriched versus original comparison",
+        "paper_text": "Only two of the 114 indispensable sections missed by the structure-aware system were reachable by a single typed edge from a retrieved seed. The graph therefore lacks most of the dependencies a complete answer needs, even when its edges are valid descriptions of explicit textual relationships. Scenarios enriched with relevant conditions scored better than the original wording, which suggests that identifying legally operative facts may matter more than adding more of the same one-hop edges. This remains a research inference, not a proven improvement in the deployed platform.",
+        "paper_value": "enriched scenarios scored better",
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/public-input.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S7_bundle.per-question.jsonl"
+        ],
+        "evidence_value": {
+          "enrich": {
+            "questions": 21,
+            "complete": 9.0,
+            "C20": 0.42857142857142855
+          },
+          "keep": {
+            "questions": 19,
+            "complete": 2.0,
+            "C20": 0.10526315789473684
+          }
+        },
+        "status": "ambiguous_mapping",
+        "details": "Different subsets: 9/21 enriched versus 2/19 unmodified questions. No paired before/after comparison is present. 21/40 test inputs include synthetic facts from annotation.",
+        "severity": "medium",
+        "recommended_fix": "State subset sizes and that this is an unpaired comparison, without causal improvement language."
+      },
+      {
+        "claim_id": 69,
+        "location": "final-report.tex:210",
+        "line": 210,
+        "title": "Reported-judgment metadata rows",
+        "paper_text": "A deterministic headnote reader recovered a verbatim rule from 3,521 of 3,703 reported judgments. Cases it could not parse, and unreported judgments, entered a bounded model-assisted route using Llama 3.1 8B through NVIDIA NIM. That route required a quotation occurring verbatim in the judgment and rejected section references outside a closed catalogue [32], [33]. A held-out evaluation found that the accepted output was still below the project's usability threshold, so extracted rules remain unverified. Case-law ranking is not part of the scored statutory benchmark.",
+        "paper_value": 3703,
+        "evidence_file": [
+          "scripts/case-law-information-extraction/output/case_meta.csv"
+        ],
+        "evidence_value": 3703,
+        "status": "exact_match",
+        "details": "",
+        "severity": "info",
+        "occurrence_lines": [
+          210,
+          267
+        ]
+      },
+      {
+        "claim_id": 70,
+        "location": "final-report.tex:268",
+        "line": 268,
+        "title": "Unreported court-document rows",
+        "paper_text": "Unreported judgments & 5,474 Supreme Court and Court of Appeal documents & Bounded extraction and linking; no lawyer-verified rule set \\\\",
+        "paper_value": 5474,
+        "evidence_file": [
+          "data/legal-sources/manifests/case-law-courts.csv"
+        ],
+        "evidence_value": 5474,
+        "status": "exact_match",
+        "details": "Manifest row count, not independently deduplicated cases or successful extractions.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 71,
+        "location": "final-report.tex:210",
+        "line": 210,
+        "title": "Historical headnote recoveries",
+        "paper_text": "A deterministic headnote reader recovered a verbatim rule from 3,521 of 3,703 reported judgments. Cases it could not parse, and unreported judgments, entered a bounded model-assisted route using Llama 3.1 8B through NVIDIA NIM. That route required a quotation occurring verbatim in the judgment and rejected section references outside a closed catalogue [32], [33]. A held-out evaluation found that the accepted output was still below the project's usability threshold, so extracted rules remain unverified. Case-law ranking is not part of the scored statutory benchmark.",
+        "paper_value": 3521,
+        "evidence_file": [
+          "scripts/case-law-information-extraction/output/rules.csv",
+          "scripts/case-law-information-extraction/output/v1-backup/rules.csv",
+          "archive/data/case laws/rules.csv"
+        ],
+        "evidence_value": {
+          "scripts/case-law-information-extraction/output/rules.csv": 1065,
+          "scripts/case-law-information-extraction/output/v1-backup/rules.csv": 1065,
+          "archive/data/case laws/rules.csv": 1065
+        },
+        "status": "ambiguous_mapping",
+        "details": "Each consulted snapshot has 1065 headnote rows. An earlier pre-filter recovery stage may differ; no raw run for 3521 was located. This does not prove the historical count false.",
+        "severity": "medium",
+        "recommended_fix": "Identify the frozen run and extraction stage and attach per-case outcomes."
+      },
+      {
+        "claim_id": 72,
+        "location": "final-report.tex:401",
+        "line": 401,
+        "title": "Held-out accepted cases",
+        "paper_text": "The case-law extraction study accepted 74 of 100 held-out cases under the quote-grounding gate. A language-model judge, used only as a provisional proxy, rated 58.1 percent of those accepted rules fully usable, below the pre-registered 90 percent threshold. No extracted rule has been signed off by a lawyer. The multilingual OCR comparison informed the design choice, but the field-level extraction experiment could not be scored after paid runs failed on credentials. Accordingly, this report makes no field-accuracy claim. Answer generation itself has not been graded for legal correctness. These gaps define the boundary of the evaluation rather than being filled with assumptions from a working interface.",
+        "paper_value": {
+          "accepted": 74,
+          "total": 100
+        },
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No matching held-out split, gate outcomes, judge labels or threshold preregistration artifact found in consulted raw scope. Similar-case metrics are separate 20-query development runs. 58.1% is consistent with 43/74, but 43 is unverified.",
+        "severity": "medium",
+        "recommended_fix": "Attach the frozen held-out artifacts and timestamped preregistration."
+      },
+      {
+        "claim_id": 73,
+        "location": "final-report.tex:401",
+        "line": 401,
+        "title": "Fully usable accepted rules percent",
+        "paper_text": "The case-law extraction study accepted 74 of 100 held-out cases under the quote-grounding gate. A language-model judge, used only as a provisional proxy, rated 58.1 percent of those accepted rules fully usable, below the pre-registered 90 percent threshold. No extracted rule has been signed off by a lawyer. The multilingual OCR comparison informed the design choice, but the field-level extraction experiment could not be scored after paid runs failed on credentials. Accordingly, this report makes no field-accuracy claim. Answer generation itself has not been graded for legal correctness. These gaps define the boundary of the evaluation rather than being filled with assumptions from a working interface.",
+        "paper_value": 58.1,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No matching held-out split, gate outcomes, judge labels or threshold preregistration artifact found in consulted raw scope. Similar-case metrics are separate 20-query development runs. 58.1% is consistent with 43/74, but 43 is unverified.",
+        "severity": "medium",
+        "recommended_fix": "Attach the frozen held-out artifacts and timestamped preregistration."
+      },
+      {
+        "claim_id": 74,
+        "location": "final-report.tex:401",
+        "line": 401,
+        "title": "Pre-registered usability threshold percent",
+        "paper_text": "The case-law extraction study accepted 74 of 100 held-out cases under the quote-grounding gate. A language-model judge, used only as a provisional proxy, rated 58.1 percent of those accepted rules fully usable, below the pre-registered 90 percent threshold. No extracted rule has been signed off by a lawyer. The multilingual OCR comparison informed the design choice, but the field-level extraction experiment could not be scored after paid runs failed on credentials. Accordingly, this report makes no field-accuracy claim. Answer generation itself has not been graded for legal correctness. These gaps define the boundary of the evaluation rather than being filled with assumptions from a working interface.",
+        "paper_value": 90,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No matching held-out split, gate outcomes, judge labels or threshold preregistration artifact found in consulted raw scope. Similar-case metrics are separate 20-query development runs. 58.1% is consistent with 43/74, but 43 is unverified.",
+        "severity": "medium",
+        "recommended_fix": "Attach the frozen held-out artifacts and timestamped preregistration."
+      },
+      {
+        "claim_id": 75,
+        "location": "final-report.tex:401",
+        "line": 401,
+        "title": "OCR field accuracy unscored",
+        "paper_text": "The case-law extraction study accepted 74 of 100 held-out cases under the quote-grounding gate. A language-model judge, used only as a provisional proxy, rated 58.1 percent of those accepted rules fully usable, below the pre-registered 90 percent threshold. No extracted rule has been signed off by a lawyer. The multilingual OCR comparison informed the design choice, but the field-level extraction experiment could not be scored after paid runs failed on credentials. Accordingly, this report makes no field-accuracy claim. Answer generation itself has not been graded for legal correctness. These gaps define the boundary of the evaluation rather than being filled with assumptions from a working interface.",
+        "paper_value": "no field accuracy claim",
+        "evidence_file": [
+          "ocr-benchmark/reports/metrics.json"
+        ],
+        "evidence_value": {
+          "A": {
+            "status": "failed",
+            "scored": 0,
+            "providerErrors": 9
+          },
+          "C": {
+            "status": "skipped",
+            "scored": 0,
+            "providerErrors": 0
+          },
+          "stub": {
+            "status": "completed",
+            "scored": 8,
+            "providerErrors": 0
+          }
+        },
+        "status": "exact_match",
+        "details": "Real-provider scoring is absent; completed stubs do not establish accuracy.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 76,
+        "location": "final-report.tex:213",
+        "line": 213,
+        "title": "Observed Sinhala and Tamil OCR characters",
+        "paper_text": "For scanned matter documents, the research team compared OCR engines on multilingual pages and chose Google Cloud Vision for the pipeline design [30]. The designed pipeline checks page quality and orientation, groups pages into logical documents, and produces string-valued candidate fields for human review. Fig. 8 separates the current hosted source-file volume and stub extraction from the designed OCR and classification path. MinIO is marked as planned object storage; Laya is an evaluation candidate for classifying OCR text after extraction. Sinhala and Tamil character recovery and page rotation were observed, while a field-level accuracy study remains a separate evaluation task. Lawyer review is the boundary between candidate output and verified matter facts.",
+        "paper_value": "observed",
+        "evidence_file": [
+          "ocr-benchmark/reports/vision-corpus-metrics.json"
+        ],
+        "evidence_value": {
+          "sinhala": 0.2169,
+          "tamil": 0.0703,
+          "latin": 0.6369,
+          "digits": 0.0759
+        },
+        "status": "exact_match",
+        "details": "Nonzero recovered characters, not measured character accuracy.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 77,
+        "location": "final-report.tex:185",
+        "line": 185,
+        "title": "Pending lawyer validation",
+        "paper_text": "The research corpus contains 52 principal enactments and 60 amending Acts, 4,557 sections, 17,854 sub-section provisions, and 6,346 typed edges. Edges encode definitions, exceptions, qualifications, procedural requirements, cross-references, and amendments. The 16 Law College examination papers were split into 667 atomic questions. After eligibility review and two-agent annotation, 50 statute-only questions in 40 matters formed the scored benchmark, with 84 distinct provisions proposed as indispensable. A deterministic validator checked section identifiers and verbatim excerpts. This verifies that a label points to text in the frozen corpus; it does not establish that the provision is legally indispensable. Fig. 6 shows the proposed annotation process and its planned human legal review. The three-attorney validation shown there has not run.",
+        "paper_value": "pending",
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl"
+        ],
+        "evidence_value": {
+          "pending": 50
+        },
+        "status": "exact_match",
+        "details": "",
+        "severity": "info",
+        "occurrence_lines": [
+          185,
+          190,
+          361,
+          366,
+          386,
+          395
+        ]
+      },
+      {
+        "claim_id": 78,
+        "location": "final-report.tex:89",
+        "line": 89,
+        "title": "Legal consultations",
+        "paper_text": "Three consultations with lawyers and legal experts, recorded in the mid-evaluation materials, described how junior practitioners assemble legal authority and client evidence across several publishers and formats. The difficulty is more than locating a document. A partial answer can look well supported while omitting a definition, exception, or procedural provision on which the transaction turns. The corpus assembled for this project contains 112 principal and amending Acts. In the separate case-law linking work, some judgments refer to statutory provisions that changed after the decision, which also makes the date of the question material. Scanned evidence creates another source of uncertainty: reading a parcel identifier incorrectly can change the subject of the matter. These observations motivated two linked tasks: measure whether retrieval supplies complete statutory authority, and make every machine-produced candidate reviewable in a lawyer-owned workflow.",
+        "paper_value": 3,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "low",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 79,
+        "location": "final-report.tex:232",
+        "line": 232,
+        "title": "Transaction families",
+        "paper_text": "The Registration of Title Act rule pack is versioned data. Its exported contract records nine transaction families, 33 matter subtypes, 145 checklist requirements, 25 deterministic checks, 52 document classes, and 32 form templates. Each requirement identifies a source class so that an Act obligation can be distinguished from registry operations or professional practice. Template bindings use verified matter facts, while preflight checks and approval records preserve a reviewable drafting trail.",
+        "paper_value": 9,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "low",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 80,
+        "location": "final-report.tex:232",
+        "line": 232,
+        "title": "Matter subtypes",
+        "paper_text": "The Registration of Title Act rule pack is versioned data. Its exported contract records nine transaction families, 33 matter subtypes, 145 checklist requirements, 25 deterministic checks, 52 document classes, and 32 form templates. Each requirement identifies a source class so that an Act obligation can be distinguished from registry operations or professional practice. Template bindings use verified matter facts, while preflight checks and approval records preserve a reviewable drafting trail.",
+        "paper_value": 33,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "low",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 81,
+        "location": "final-report.tex:232",
+        "line": 232,
+        "title": "Checklist requirements",
+        "paper_text": "The Registration of Title Act rule pack is versioned data. Its exported contract records nine transaction families, 33 matter subtypes, 145 checklist requirements, 25 deterministic checks, 52 document classes, and 32 form templates. Each requirement identifies a source class so that an Act obligation can be distinguished from registry operations or professional practice. Template bindings use verified matter facts, while preflight checks and approval records preserve a reviewable drafting trail.",
+        "paper_value": 145,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "low",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 82,
+        "location": "final-report.tex:232",
+        "line": 232,
+        "title": "Deterministic checks",
+        "paper_text": "The Registration of Title Act rule pack is versioned data. Its exported contract records nine transaction families, 33 matter subtypes, 145 checklist requirements, 25 deterministic checks, 52 document classes, and 32 form templates. Each requirement identifies a source class so that an Act obligation can be distinguished from registry operations or professional practice. Template bindings use verified matter facts, while preflight checks and approval records preserve a reviewable drafting trail.",
+        "paper_value": 25,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "low",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 83,
+        "location": "final-report.tex:232",
+        "line": 232,
+        "title": "Document classes",
+        "paper_text": "The Registration of Title Act rule pack is versioned data. Its exported contract records nine transaction families, 33 matter subtypes, 145 checklist requirements, 25 deterministic checks, 52 document classes, and 32 form templates. Each requirement identifies a source class so that an Act obligation can be distinguished from registry operations or professional practice. Template bindings use verified matter facts, while preflight checks and approval records preserve a reviewable drafting trail.",
+        "paper_value": 52,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "low",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 84,
+        "location": "final-report.tex:232",
+        "line": 232,
+        "title": "Form templates",
+        "paper_text": "The Registration of Title Act rule pack is versioned data. Its exported contract records nine transaction families, 33 matter subtypes, 145 checklist requirements, 25 deterministic checks, 52 document classes, and 32 form templates. Each requirement identifies a source class so that an Act obligation can be distinguished from registry operations or professional practice. Template bindings use verified matter facts, while preflight checks and approval records preserve a reviewable drafting trail.",
+        "paper_value": 32,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "low",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 85,
+        "location": "final-report.tex:254",
+        "line": 254,
+        "title": "Governed sources",
+        "paper_text": "The research corpus was assembled from Sri Lankan statutes and amending Acts available through official and republisher sources. Reported judgments came from the CommonLII archive of the New Law Reports and Sri Lanka Law Reports; official court material supplied unreported judgments. The benchmark questions came from sixteen Sri Lanka Law College conveyancing examinations, which were structured into 667 atomic questions. The rule pack cites ten governed sources across law, regulation, registry operations, local-authority operations, professional practice, product rules, and material awaiting verification. Scanned conveyancing documents used in document-reading experiments contain personal information, so this report gives aggregate characteristics only and does not reproduce their pages, identifiers or OCR overlays. Synthetic matter data supplies the platform demonstration and interface figures.",
+        "paper_value": 10,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "low",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 86,
+        "location": "final-report.tex:269",
+        "line": 269,
+        "title": "Rule-pack version",
+        "paper_text": "Registration of Title Act rule pack & Ten governed sources, version 1.0.0 & Checklist, checks and form bindings \\\\",
+        "paper_value": "1.0.0",
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "low",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 87,
+        "location": "final-report.tex:331",
+        "line": 331,
+        "title": "Backend collected tests",
+        "paper_text": "The dated backend and frontend runs on 19 September 2026 collected 3,922 backend tests, of which 3,906 passed, ten were expected failures, one was skipped, and five live-service tests were excluded. All 348 frontend unit and component tests passed. Three refusal tests covering one browser journey passed. These figures do not mean that the entire browser suite passed: the separate 20 September single-worker run recorded four passed, nine failed and two skipped across the older and new browser tests. Table 3 keeps the results and coverage boundaries separate.",
+        "paper_value": 3922,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 88,
+        "location": "final-report.tex:342",
+        "line": 342,
+        "title": "Backend passed tests",
+        "paper_text": "Backend pytest & 3,906 passed; 0 failed; 10 expected failures; 1 skipped; 5 live tests excluded & Real PostgreSQL used for database and security suites \\\\",
+        "paper_value": 3906,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit.",
+        "occurrence_lines": [
+          73,
+          342
+        ]
+      },
+      {
+        "claim_id": 89,
+        "location": "final-report.tex:342",
+        "line": 342,
+        "title": "Backend failures",
+        "paper_text": "Backend pytest & 3,906 passed; 0 failed; 10 expected failures; 1 skipped; 5 live tests excluded & Real PostgreSQL used for database and security suites \\\\",
+        "paper_value": 0,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 90,
+        "location": "final-report.tex:342",
+        "line": 342,
+        "title": "Expected failures",
+        "paper_text": "Backend pytest & 3,906 passed; 0 failed; 10 expected failures; 1 skipped; 5 live tests excluded & Real PostgreSQL used for database and security suites \\\\",
+        "paper_value": 10,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 91,
+        "location": "final-report.tex:342",
+        "line": 342,
+        "title": "Skipped tests",
+        "paper_text": "Backend pytest & 3,906 passed; 0 failed; 10 expected failures; 1 skipped; 5 live tests excluded & Real PostgreSQL used for database and security suites \\\\",
+        "paper_value": 1,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 92,
+        "location": "final-report.tex:342",
+        "line": 342,
+        "title": "Excluded live tests",
+        "paper_text": "Backend pytest & 3,906 passed; 0 failed; 10 expected failures; 1 skipped; 5 live tests excluded & Real PostgreSQL used for database and security suites \\\\",
+        "paper_value": 5,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 93,
+        "location": "final-report.tex:343",
+        "line": 343,
+        "title": "Frontend passed tests",
+        "paper_text": "Frontend Vitest & 348 passed & Logic-layer coverage 93.3\\%; whole frontend line coverage 27.0\\% \\\\",
+        "paper_value": 348,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 94,
+        "location": "final-report.tex:344",
+        "line": 344,
+        "title": "Browser refusal tests",
+        "paper_text": "Browser refusal tests & 3 passed for one journey & Whole browser suite had other failures and was not in CI \\\\",
+        "paper_value": 3,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 95,
+        "location": "final-report.tex:344",
+        "line": 344,
+        "title": "Browser refusal journey",
+        "paper_text": "Browser refusal tests & 3 passed for one journey & Whole browser suite had other failures and was not in CI \\\\",
+        "paper_value": 1,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 96,
+        "location": "final-report.tex:331",
+        "line": 331,
+        "title": "Separate browser suite",
+        "paper_text": "The dated backend and frontend runs on 19 September 2026 collected 3,922 backend tests, of which 3,906 passed, ten were expected failures, one was skipped, and five live-service tests were excluded. All 348 frontend unit and component tests passed. Three refusal tests covering one browser journey passed. These figures do not mean that the entire browser suite passed: the separate 20 September single-worker run recorded four passed, nine failed and two skipped across the older and new browser tests. Table 3 keeps the results and coverage boundaries separate.",
+        "paper_value": {
+          "passed": 4,
+          "failed": 9,
+          "skipped": 2
+        },
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 97,
+        "location": "final-report.tex:343",
+        "line": 343,
+        "title": "Logic coverage percent",
+        "paper_text": "Frontend Vitest & 348 passed & Logic-layer coverage 93.3\\%; whole frontend line coverage 27.0\\% \\\\",
+        "paper_value": 93.3,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 98,
+        "location": "final-report.tex:343",
+        "line": 343,
+        "title": "Whole frontend coverage percent",
+        "paper_text": "Frontend Vitest & 348 passed & Logic-layer coverage 93.3\\%; whole frontend line coverage 27.0\\% \\\\",
+        "paper_value": 27.0,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 99,
+        "location": "final-report.tex:345",
+        "line": 345,
+        "title": "Backend line coverage percent",
+        "paper_text": "Backend coverage & 85.4\\% lines; 63.9\\% branches & Line target met; branch target of 70\\% not met \\\\",
+        "paper_value": 85.4,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit.",
+        "occurrence_lines": [
+          73,
+          345
+        ]
+      },
+      {
+        "claim_id": 100,
+        "location": "final-report.tex:345",
+        "line": 345,
+        "title": "Backend branch coverage percent",
+        "paper_text": "Backend coverage & 85.4\\% lines; 63.9\\% branches & Line target met; branch target of 70\\% not met \\\\",
+        "paper_value": 63.9,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 101,
+        "location": "final-report.tex:345",
+        "line": 345,
+        "title": "Branch target percent",
+        "paper_text": "Backend coverage & 85.4\\% lines; 63.9\\% branches & Line target met; branch target of 70\\% not met \\\\",
+        "paper_value": 70,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 102,
+        "location": "final-report.tex:346",
+        "line": 346,
+        "title": "Fixed defects",
+        "paper_text": "Defects found and fixed & 15, including 2 critical & 12 appeared only with real PostgreSQL behaviour \\\\",
+        "paper_value": 15,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 103,
+        "location": "final-report.tex:346",
+        "line": 346,
+        "title": "Critical defects",
+        "paper_text": "Defects found and fixed & 15, including 2 critical & 12 appeared only with real PostgreSQL behaviour \\\\",
+        "paper_value": 2,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 104,
+        "location": "final-report.tex:346",
+        "line": 346,
+        "title": "PostgreSQL-only defects",
+        "paper_text": "Defects found and fixed & 15, including 2 critical & 12 appeared only with real PostgreSQL behaviour \\\\",
+        "paper_value": 12,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 105,
+        "location": "final-report.tex:351",
+        "line": 351,
+        "title": "Safety rules with passing tests",
+        "paper_text": "The seven named safety rules were traced to passing tests: cross-organisation isolation, material-action audit, privacy of client identifiers at rest, role and capability enforcement, consistent API behaviour, reliable outbox delivery, and quota accounting. A forged pagination cursor and malformed webhook were also tested as refusals. Hash-chain concurrency testing found and fixed a case in which two writers could fork an audit log. These results support the tested security, persistence, audit, and workflow behaviour of the workbench.",
+        "paper_value": 7,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 106,
+        "location": "final-report.tex:331",
+        "line": 331,
+        "title": "Backend outcome arithmetic",
+        "paper_text": "The dated backend and frontend runs on 19 September 2026 collected 3,922 backend tests, of which 3,906 passed, ten were expected failures, one was skipped, and five live-service tests were excluded. All 348 frontend unit and component tests passed. Three refusal tests covering one browser journey passed. These figures do not mean that the entire browser suite passed: the separate 20 September single-worker run recorded four passed, nine failed and two skipped across the older and new browser tests. Table 3 keeps the results and coverage boundaries separate.",
+        "paper_value": 3922,
+        "evidence_file": [],
+        "evidence_value": 3922,
+        "status": "exact_match",
+        "details": "Internally consistent; the constituent outcomes still lack raw verification.",
+        "severity": "info"
+      },
+      {
+        "claim_id": 107,
+        "location": "final-report.tex:361",
+        "line": 361,
+        "title": "MRR and Act10 definitions",
+        "paper_text": "Retrieval was scored on 40 test questions grouped into 32 matters. Indispensable recall at 20, R@20, averages the fraction of each question's indispensable sections retrieved. Complete-indispensable recall at 20, C@20, credits a question only when all of its indispensable sections appear in the first 20 results. Question scores were averaged within each matter and then across matters; 95 percent intervals used 2,000 matter-level bootstrap resamples. All labels are agent-produced proposed gold and remain subject to attorney review. Table 4 reports the seven main systems.",
+        "paper_value": "MRR; Act10",
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl",
+          "data/evaluvation/statutory-qa-v1/corpus/acts.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json"
+        ],
+        "evidence_value": {
+          "MRR": "reciprocal rank of first indispensable section",
+          "Act10": "all gold Act IDs covered in top10; retrieved amendment also credits principal"
+        },
+        "status": "ambiguous_mapping",
+        "details": "The report defines R and C but does not define MRR or Act10. Act10 is not an any-relevant-Act hit rate.",
+        "severity": "low",
+        "recommended_fix": "Add definitions and amendment crediting to the metric paragraph."
+      }
+    ],
+    "mismatches": [
+      {
+        "claim_id": 67,
+        "location": "final-report.tex:398",
+        "line": 398,
+        "title": "Missed-section denominator and reachability",
+        "paper_text": "Only two of the 114 indispensable sections missed by the structure-aware system were reachable by a single typed edge from a retrieved seed. The graph therefore lacks most of the dependencies a complete answer needs, even when its edges are valid descriptions of explicit textual relationships. Scenarios enriched with relevant conditions scored better than the original wording, which suggests that identifying legally operative facts may matter more than adding more of the same one-hop edges. This remains a research inference, not a proven improvement in the deployed platform.",
+        "paper_value": {
+          "missed_sections": 114,
+          "reachable": 2
+        },
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S7_bundle.jsonl",
+          "data/evaluvation/statutory-qa-v1/corpus/edges.jsonl"
+        ],
+        "evidence_value": {
+          "occurrences": 114,
+          "distinct_sections": 46,
+          "reachable_occurrences": 2
+        },
+        "status": "ambiguous_mapping",
+        "details": "The denominator repeats a section when missed for multiple questions. 114 denotes question-section occurrences, covering 46 distinct sections. The two reachable occurrences are confirmed.",
+        "severity": "medium",
+        "recommended_fix": "Say two of 114 missed question-section occurrences (46 distinct sections)."
+      },
+      {
+        "claim_id": 68,
+        "location": "final-report.tex:398",
+        "line": 398,
+        "title": "Enriched versus original comparison",
+        "paper_text": "Only two of the 114 indispensable sections missed by the structure-aware system were reachable by a single typed edge from a retrieved seed. The graph therefore lacks most of the dependencies a complete answer needs, even when its edges are valid descriptions of explicit textual relationships. Scenarios enriched with relevant conditions scored better than the original wording, which suggests that identifying legally operative facts may matter more than adding more of the same one-hop edges. This remains a research inference, not a proven improvement in the deployed platform.",
+        "paper_value": "enriched scenarios scored better",
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl",
+          "data/evaluvation/statutory-qa-v1/benchmark/public-input.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S7_bundle.per-question.jsonl"
+        ],
+        "evidence_value": {
+          "enrich": {
+            "questions": 21,
+            "complete": 9.0,
+            "C20": 0.42857142857142855
+          },
+          "keep": {
+            "questions": 19,
+            "complete": 2.0,
+            "C20": 0.10526315789473684
+          }
+        },
+        "status": "ambiguous_mapping",
+        "details": "Different subsets: 9/21 enriched versus 2/19 unmodified questions. No paired before/after comparison is present. 21/40 test inputs include synthetic facts from annotation.",
+        "severity": "medium",
+        "recommended_fix": "State subset sizes and that this is an unpaired comparison, without causal improvement language."
+      },
+      {
+        "claim_id": 71,
+        "location": "final-report.tex:210",
+        "line": 210,
+        "title": "Historical headnote recoveries",
+        "paper_text": "A deterministic headnote reader recovered a verbatim rule from 3,521 of 3,703 reported judgments. Cases it could not parse, and unreported judgments, entered a bounded model-assisted route using Llama 3.1 8B through NVIDIA NIM. That route required a quotation occurring verbatim in the judgment and rejected section references outside a closed catalogue [32], [33]. A held-out evaluation found that the accepted output was still below the project's usability threshold, so extracted rules remain unverified. Case-law ranking is not part of the scored statutory benchmark.",
+        "paper_value": 3521,
+        "evidence_file": [
+          "scripts/case-law-information-extraction/output/rules.csv",
+          "scripts/case-law-information-extraction/output/v1-backup/rules.csv",
+          "archive/data/case laws/rules.csv"
+        ],
+        "evidence_value": {
+          "scripts/case-law-information-extraction/output/rules.csv": 1065,
+          "scripts/case-law-information-extraction/output/v1-backup/rules.csv": 1065,
+          "archive/data/case laws/rules.csv": 1065
+        },
+        "status": "ambiguous_mapping",
+        "details": "Each consulted snapshot has 1065 headnote rows. An earlier pre-filter recovery stage may differ; no raw run for 3521 was located. This does not prove the historical count false.",
+        "severity": "medium",
+        "recommended_fix": "Identify the frozen run and extraction stage and attach per-case outcomes."
+      },
+      {
+        "claim_id": 72,
+        "location": "final-report.tex:401",
+        "line": 401,
+        "title": "Held-out accepted cases",
+        "paper_text": "The case-law extraction study accepted 74 of 100 held-out cases under the quote-grounding gate. A language-model judge, used only as a provisional proxy, rated 58.1 percent of those accepted rules fully usable, below the pre-registered 90 percent threshold. No extracted rule has been signed off by a lawyer. The multilingual OCR comparison informed the design choice, but the field-level extraction experiment could not be scored after paid runs failed on credentials. Accordingly, this report makes no field-accuracy claim. Answer generation itself has not been graded for legal correctness. These gaps define the boundary of the evaluation rather than being filled with assumptions from a working interface.",
+        "paper_value": {
+          "accepted": 74,
+          "total": 100
+        },
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No matching held-out split, gate outcomes, judge labels or threshold preregistration artifact found in consulted raw scope. Similar-case metrics are separate 20-query development runs. 58.1% is consistent with 43/74, but 43 is unverified.",
+        "severity": "medium",
+        "recommended_fix": "Attach the frozen held-out artifacts and timestamped preregistration."
+      },
+      {
+        "claim_id": 73,
+        "location": "final-report.tex:401",
+        "line": 401,
+        "title": "Fully usable accepted rules percent",
+        "paper_text": "The case-law extraction study accepted 74 of 100 held-out cases under the quote-grounding gate. A language-model judge, used only as a provisional proxy, rated 58.1 percent of those accepted rules fully usable, below the pre-registered 90 percent threshold. No extracted rule has been signed off by a lawyer. The multilingual OCR comparison informed the design choice, but the field-level extraction experiment could not be scored after paid runs failed on credentials. Accordingly, this report makes no field-accuracy claim. Answer generation itself has not been graded for legal correctness. These gaps define the boundary of the evaluation rather than being filled with assumptions from a working interface.",
+        "paper_value": 58.1,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No matching held-out split, gate outcomes, judge labels or threshold preregistration artifact found in consulted raw scope. Similar-case metrics are separate 20-query development runs. 58.1% is consistent with 43/74, but 43 is unverified.",
+        "severity": "medium",
+        "recommended_fix": "Attach the frozen held-out artifacts and timestamped preregistration."
+      },
+      {
+        "claim_id": 74,
+        "location": "final-report.tex:401",
+        "line": 401,
+        "title": "Pre-registered usability threshold percent",
+        "paper_text": "The case-law extraction study accepted 74 of 100 held-out cases under the quote-grounding gate. A language-model judge, used only as a provisional proxy, rated 58.1 percent of those accepted rules fully usable, below the pre-registered 90 percent threshold. No extracted rule has been signed off by a lawyer. The multilingual OCR comparison informed the design choice, but the field-level extraction experiment could not be scored after paid runs failed on credentials. Accordingly, this report makes no field-accuracy claim. Answer generation itself has not been graded for legal correctness. These gaps define the boundary of the evaluation rather than being filled with assumptions from a working interface.",
+        "paper_value": 90,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No matching held-out split, gate outcomes, judge labels or threshold preregistration artifact found in consulted raw scope. Similar-case metrics are separate 20-query development runs. 58.1% is consistent with 43/74, but 43 is unverified.",
+        "severity": "medium",
+        "recommended_fix": "Attach the frozen held-out artifacts and timestamped preregistration."
+      },
+      {
+        "claim_id": 78,
+        "location": "final-report.tex:89",
+        "line": 89,
+        "title": "Legal consultations",
+        "paper_text": "Three consultations with lawyers and legal experts, recorded in the mid-evaluation materials, described how junior practitioners assemble legal authority and client evidence across several publishers and formats. The difficulty is more than locating a document. A partial answer can look well supported while omitting a definition, exception, or procedural provision on which the transaction turns. The corpus assembled for this project contains 112 principal and amending Acts. In the separate case-law linking work, some judgments refer to statutory provisions that changed after the decision, which also makes the date of the question material. Scanned evidence creates another source of uncertainty: reading a parcel identifier incorrectly can change the subject of the matter. These observations motivated two linked tasks: measure whether retrieval supplies complete statutory authority, and make every machine-produced candidate reviewable in a lawyer-owned workflow.",
+        "paper_value": 3,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "low",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 79,
+        "location": "final-report.tex:232",
+        "line": 232,
+        "title": "Transaction families",
+        "paper_text": "The Registration of Title Act rule pack is versioned data. Its exported contract records nine transaction families, 33 matter subtypes, 145 checklist requirements, 25 deterministic checks, 52 document classes, and 32 form templates. Each requirement identifies a source class so that an Act obligation can be distinguished from registry operations or professional practice. Template bindings use verified matter facts, while preflight checks and approval records preserve a reviewable drafting trail.",
+        "paper_value": 9,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "low",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 80,
+        "location": "final-report.tex:232",
+        "line": 232,
+        "title": "Matter subtypes",
+        "paper_text": "The Registration of Title Act rule pack is versioned data. Its exported contract records nine transaction families, 33 matter subtypes, 145 checklist requirements, 25 deterministic checks, 52 document classes, and 32 form templates. Each requirement identifies a source class so that an Act obligation can be distinguished from registry operations or professional practice. Template bindings use verified matter facts, while preflight checks and approval records preserve a reviewable drafting trail.",
+        "paper_value": 33,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "low",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 81,
+        "location": "final-report.tex:232",
+        "line": 232,
+        "title": "Checklist requirements",
+        "paper_text": "The Registration of Title Act rule pack is versioned data. Its exported contract records nine transaction families, 33 matter subtypes, 145 checklist requirements, 25 deterministic checks, 52 document classes, and 32 form templates. Each requirement identifies a source class so that an Act obligation can be distinguished from registry operations or professional practice. Template bindings use verified matter facts, while preflight checks and approval records preserve a reviewable drafting trail.",
+        "paper_value": 145,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "low",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 82,
+        "location": "final-report.tex:232",
+        "line": 232,
+        "title": "Deterministic checks",
+        "paper_text": "The Registration of Title Act rule pack is versioned data. Its exported contract records nine transaction families, 33 matter subtypes, 145 checklist requirements, 25 deterministic checks, 52 document classes, and 32 form templates. Each requirement identifies a source class so that an Act obligation can be distinguished from registry operations or professional practice. Template bindings use verified matter facts, while preflight checks and approval records preserve a reviewable drafting trail.",
+        "paper_value": 25,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "low",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 83,
+        "location": "final-report.tex:232",
+        "line": 232,
+        "title": "Document classes",
+        "paper_text": "The Registration of Title Act rule pack is versioned data. Its exported contract records nine transaction families, 33 matter subtypes, 145 checklist requirements, 25 deterministic checks, 52 document classes, and 32 form templates. Each requirement identifies a source class so that an Act obligation can be distinguished from registry operations or professional practice. Template bindings use verified matter facts, while preflight checks and approval records preserve a reviewable drafting trail.",
+        "paper_value": 52,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "low",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 84,
+        "location": "final-report.tex:232",
+        "line": 232,
+        "title": "Form templates",
+        "paper_text": "The Registration of Title Act rule pack is versioned data. Its exported contract records nine transaction families, 33 matter subtypes, 145 checklist requirements, 25 deterministic checks, 52 document classes, and 32 form templates. Each requirement identifies a source class so that an Act obligation can be distinguished from registry operations or professional practice. Template bindings use verified matter facts, while preflight checks and approval records preserve a reviewable drafting trail.",
+        "paper_value": 32,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "low",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 85,
+        "location": "final-report.tex:254",
+        "line": 254,
+        "title": "Governed sources",
+        "paper_text": "The research corpus was assembled from Sri Lankan statutes and amending Acts available through official and republisher sources. Reported judgments came from the CommonLII archive of the New Law Reports and Sri Lanka Law Reports; official court material supplied unreported judgments. The benchmark questions came from sixteen Sri Lanka Law College conveyancing examinations, which were structured into 667 atomic questions. The rule pack cites ten governed sources across law, regulation, registry operations, local-authority operations, professional practice, product rules, and material awaiting verification. Scanned conveyancing documents used in document-reading experiments contain personal information, so this report gives aggregate characteristics only and does not reproduce their pages, identifiers or OCR overlays. Synthetic matter data supplies the platform demonstration and interface figures.",
+        "paper_value": 10,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "low",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 86,
+        "location": "final-report.tex:269",
+        "line": 269,
+        "title": "Rule-pack version",
+        "paper_text": "Registration of Title Act rule pack & Ten governed sources, version 1.0.0 & Checklist, checks and form bindings \\\\",
+        "paper_value": "1.0.0",
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "low",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 87,
+        "location": "final-report.tex:331",
+        "line": 331,
+        "title": "Backend collected tests",
+        "paper_text": "The dated backend and frontend runs on 19 September 2026 collected 3,922 backend tests, of which 3,906 passed, ten were expected failures, one was skipped, and five live-service tests were excluded. All 348 frontend unit and component tests passed. Three refusal tests covering one browser journey passed. These figures do not mean that the entire browser suite passed: the separate 20 September single-worker run recorded four passed, nine failed and two skipped across the older and new browser tests. Table 3 keeps the results and coverage boundaries separate.",
+        "paper_value": 3922,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 88,
+        "location": "final-report.tex:342",
+        "line": 342,
+        "title": "Backend passed tests",
+        "paper_text": "Backend pytest & 3,906 passed; 0 failed; 10 expected failures; 1 skipped; 5 live tests excluded & Real PostgreSQL used for database and security suites \\\\",
+        "paper_value": 3906,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit.",
+        "occurrence_lines": [
+          73,
+          342
+        ]
+      },
+      {
+        "claim_id": 89,
+        "location": "final-report.tex:342",
+        "line": 342,
+        "title": "Backend failures",
+        "paper_text": "Backend pytest & 3,906 passed; 0 failed; 10 expected failures; 1 skipped; 5 live tests excluded & Real PostgreSQL used for database and security suites \\\\",
+        "paper_value": 0,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 90,
+        "location": "final-report.tex:342",
+        "line": 342,
+        "title": "Expected failures",
+        "paper_text": "Backend pytest & 3,906 passed; 0 failed; 10 expected failures; 1 skipped; 5 live tests excluded & Real PostgreSQL used for database and security suites \\\\",
+        "paper_value": 10,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 91,
+        "location": "final-report.tex:342",
+        "line": 342,
+        "title": "Skipped tests",
+        "paper_text": "Backend pytest & 3,906 passed; 0 failed; 10 expected failures; 1 skipped; 5 live tests excluded & Real PostgreSQL used for database and security suites \\\\",
+        "paper_value": 1,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 92,
+        "location": "final-report.tex:342",
+        "line": 342,
+        "title": "Excluded live tests",
+        "paper_text": "Backend pytest & 3,906 passed; 0 failed; 10 expected failures; 1 skipped; 5 live tests excluded & Real PostgreSQL used for database and security suites \\\\",
+        "paper_value": 5,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 93,
+        "location": "final-report.tex:343",
+        "line": 343,
+        "title": "Frontend passed tests",
+        "paper_text": "Frontend Vitest & 348 passed & Logic-layer coverage 93.3\\%; whole frontend line coverage 27.0\\% \\\\",
+        "paper_value": 348,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 94,
+        "location": "final-report.tex:344",
+        "line": 344,
+        "title": "Browser refusal tests",
+        "paper_text": "Browser refusal tests & 3 passed for one journey & Whole browser suite had other failures and was not in CI \\\\",
+        "paper_value": 3,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 95,
+        "location": "final-report.tex:344",
+        "line": 344,
+        "title": "Browser refusal journey",
+        "paper_text": "Browser refusal tests & 3 passed for one journey & Whole browser suite had other failures and was not in CI \\\\",
+        "paper_value": 1,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 96,
+        "location": "final-report.tex:331",
+        "line": 331,
+        "title": "Separate browser suite",
+        "paper_text": "The dated backend and frontend runs on 19 September 2026 collected 3,922 backend tests, of which 3,906 passed, ten were expected failures, one was skipped, and five live-service tests were excluded. All 348 frontend unit and component tests passed. Three refusal tests covering one browser journey passed. These figures do not mean that the entire browser suite passed: the separate 20 September single-worker run recorded four passed, nine failed and two skipped across the older and new browser tests. Table 3 keeps the results and coverage boundaries separate.",
+        "paper_value": {
+          "passed": 4,
+          "failed": 9,
+          "skipped": 2
+        },
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 97,
+        "location": "final-report.tex:343",
+        "line": 343,
+        "title": "Logic coverage percent",
+        "paper_text": "Frontend Vitest & 348 passed & Logic-layer coverage 93.3\\%; whole frontend line coverage 27.0\\% \\\\",
+        "paper_value": 93.3,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 98,
+        "location": "final-report.tex:343",
+        "line": 343,
+        "title": "Whole frontend coverage percent",
+        "paper_text": "Frontend Vitest & 348 passed & Logic-layer coverage 93.3\\%; whole frontend line coverage 27.0\\% \\\\",
+        "paper_value": 27.0,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 99,
+        "location": "final-report.tex:345",
+        "line": 345,
+        "title": "Backend line coverage percent",
+        "paper_text": "Backend coverage & 85.4\\% lines; 63.9\\% branches & Line target met; branch target of 70\\% not met \\\\",
+        "paper_value": 85.4,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit.",
+        "occurrence_lines": [
+          73,
+          345
+        ]
+      },
+      {
+        "claim_id": 100,
+        "location": "final-report.tex:345",
+        "line": 345,
+        "title": "Backend branch coverage percent",
+        "paper_text": "Backend coverage & 85.4\\% lines; 63.9\\% branches & Line target met; branch target of 70\\% not met \\\\",
+        "paper_value": 63.9,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 101,
+        "location": "final-report.tex:345",
+        "line": 345,
+        "title": "Branch target percent",
+        "paper_text": "Backend coverage & 85.4\\% lines; 63.9\\% branches & Line target met; branch target of 70\\% not met \\\\",
+        "paper_value": 70,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 102,
+        "location": "final-report.tex:346",
+        "line": 346,
+        "title": "Fixed defects",
+        "paper_text": "Defects found and fixed & 15, including 2 critical & 12 appeared only with real PostgreSQL behaviour \\\\",
+        "paper_value": 15,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 103,
+        "location": "final-report.tex:346",
+        "line": 346,
+        "title": "Critical defects",
+        "paper_text": "Defects found and fixed & 15, including 2 critical & 12 appeared only with real PostgreSQL behaviour \\\\",
+        "paper_value": 2,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 104,
+        "location": "final-report.tex:346",
+        "line": 346,
+        "title": "PostgreSQL-only defects",
+        "paper_text": "Defects found and fixed & 15, including 2 critical & 12 appeared only with real PostgreSQL behaviour \\\\",
+        "paper_value": 12,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 105,
+        "location": "final-report.tex:351",
+        "line": 351,
+        "title": "Safety rules with passing tests",
+        "paper_text": "The seven named safety rules were traced to passing tests: cross-organisation isolation, material-action audit, privacy of client identifiers at rest, role and capability enforcement, consistent API behaviour, reliable outbox delivery, and quota accounting. A forged pagination cursor and malformed webhook were also tested as refusals. Hash-chain concurrency testing found and fixed a case in which two writers could fork an audit log. These results support the tested security, persistence, audit, and workflow behaviour of the workbench.",
+        "paper_value": 7,
+        "evidence_file": [],
+        "evidence_value": null,
+        "status": "missing_evidence",
+        "details": "No corresponding raw dated platform contract, test results, coverage export, defect record, consultation record or safety trace was provided or inspected. Missing evidence is not a proven wrong count.",
+        "severity": "medium",
+        "recommended_fix": "Bind the count to its dated machine-readable source artifact and run/commit."
+      },
+      {
+        "claim_id": 107,
+        "location": "final-report.tex:361",
+        "line": 361,
+        "title": "MRR and Act10 definitions",
+        "paper_text": "Retrieval was scored on 40 test questions grouped into 32 matters. Indispensable recall at 20, R@20, averages the fraction of each question's indispensable sections retrieved. Complete-indispensable recall at 20, C@20, credits a question only when all of its indispensable sections appear in the first 20 results. Question scores were averaged within each matter and then across matters; 95 percent intervals used 2,000 matter-level bootstrap resamples. All labels are agent-produced proposed gold and remain subject to attorney review. Table 4 reports the seven main systems.",
+        "paper_value": "MRR; Act10",
+        "evidence_file": [
+          "data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl",
+          "data/evaluvation/statutory-qa-v1/corpus/acts.jsonl",
+          "data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json"
+        ],
+        "evidence_value": {
+          "MRR": "reciprocal rank of first indispensable section",
+          "Act10": "all gold Act IDs covered in top10; retrieved amendment also credits principal"
+        },
+        "status": "ambiguous_mapping",
+        "details": "The report defines R and C but does not define MRR or Act10. Act10 is not an any-relevant-Act hit rate.",
+        "severity": "low",
+        "recommended_fix": "Add definitions and amendment crediting to the metric paragraph."
+      }
+    ],
+    "result_files": [
+      "D:/projects/Draftly-Project/draftly-research/archive/data/case laws/extract-rejects.csv",
+      "D:/projects/Draftly-Project/draftly-research/archive/data/case laws/rules.csv",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/audits/authority-coverage.json",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/audits/candidate-funnel.json",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/audits/gold-funnel.json",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/audits/validation-report.json",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/benchmark/development-ids.json",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/benchmark/private-gold.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/benchmark/public-input.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/benchmark/test-ids.json",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/corpus/acts.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/corpus/edges.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/corpus/manifest.json",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/corpus/provisions.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/corpus/sections.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/configs/main-test.json",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/error-analysis/main-test/errors.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/error-analysis/main-test/taxonomy.json",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S1_bm25.per-question.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S2_bm25f.per-question.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S3_dense.per-question.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S4_hybrid_rrf.per-question.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S5_hybrid_rerank.per-question.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S6_hier.per-question.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/S7_bundle.per-question.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/metrics/main-test/summary.json",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/A10_no_expansion.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S1_bm25.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S2_bm25f.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S3_dense.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S4_hybrid_rrf.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S5_hybrid_rerank.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S6_hier.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/evaluvation/statutory-qa-v1/experiments/raw-rankings/main-test/S7_bundle.jsonl",
+      "D:/projects/Draftly-Project/draftly-research/data/legal-sources/manifests/case-law-commonlii-index.csv",
+      "D:/projects/Draftly-Project/draftly-research/data/legal-sources/manifests/case-law-courts.csv",
+      "D:/projects/Draftly-Project/draftly-research/evaluation/runs/similar-case-retrieval-v1-rebaseline/metrics.json",
+      "D:/projects/Draftly-Project/draftly-research/evaluation/runs/similar-case-retrieval-v1/metrics.json",
+      "D:/projects/Draftly-Project/draftly-research/evaluation/runs/similar-case-retrieval-v2/metrics.json",
+      "D:/projects/Draftly-Project/draftly-research/evaluation/runs/similar-case-retrieval-v3/metrics.json",
+      "D:/projects/Draftly-Project/draftly-research/evaluation/runs/similar-case-retrieval-v4/metrics.json",
+      "D:/projects/Draftly-Project/draftly-research/evaluation/runs/similar-case-retrieval-v5/metrics.json",
+      "D:/projects/Draftly-Project/draftly-research/evaluation/runs/similar-case-retrieval-v6/metrics.json",
+      "D:/projects/Draftly-Project/draftly-research/evaluation/runs/similar-case-retrieval-v7/metrics.json",
+      "D:/projects/Draftly-Project/draftly-research/evaluation/runs/similar-case-retrieval-v8/metrics.json",
+      "D:/projects/Draftly-Project/draftly-research/ocr-benchmark/reports/metrics.json",
+      "D:/projects/Draftly-Project/draftly-research/ocr-benchmark/reports/vision-corpus-metrics.json",
+      "D:/projects/Draftly-Project/draftly-research/scripts/case-law-information-extraction/output/case_meta.csv",
+      "D:/projects/Draftly-Project/draftly-research/scripts/case-law-information-extraction/output/extract-rejects.csv",
+      "D:/projects/Draftly-Project/draftly-research/scripts/case-law-information-extraction/output/rules.csv",
+      "D:/projects/Draftly-Project/draftly-research/scripts/case-law-information-extraction/output/rules_high_confidence.csv",
+      "D:/projects/Draftly-Project/draftly-research/scripts/case-law-information-extraction/output/v1-backup/case_meta.csv",
+      "D:/projects/Draftly-Project/draftly-research/scripts/case-law-information-extraction/output/v1-backup/extract-rejects.csv",
+      "D:/projects/Draftly-Project/draftly-research/scripts/case-law-information-extraction/output/v1-backup/rules.csv",
+      "D:/projects/Draftly-Project/draftly-research/scripts/case-law-information-extraction/output/v1-backup/rules_high_confidence.csv"
+    ],
+    "computed_checks": {
+      "metrics": {
+        "S1_bm25": {
+          "matter_macro": {
+            "recall@20": 0.4914265422077922,
+            "complete@10": 0.25,
+            "complete@20": 0.28125,
+            "mrr": 0.5033854166666667,
+            "act_acc@10": 0.71875,
+            "latency_ms": 16.028125
+          },
+          "disagreements": [],
+          "hard_completions": 0.0
+        },
+        "S2_bm25f": {
+          "matter_macro": {
+            "recall@20": 0.4824979707792208,
+            "complete@10": 0.25,
+            "complete@20": 0.28125,
+            "mrr": 0.540141369047619,
+            "act_acc@10": 0.671875,
+            "latency_ms": 14.387500000000001
+          },
+          "disagreements": [],
+          "hard_completions": 0.0
+        },
+        "S3_dense": {
+          "matter_macro": {
+            "recall@20": 0.37926136363636365,
+            "complete@10": 0.125,
+            "complete@20": 0.1875,
+            "mrr": 0.3157501352813853,
+            "act_acc@10": 0.5625,
+            "latency_ms": 521.490625
+          },
+          "disagreements": [],
+          "hard_completions": 0.0
+        },
+        "S4_hybrid_rrf": {
+          "matter_macro": {
+            "recall@20": 0.5455560064935064,
+            "complete@10": 0.265625,
+            "complete@20": 0.34375,
+            "mrr": 0.5430415134803922,
+            "act_acc@10": 0.625,
+            "latency_ms": 16.8515625
+          },
+          "disagreements": [],
+          "hard_completions": 0.0
+        },
+        "S5_hybrid_rerank": {
+          "matter_macro": {
+            "recall@20": 0.4128111471861472,
+            "complete@10": 0.125,
+            "complete@20": 0.234375,
+            "mrr": 0.22340807170770405,
+            "act_acc@10": 0.5625,
+            "latency_ms": 6811.5328125
+          },
+          "disagreements": [],
+          "hard_completions": 0.0
+        },
+        "S6_hier": {
+          "matter_macro": {
+            "recall@20": 0.4960768398268398,
+            "complete@10": 0.296875,
+            "complete@20": 0.375,
+            "mrr": 0.5086805555555556,
+            "act_acc@10": 0.46875,
+            "latency_ms": 35.24375
+          },
+          "disagreements": [],
+          "hard_completions": 0.0
+        },
+        "S7_bundle": {
+          "matter_macro": {
+            "recall@20": 0.4804518398268398,
+            "complete@10": 0.28125,
+            "complete@20": 0.3125,
+            "mrr": 0.4953125,
+            "act_acc@10": 0.46875,
+            "latency_ms": 906.2328125
+          },
+          "disagreements": [],
+          "hard_completions": 0.0
+        }
+      },
+      "reachable_occurrences": [
+        {
+          "query": "M010-Q02",
+          "section": "2-1889/s539"
+        },
+        {
+          "query": "M036-Q01",
+          "section": "7-2007/s185"
+        }
+      ],
+      "missed_occurrences": 114,
+      "distinct_missed_sections": 46,
+      "enrichment": {
+        "enrich": {
+          "questions": 21,
+          "complete": 9.0,
+          "C20": 0.42857142857142855
+        },
+        "keep": {
+          "questions": 19,
+          "complete": 2.0,
+          "C20": 0.10526315789473684
+        }
+      },
+      "split_question_overlap": [],
+      "split_matter_overlap": [],
+      "config_hash_checks": {
+        "corpus_manifest_sha256": {
+          "workspace_bytes_match": false,
+          "LF_normalized_match": true
+        },
+        "public_input_sha256": {
+          "workspace_bytes_match": false,
+          "LF_normalized_match": true
+        },
+        "split_file_sha256": {
+          "workspace_bytes_match": false,
+          "LF_normalized_match": true
+        }
+      },
+      "headnote_snapshot_counts": {
+        "scripts/case-law-information-extraction/output/rules.csv": 1065,
+        "scripts/case-law-information-extraction/output/v1-backup/rules.csv": 1065,
+        "archive/data/case laws/rules.csv": 1065
+      }
+    }
+  }
+}

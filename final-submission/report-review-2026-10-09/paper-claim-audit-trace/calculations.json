@@ -1,0 +1,133 @@
+{
+  "metrics": {
+    "S1_bm25": {
+      "matter_macro": {
+        "recall@20": 0.4914265422077922,
+        "complete@10": 0.25,
+        "complete@20": 0.28125,
+        "mrr": 0.5033854166666667,
+        "act_acc@10": 0.71875,
+        "latency_ms": 16.028125
+      },
+      "disagreements": [],
+      "hard_completions": 0.0
+    },
+    "S2_bm25f": {
+      "matter_macro": {
+        "recall@20": 0.4824979707792208,
+        "complete@10": 0.25,
+        "complete@20": 0.28125,
+        "mrr": 0.540141369047619,
+        "act_acc@10": 0.671875,
+        "latency_ms": 14.387500000000001
+      },
+      "disagreements": [],
+      "hard_completions": 0.0
+    },
+    "S3_dense": {
+      "matter_macro": {
+        "recall@20": 0.37926136363636365,
+        "complete@10": 0.125,
+        "complete@20": 0.1875,
+        "mrr": 0.3157501352813853,
+        "act_acc@10": 0.5625,
+        "latency_ms": 521.490625
+      },
+      "disagreements": [],
+      "hard_completions": 0.0
+    },
+    "S4_hybrid_rrf": {
+      "matter_macro": {
+        "recall@20": 0.5455560064935064,
+        "complete@10": 0.265625,
+        "complete@20": 0.34375,
+        "mrr": 0.5430415134803922,
+        "act_acc@10": 0.625,
+        "latency_ms": 16.8515625
+      },
+      "disagreements": [],
+      "hard_completions": 0.0
+    },
+    "S5_hybrid_rerank": {
+      "matter_macro": {
+        "recall@20": 0.4128111471861472,
+        "complete@10": 0.125,
+        "complete@20": 0.234375,
+        "mrr": 0.22340807170770405,
+        "act_acc@10": 0.5625,
+        "latency_ms": 6811.5328125
+      },
+      "disagreements": [],
+      "hard_completions": 0.0
+    },
+    "S6_hier": {
+      "matter_macro": {
+        "recall@20": 0.4960768398268398,
+        "complete@10": 0.296875,
+        "complete@20": 0.375,
+        "mrr": 0.5086805555555556,
+        "act_acc@10": 0.46875,
+        "latency_ms": 35.24375
+      },
+      "disagreements": [],
+      "hard_completions": 0.0
+    },
+    "S7_bundle": {
+      "matter_macro": {
+        "recall@20": 0.4804518398268398,
+        "complete@10": 0.28125,
+        "complete@20": 0.3125,
+        "mrr": 0.4953125,
+        "act_acc@10": 0.46875,
+        "latency_ms": 906.2328125
+      },
+      "disagreements": [],
+      "hard_completions": 0.0
+    }
+  },
+  "reachable_occurrences": [
+    {
+      "query": "M010-Q02",
+      "section": "2-1889/s539"
+    },
+    {
+      "query": "M036-Q01",
+      "section": "7-2007/s185"
+    }
+  ],
+  "missed_occurrences": 114,
+  "distinct_missed_sections": 46,
+  "enrichment": {
+    "enrich": {
+      "questions": 21,
+      "complete": 9.0,
+      "C20": 0.42857142857142855
+    },
+    "keep": {
+      "questions": 19,
+      "complete": 2.0,
+      "C20": 0.10526315789473684
+    }
+  },
+  "split_question_overlap": [],
+  "split_matter_overlap": [],
+  "config_hash_checks": {
+    "corpus_manifest_sha256": {
+      "workspace_bytes_match": false,
+      "LF_normalized_match": true
+    },
+    "public_input_sha256": {
+      "workspace_bytes_match": false,
+      "LF_normalized_match": true
+    },
+    "split_file_sha256": {
+      "workspace_bytes_match": false,
+      "LF_normalized_match": true
+    }
+  },
+  "headnote_snapshot_counts": {
+    "scripts/case-law-information-extraction/output/rules.csv": 1065,
+    "scripts/case-law-information-extraction/output/v1-backup/rules.csv": 1065,
+    "archive/data/case laws/rules.csv": 1065
+  }
+}

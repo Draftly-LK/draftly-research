@@ -138,7 +138,7 @@ def build():
         "Its result therefore is not a measured score for this exact target "
         "pipeline. Labels remain agent-proposed. Deployment and an end-to-end "
         "evaluation are still required. Direct Matter Agent search is a "
-        "separate integration. Sources: research-paper/tables/main.tex; "
+        "separate integration. Sources: final-submission/research-paper/tables/main.tex; "
         "docs/retrieval/HYBRID_QUERY_REWRITE_IMPLEMENTATION.md, sections 2-4."
     )
 

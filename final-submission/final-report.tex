@@ -5,6 +5,7 @@
 \usepackage[a4paper,top=0.85in,bottom=0.8in,left=0.9in,right=0.9in]{geometry}
 \usepackage{graphicx}
 \usepackage{float}
+\usepackage{placeins}
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{array}
@@ -16,11 +17,21 @@
 \usepackage{hyperref}
 \usepackage{xurl}
 \usepackage{microtype}
-\setstretch{1.12}
+\setstretch{1.0}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{6pt}
+\setlength{\parskip}{4pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.8}
 \setlength{\emergencystretch}{2em}
 \setlength{\headheight}{14pt}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
 \setcounter{tocdepth}{2}
 \captionsetup{font=small,labelfont=bf,labelsep=period}
 \renewcommand{\figurename}{Fig.}
@@ -28,8 +39,8 @@
 \titleformat{\section}{\large\bfseries}{\thesection}{0.6em}{}
 \titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
 \titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
-\titlespacing*{\section}{0pt}{13pt}{6pt}
-\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+\titlespacing*{\section}{0pt}{10pt}{5pt}
+\titlespacing*{\subsection}{0pt}{8pt}{4pt}
 \titlespacing*{\subsubsection}{0pt}{8pt}{3pt}
 \pagestyle{fancy}
 \fancyhf{}
@@ -119,7 +130,7 @@ The workflow has closer product comparators than general legal search. Orbital d
 The matter workflow lets an authorised user create and classify a Registration of Title Act matter, upload source documents, inspect a candidate fact beside its evidence, verify or correct it, and run rule-pack checks. A lawyer can resolve or waive a finding with a reason, inspect cited statutory passages, and review the audit history. Legal-content administrators govern the rule pack and its source status. Draft and export services enforce prerequisite checks and lawyer approval. Fig. 1 shows the main actors and operations. The lawyer retains verification and approval authority, the clerk prepares material, and the content administrator governs rules.
 
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth,height=5in,keepaspectratio]{figures/report-fig-01-use-cases.png}
 \caption{Main use cases and human authority in the Draftly workbench. This is a system-design view.}
@@ -135,7 +146,7 @@ The principal quality requirements follow from this authority boundary. Organisa
 Draftly uses a Next.js browser workbench and a FastAPI backend arranged as domain modules. The backend stores matter data in self-hosted PostgreSQL on the VPS and processes asynchronous work through an outbox worker. It calls a separate retrieval service over the internal network. The hosted deployment uses Caddy for TLS and routing, Clerk for sign-in, a BM25 lexical index in the retrieval container, and Gemini for research-answer composition. Its source files currently use a VPS volume, and MinIO is the planned object-storage service. Document extraction remains on a stub provider in that deployment. Its connected matter screens read and write persistent API data. Fig. 2 shows this deployment and marks the MinIO addition separately; the research experiment evaluated different retrieval combinations [27]–[31].
 
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth,height=5in,keepaspectratio]{figures/deployment-demo.png}
 \caption{VPS deployment with self-hosted PostgreSQL and current source-file storage. The dashed MinIO connection is planned; extraction is stubbed and the internal retrieval index is lexical.}
@@ -149,7 +160,7 @@ The domain modules follow a fixed dependency direction: an API router calls an a
 A Matter scopes Parties, SourceFiles, candidate ExtractedFacts, EvidenceReferences, ReviewDecisions, Findings, and AuditEvents. A candidate is supported by a file hash and location in the evidence. A correction supersedes the previous fact instead of silently replacing it. ResearchClaims link to ResearchCitations; requirements and checks are instantiated from a versioned RulePack. The conceptual associations appear in Fig. 3. The diagram also includes the draft, approval, and export records that connect verified matter facts to later lawyer actions.
 
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth,height=5in,keepaspectratio]{figures/report-fig-03-domain-classes.png}
 \caption{Conceptual classes connecting a matter, evidence, review decisions, governed rules, research citations, and downstream controls.}
@@ -158,7 +169,7 @@ A Matter scopes Parties, SourceFiles, candidate ExtractedFacts, EvidenceReferenc
 Fig. 4 follows a transfer matter. A user creates the matter and supplies documents; processing produces candidates; the lawyer verifies or corrects them; rule-pack checks surface mismatches and missing evidence; and the lawyer records a resolution. The draft, approval, and export stages apply explicit prerequisites and preserve the lawyer's decision in the matter record.
 
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth,height=5in,keepaspectratio]{figures/report-fig-04-rta-transfer-activity.png}
 \caption{Designed Registration of Title Act matter flow, from evidence review through checks, drafting, and lawyer approval.}
@@ -169,7 +180,7 @@ Fig. 4 follows a transfer matter. A user creates the matter and supplies documen
 The database separates source evidence, derived candidates, lawyer decisions, governed content, and audit records. Fig. 5 shows the core relations. A source file carries a content hash; a derived file points to its origin, preserving the original. An extracted fact records source provenance and version. Review decisions store who accepted or corrected a value and the reason. Findings remain separate from facts so a detected mismatch cannot itself resolve the matter. Audit events link to the preceding event hash. Optimistic version fields reject stale writes, and the transactional outbox lets work resume after a worker interruption. The database and migrations were tested on PostgreSQL rather than only on an in-memory substitute [29].
 
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth,height=5in,keepaspectratio]{figures/report-fig-05-core-er.png}
 \caption{Core matter and research entity relationships. Solid lines represent database foreign keys; dashed lines represent logical references.}
@@ -184,7 +195,7 @@ The research data has a different storage pattern. Structured Acts, sections, pr
 
 The research corpus contains 52 principal enactments and 60 amending Acts, 4,557 sections, 17,854 sub-section provisions, and 6,346 typed edges. Edges encode definitions, exceptions, qualifications, procedural requirements, cross-references, and amendments. The 16 Law College examination papers were split into 667 atomic questions. After eligibility review and two-agent annotation, 50 statute-only questions in 40 matters formed the scored benchmark, with 84 distinct provisions proposed as indispensable. A deterministic validator checked section identifiers and verbatim excerpts. This verifies that a label points to text in the frozen corpus; it does not establish that the provision is legally indispensable. Fig. 6 shows the proposed annotation process and its planned human legal review. The three-attorney validation shown there has not run.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth,height=3.8in,keepaspectratio]{figures/research-benchmark-construction-preview.png}
 \caption{Benchmark construction from examination questions to proposed indispensable provisions. The lawyer annotation and adjudication stage is planned and remains pending.}
@@ -196,7 +207,7 @@ The research corpus contains 52 principal enactments and 60 amending Acts, 4,557
 Seven retrievers share the same questions and corpus. The lexical systems use ordinary and field-weighted BM25. Dense retrieval ranks overlapping windows of long sections. Hybrid retrieval fuses lexical and dense ranks. A further variant reranks candidates with a cross-encoder. Hierarchical retrieval first selects likely Acts, while the structure-aware variant expands selected section seeds along typed edges and applies a temporal filter. Fig. 7 shows the corpus, tested alternatives, and the all-or-nothing evaluation rule. It is a research diagram, not a diagram of the currently deployed lexical index.
 
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth,height=5in,keepaspectratio]{figures/research-corpus-retrieval-paperbanana.png}
 \caption{Frozen statutory corpus and retrieval systems evaluated in the research paper; the proposed indispensable bundle defines a complete result.}
@@ -212,7 +223,7 @@ A deterministic headnote reader recovered a verbatim rule from 3,521 of 3,703 re
 
 For scanned matter documents, the research team compared OCR engines on multilingual pages and chose Google Cloud Vision for the pipeline design [30]. The designed pipeline checks page quality and orientation, groups pages into logical documents, and produces string-valued candidate fields for human review. Fig. 8 separates the current hosted source-file volume and stub extraction from the designed OCR and classification path. MinIO is marked as planned object storage; Laya is an evaluation candidate for classifying OCR text after extraction. Sinhala and Tamil character recovery and page rotation were observed, while a field-level accuracy study remains a separate evaluation task. Lawyer review is the boundary between candidate output and verified matter facts.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth,height=5in,keepaspectratio]{figures/document-processing-current-target.png}
 \caption{Document intake and review. Solid paths show the hosted VPS volume, stub processing, lawyer review, and self-hosted PostgreSQL; dashed paths mark planned MinIO storage and the OCR and classification candidates.}
@@ -277,7 +288,7 @@ Matter documents & Scanned PDF and image files held outside public outputs & OCR
 The first algorithm tested whether statutory relationships improve the retrieval of complete provision sets. It begins with lexical and dense rankings, routes the query to a small set of Acts, and takes high-ranked sections as seeds. It then adds sections linked by enabled edge types, removes material outside the question's reference date, and reranks the candidates. Fig. 9 gives the essential procedure without implementation code. The temporal step measures one useful control, although the tested edge expansion did not improve complete recall against the strongest comparison methods.
 
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \fbox{\begin{minipage}{0.95\linewidth}\ttfamily\fontsize{8}{10}\selectfont
 Input: question q, reference date d, section corpus S, typed edges E\\L = BM25(q, S); D = dense\_search(q, S)\\A = select\_likely\_Acts(q, L, D)\\Seeds = top\_sections(rank\_fusion(L, D), within=A)\\Candidates = Seeds union typed\_neighbours(Seeds, E)\\Candidates = keep\_in\_force(Candidates, d)\\Return rerank(q, Candidates)[:20]
@@ -288,7 +299,7 @@ Input: question q, reference date d, section corpus S, typed edges E\\L = BM25(q
 The second procedure is the research answer boundary. Returned passages become an allowlist of authority identifiers. A generated claim is retained only if it points to an identifier in that allowlist; failure to retrieve material or to retain a cited claim results in an abstention. Fig. 10 shows that control. It is a provenance check rather than a legal-validity test. A lawyer still needs to inspect the cited provision and the proposed interpretation.
 
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \fbox{\begin{minipage}{0.95\linewidth}\ttfamily\fontsize{8}{10}\selectfont
 Input: lawyer question q; retrieved passages P\\If retrieval fails or P is empty: return INSUFFICIENT\_AUTHORITY\\Allowed = \{p.authority\_id for p in P\}\\Claims = compose\_answer(q, P)\\Kept = [c for c in Claims if all(id in Allowed for id in c.citations)]\\If Kept is empty: return INSUFFICIENT\_AUTHORITY\\Store Kept and their cited passages as unverified research output\\Return Kept with citations for lawyer review
@@ -298,22 +309,22 @@ Input: lawyer question q; retrieved passages P\\If retrieval fails or P is empty
 
 \subsection{Main Interfaces}
 
-The interface follows the order of a matter rather than opening with a general chatbot. A matter holds documents, facts, workflow steps, checks, research and activity history. Fig. 11 shows a July 2026 synthetic prototype of the fact-review view: candidates have status, confidence, source page and a separate verification action. The side-by-side evidence area makes it possible to compare conflicting values before a lawyer chooses one. This figure demonstrates interface design; it does not establish OCR accuracy or current live-screen fidelity.
+The matter view connects documents, facts, workflow steps, checks, research and activity history. Candidates record status, confidence and source page, with a separate verification action. Fig. 11 shows the evidence-comparison panel of the July 2026 synthetic prototype, where a lawyer can compare conflicting values before choosing one. It illustrates interface design, not OCR accuracy or the current live screen.
 
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth,height=5in,keepaspectratio]{figures/ui-prototype-fact-review.png}
-\caption{Fact-review prototype with synthetic matter data, captured 22 July 2026. The evidence panel and verification controls are interface examples.}
+\includegraphics[width=\linewidth,keepaspectratio]{figures/ui-prototype-evidence-detail.png}
+\caption{Evidence-comparison detail from the synthetic fact-review prototype, captured 22 July 2026.}
 \end{figure}
 
-Fig. 12 shows the corresponding checks view. It groups missing evidence and conflicting particulars, states the source or affected fact, and offers a recorded resolution or waiver. A check finding is a prompt for review, not a determination of title. The screenshot is a dated synthetic prototype, so the final testing claims below are taken from the September backend and browser suites rather than inferred from the image.
+Fig. 12 shows source comparisons and a missing-evidence finding with recorded resolution or waiver controls. Findings prompt lawyer review; they do not determine title. The testing claims below come from the September backend and browser suites, not these prototype screenshots.
 
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth,height=5in,keepaspectratio]{figures/ui-prototype-checks.png}
-\caption{Checks prototype with synthetic matter data, captured 22 July 2026. Findings require a lawyer-owned response.}
+\includegraphics[width=\linewidth,keepaspectratio]{figures/ui-prototype-checks-detail.png}
+\caption{Source-comparison and missing-evidence detail from the synthetic checks prototype, captured 22 July 2026.}
 \end{figure}
 
 The implemented research view returns cited passages or an explicit insufficient-authority state. Draft screens show form bindings and unresolved values for lawyer review. The workflow records preflight decisions, approvals, and export events, with refusal tests covering missing prerequisites.
@@ -380,7 +391,7 @@ Hierarchical plus typed expansion & 0.480 & 0.281 & 0.312 & 0.495 & 0.469 \\
 \end{tabularx}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth,keepaspectratio]{figures/report-fig-13-retrieval-c20-comparison.pdf}
 \caption{Complete-indispensable recall at 20 for four systems from Table 4 (40 test questions in 32 matters; matter-macro means; proposed labels pending attorney review). All scores are from the offline benchmark; hosted search uses BM25. The leading pairwise C@20 intervals include zero.}
@@ -389,7 +400,7 @@ Hierarchical plus typed expansion & 0.480 & 0.281 & 0.312 & 0.495 & 0.469 \\
 Hybrid fusion produced the highest R@20 and MRR, whereas hierarchical retrieval had the highest observed C@20 and BM25 had the highest Act@10. Fig. 13 compares the four C@20 point estimates. The paired C@20 differences among hybrid, hierarchical and structure-aware retrieval were uncertain on this small test split; the structure-aware minus hybrid difference was −0.031 with a 95 percent interval from −0.156 to +0.078. The cross-encoder variant reduced MRR from 0.543 to 0.223. The structure-aware temporal filter removed out-of-force sections from its top ten results, while the flat systems retained some; this is a tested filtering result rather than a claim that all historical law is represented perfectly. Fig. 14 shows why aggregate recall hides the hardest questions: no system completed any of the 20 test questions requiring four or more indispensable sections.
 
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth,height=5in,keepaspectratio]{figures/report-fig-13-recall-by-bundle-size.png}
 \caption{C@20 by the number of indispensable sections on the 40-question test split; all provision labels are provisional.}
@@ -403,13 +414,13 @@ The case-law extraction study accepted 74 of 100 held-out cases under the quote-
 
 \section{Conclusion and Future Work}
 
-Draftly addressed a practical conveyancing problem: a lawyer must reconcile evidence and find the complete, applicable legal authority before making a professional decision. The project produced a structured statutory corpus and a provisional scenario benchmark, tested seven retrieval systems, and built a matter-centred workbench that keeps candidates, citations, checks and human decisions separate. The measured retrieval result was mixed. Hybrid fusion improved average indispensable recall, hierarchical retrieval recorded the highest observed complete recall, and the tested typed-edge expansion did not improve completeness. Most missed provisions lacked an explicit one-hop relationship to a retrieved seed. Temporal filtering removed out-of-force sections in the tested ranking, while no system completed a question needing four or more provisions.
+Draftly supports the lawyer's task of reconciling evidence and finding complete, applicable legal authority. It produced a structured statutory corpus, a provisional scenario benchmark, seven-system retrieval results and a matter-centred workbench. Hybrid fusion gave the highest average indispensable recall and hierarchical retrieval the highest observed complete recall; typed-edge expansion did not improve completeness. Most missed provisions lacked an explicit one-hop edge from a seed. Temporal filtering removed out-of-force sections from the tested ranking, but no system completed a question needing four or more provisions.
 
 
-The platform demonstrates a persistent, lawyer-controlled matter workflow. PostgreSQL tests exercised access control, audit, privacy, concurrency, and refusal gates; the hosted system connects the interface, API, database, worker, and internal legal search. The next evaluation phase will bring practising lawyers into benchmark adjudication, document-field assessment, and form review. It will also test dense retrieval in deployment and complete authenticated browser journeys across drafting and approval.
+The hosted workbench connects the interface, API, database, worker and legal search. PostgreSQL tests exercised access control, audit, privacy, concurrency and refusal gates. Further evaluation must include lawyer adjudication of benchmark labels, document fields and forms, deployed dense retrieval, and complete authenticated drafting and approval journeys.
 
 
-\clearpage
+\FloatBarrier
 \section*{References}
 \addcontentsline{toc}{section}{References}
 
@@ -474,7 +485,7 @@ The platform demonstrates a persistent, lawyer-controlled matter workflow. Postg
 
 \hangindent=0.35in \hangafter=1 \textnormal{[28]} Next.js. [Online]. Available: https://nextjs.org (Accessed on Sep. 28, 2026).\par
 
-\hangindent=0.35in \hangafter=1 \textnormal{[29]} PostgreSQL Global Development Group, PostgreSQL. [Online]. Available: https://www.postgresql.org (Accessed on Sep. 28, 2026).\par
+\hangindent=0.35in \hangafter=1 \textnormal{[29]} PostgreSQL Global Development Group, PostgreSQL. [Online]. Available: \url{https://www.postgresql.org} (Accessed on Sep. 28, 2026).\par
 
 \hangindent=0.35in \hangafter=1 \textnormal{[30]} Google Cloud, "Cloud Vision API." [Online]. Available: https://cloud.google.com/vision (Accessed on Sep. 28, 2026).\par
 

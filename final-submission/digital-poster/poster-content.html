@@ -1,0 +1,84 @@
+<section class="slide light poster" data-slide-id="draftly-software-research-poster" aria-label="Draftly software and research poster">
+  <div class="poster-canvas">
+    <header class="poster-header" data-anim>
+      <div class="project-identity">
+        <div class="brand-row"><img class="brand-mark" src="images/01-draftly-logo.png" alt="Draftly logo"><h1 class="poster-title">Draftly</h1></div>
+        <p class="poster-subtitle">From scattered documents to<br>evidence-linked legal work.</p>
+      </div>
+      <div class="project-credits">
+        <div class="affiliation"><img class="cse-logo" src="images/01-cse-logo.png" alt="Department of Computer Science and Engineering logo"><p>Department of Computer Science &amp; Engineering<br>Faculty of Engineering · University of Moratuwa, Sri Lanka</p></div>
+        <div class="researchers">
+          <div><span class="name">Himath Dhanapala</span><a class="contact" href="mailto:himathd.23@cse.mrt.ac.lk">himathd.23@cse.mrt.ac.lk</a></div>
+          <div><span class="name">Lahiru Dilshan</span><a class="contact" href="mailto:lahirud.23@cse.mrt.ac.lk">lahirud.23@cse.mrt.ac.lk</a></div>
+          <div><span class="name">Praveen de Silva</span><a class="contact" href="mailto:praveend.23@cse.mrt.ac.lk">praveend.23@cse.mrt.ac.lk</a></div>
+          <div><span class="name">Supervisor: Dr. Nisansa de Silva</span><a class="contact" href="mailto:nisansadds@cse.mrt.ac.lk">nisansadds@cse.mrt.ac.lk</a></div>
+        </div>
+      </div>
+      <div class="project-resources">
+        <div class="paper-status">
+          <img class="neurips-logo" src="images/01-neurips-logo.svg" alt="Neural Information Processing Systems">
+          <p><strong>Research accepted</strong><br>NeurIPS 2026<br>GlobalSouthAI workshop</p>
+        </div>
+        <a class="github-link" href="https://github.com/Draftly-LK/draftly-research" target="_blank" rel="noopener noreferrer">
+          <img src="images/01-github-logo.svg" alt="GitHub">
+          <span><strong>Public project repository</strong><span class="github-address">github.com/Draftly-LK/<br>draftly-research</span></span>
+        </a>
+        <a class="dataset" href="https://huggingface.co/datasets/lanka-legal-nlp/draftly-statutory-retrieval/tree/v1.0-paper-provisional" target="_blank" rel="noopener noreferrer">
+          <div class="dataset-copy"><div class="dataset-heading"><img class="dataset-logo" src="images/01-hugging-face-logo.png" alt=""><span class="dataset-title">Dataset on<br>Hugging Face</span></div><p class="dataset-note">Provisional benchmark<br>Lawyer validation pending</p></div>
+        </a>
+        <a class="hub-link" href="https://draftly-lk.github.io/draftly-research/" target="_blank" rel="noopener noreferrer" aria-label="Explore Draftly: website, paper, code and datasets">
+          <span><strong>Explore Draftly</strong><span class="hub-description">Website · paper<br>Code · datasets</span></span>
+          <img src="images/01-project-qr.png" alt="QR code to all Draftly project links">
+        </a>
+      </div>
+    </header>
+    <main class="poster-body grid-2-6-6">
+      <article class="story software-story" data-anim="left">
+        <div class="story-head"><span class="section-label">01 / Software</span><h2>The matter workflow.</h2></div>
+        <p class="story-lead">Bring documents, proposed facts, checks and working drafts into one lawyer-controlled conveyancing matter.</p>
+        <figure>
+          <button class="figure-button workflow-image" data-figure="workflow" aria-label="Enlarge the synthetic matter workflow"><span class="frame-img fit-contain"><img src="images/01-synthetic-matter-pipeline.png" alt="Synthetic matter workflow: source documents, lawyer review, checks, matter chat, separate cited research and draft preflight."></span></button>
+          <figcaption class="figure-caption workflow-caption"><strong>Machine output stays a candidate until reviewed.</strong><span class="provenance">SYNTHETIC DEMO</span></figcaption>
+        </figure>
+        <figure class="document-processing">
+          <button class="figure-button document-image" data-figure="document-processing" aria-label="Enlarge the document-processing design reference"><span class="frame-img fit-contain"><img src="images/01-document-processing.png" alt="Document-processing design reference: OCR, quality checks, rotation, classification, grouping, extraction and human review."></span></button>
+          <figcaption class="figure-caption"><strong>Document processing.</strong> OCR → page handling → extraction → human review.<br><span class="design-note">Historical design reference; Neon/GCS labels describe this diagram.</span></figcaption>
+        </figure>
+        <p class="takeaway">Evidence must remain traceable, and completeness must be tested.</p>
+        <aside class="clarity-note"><strong>Why completeness matters</strong><p>A retrieved rule may depend on a definition or exception elsewhere. The study tests whether every required section is found together.</p></aside>
+      </article>
+      <article class="story research-story" data-anim="right">
+        <div class="story-head"><span class="section-label">02 / Research</span><h2>Find every required provision.</h2></div>
+        <p class="research-lead">Does statutory structure help? A relevant passage can still leave the required evidence bundle incomplete.</p>
+        <div class="research-top">
+          <figure>
+            <button class="figure-button" data-figure="corpus" aria-label="Enlarge syllabus-guided corpus construction"><span class="frame-img fit-contain"><img src="images/01-syllabus-guided-corpus.png" alt="Syllabus-guided corpus: 52 principal enactments, 60 amending Acts, 4,557 sections and 6,346 typed edges."></span></button>
+            <figcaption class="figure-caption"><strong>1 · Build the corpus.</strong> Syllabus → legislation → index and graph.</figcaption>
+          </figure>
+          <figure>
+            <button class="figure-button" data-figure="benchmark" aria-label="Enlarge benchmark construction"><span class="frame-img fit-contain"><img src="images/01-benchmark-construction.svg" alt="Benchmark construction: examination questions, agent annotation and proposed provision bundles; human legal validation is planned and pending."></span></button>
+            <figcaption class="figure-caption"><strong>2 · Build the benchmark.</strong> 50 questions across 40 matters; proposed labels.</figcaption>
+          </figure>
+        </div>
+        <div class="research-bottom">
+        <figure class="evaluation">
+          <button class="figure-button evaluation-image" data-figure="retrieval" aria-label="Enlarge the independent retrieval systems and scoring rule"><span class="frame-img fit-contain"><img src="images/01-retrieval-evaluation.png" alt="Seven independent retrieval systems produce separate rankings. Complete recall gives credit only when every proposed indispensable section is returned. Attorney validation is pending."></span></button>
+          <figcaption class="figure-caption"><strong>3 · Test completeness.</strong> Credit only when every required section is in the top 20.</figcaption>
+        </figure>
+        <div class="result-block">
+          <h3 class="result-title">No demonstrated gain<br>from typed links.</h3>
+          <div class="result-scores" aria-label="Complete-indispensable recall at 20, matter-macro scores">
+            <div class="result-score"><span class="number">28.1%</span><span class="label">BM25</span></div>
+            <div class="result-score"><span class="number">34.4%</span><span class="label">Hybrid fusion</span></div>
+            <div class="result-score"><span class="number">37.5%</span><span class="label">Hierarchical</span></div>
+            <div class="result-score ours"><span class="number">31.2%</span><span class="label">With typed expansion</span></div>
+          </div>
+          <p class="result-note">C@20 · averaged within matters, then across matters<br>40 test questions / 32 matters<br>Proposed labels; lawyer validation pending.</p>
+          <p class="result-delta">Expansion − hybrid: −3.1 points<br>95% CI [−15.6, +7.8].</p>
+          <p class="research-takeaway">Complete legal support requires finding every indispensable provision.</p>
+        </div>
+        </div>
+      </article>
+    </main>
+  </div>
+</section>

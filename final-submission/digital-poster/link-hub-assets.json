@@ -1,0 +1,50 @@
+{
+  "updated_on": "2026-10-12",
+  "assets": {
+    "assets/draftly-poster.png": {
+      "source": "final-submission/digital-poster/draftly-digital-poster.png",
+      "treatment": "Byte-identical approved 1920x1080 poster; used for the page preview, zoom viewer and download."
+    },
+    "poster/": {
+      "source": "final-submission/digital-poster/index.html, poster.css, poster.js, images/ and assets/",
+      "treatment": "Existing guizang slide with local licenses, web-only mobile viewer styling and optimized full-figure WebP copies; original assets unchanged.",
+      "manifest": "link-hub-poster-build.json"
+    },
+    "draftly-logo.png": {
+      "source": "final-submission/figures/brand-draftly-logo-blue.png",
+      "treatment": "Unchanged project logo."
+    },
+    "assets/cse.png": {
+      "source": "https://cse.mrt.ac.lk/assets/logo/cse_logo.png",
+      "treatment": "Unchanged department logo, reused from the poster."
+    },
+    "assets/github.svg": {
+      "source": "https://brand.github.com/GitHub_Logos.zip",
+      "member": "GitHub Logos/SVG/GitHub_Lockup_Black.svg",
+      "treatment": "Unchanged official lockup, reused from the poster."
+    },
+    "assets/neurips.svg": {
+      "source": "https://neurips.cc/media/Press/NeurIPS_logo.svg",
+      "treatment": "Unchanged official logo; card identifies the GlobalSouthAI workshop acceptance."
+    },
+    "assets/hugging-face.webp": {
+      "source": "final-submission/presentation/assets/hugging-face-logo.png",
+      "treatment": "Resized to 160x160 and encoded as WebP, preserving proportions and transparency."
+    },
+    "assets/favicon.svg": {
+      "source": "https://draftly.adlahiru.com/draftly-favicon.svg",
+      "treatment": "Unchanged favicon from the live Draftly landing page."
+    },
+    "assets/website-preview.webp": {
+      "source": "https://draftly.adlahiru.com/",
+      "captured_on": "2026-10-12",
+      "treatment": "Live Chrome screenshot at 1440x1000; top 1440x810 cropped and resized to 1200x675, WebP quality 88."
+    },
+    "assets/paper-preview.webp": {
+      "source": "final-submission/research-paper/draftly-globalsouthai-2026-workshop-paper.pdf",
+      "public_pdf": "https://github.com/Draftly-LK/draftly-research/blob/main/final-submission/research-paper/draftly-globalsouthai-2026-workshop-paper.pdf",
+      "git_blob_sha": "fcacd363de631e53030540228c244188989ec070",
+      "treatment": "First page rendered with PyMuPDF at 0.65 scale and encoded as WebP. Local PDF matches the verified public PDF blob."
+    }
+  }
+}
