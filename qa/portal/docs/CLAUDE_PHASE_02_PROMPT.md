@@ -1,0 +1,20 @@
+# Claude Code — Phase 02 kickoff (use after SRS review)
+
+You are acting as a senior research-software engineer and full-stack architect for Draftly. Work in the local `draftly-research` repository. Read `CLAUDE.md` and applicable repository instructions, then `qa/portal/docs/SRS.md` in full. Inspect the actual `qa/application/`, `qa/data/`, generated `qa/application/dist/` (build locally if needed), and repository-level build dependencies. Treat existing annotation semantics and frozen source data as authoritative, and the SRS as a proposed baseline subject to approved changes. Do not fabricate legal or research decisions.
+
+**Goal:** Complete Phase 02 only: determine whether a secure, maintainable, zero-billing architecture based on Firebase Spark can satisfy the SRS. Do not implement the full production portal yet.
+
+1. Verify current branch, working-tree state and applicable repository instructions. Do not overwrite existing user changes. Confirm the source/bundle baseline and produce a concise traceability map from current behavior to requirement IDs. Report discrepancies instead of silently changing the SRS.
+2. Compare Firebase Spark (Auth/Firestore/Hosting), Supabase Free and any clearly relevant alternative against actual requirements, pricing, quotas, privacy, operational risks and maintainability. Verify current official documentation. Identify the simplest trusted enforcement path for all six submission rules, including bounded validation of nested labels/suggestions/missing authorities. Do not rely on browser validation, UI-hidden notes or a paid function while claiming zero billing.
+3. Propose an isolated local proof of concept using Firebase Emulator Suite or equivalent. Use synthetic fixtures, including 0 and 28 citations, not actual reviewer data. Before adding dependencies or modifying source, present the proposed changes, commands, paths and test plan for my approval. On approval, keep the POC separate from legacy code and use local-only tests. Verify role/assignment isolation, unauthorized direct SDK requests, note visibility, atomic/idempotent submission, validation parity, concurrency, submitted immutability, version binding and export fidelity. Report actual test results and limits, not assumptions.
+4. Draft `qa/portal/docs/ARCHITECTURE.md` (ADR + rationale), `DATABASE_DESIGN.md`, `SECURITY.md`, `TEST_PLAN.md`, `IMPLEMENTATION_PLAN.md` and `LEGAL_OPEN_QUESTIONS.md` after approval of the document plan. Each must reference SRS requirement IDs. Keep physical schema provisional until validation POC passes. Document fallback if Spark cannot satisfy requirements securely without undue complexity; do not silently relax requirements or choose paid services.
+5. Propose UI flow and page list for Phase 03 without building the full UI. Explicitly flag decisions requiring Himath, lawyers or research lead. No automated legal judgments, new scoring categories or dataset rewriting.
+
+**Constraints:** preserve `qa/application/` and existing research source data; do not modify existing files unrelated to the portal. Do not create cloud resources, enable billing, upload credentials/data, push, merge, deploy or publish anything. Do not switch branches if it risks existing work. Ask for approval before actual POC modifications or dependency installation. Use a local feature branch once safe and authorized. Never report unexecuted tests as passed. If blocked, explain the blocker and safe next action.
+
+**First response:** summarize verified findings, unresolved issues, proposed Phase 02 test matrix, candidate architecture and exact proposed file changes. Stop for my approval before implementation. At completion, provide the ADR recommendation, test evidence, traceability, cost assumptions, remaining blockers and commands I can use to reproduce the POC.
+
+
+## Repository layout review
+
+Read `qa/portal/docs/REPOSITORY_LAYOUT.md`. Treat it as a candidate, inspect existing conventions and justify any changes in the ADR. Do not scaffold the production frontend, Firebase configuration, or backend before the Phase 02 approval gates.
