@@ -55,16 +55,19 @@ qa/portal/
         firestore/          repositories (datasets, reviewer data, reviews-repo writes, admin-repo), read and write meters
         reviewer-data/      live reviewer store, queue model, reviewer own export (Phase 08)
         admin/              admin model and the AdminBackend interface (Phase 08)
-      hooks/                shared hooks
+      hooks/                shared hooks (useParamUpdater, Phase 09)
       types/                frontend-only types
-    e2e/                    Playwright end-to-end specs (run against the emulators)
+    e2e/                    Playwright end-to-end specs (run against the emulators; Chromium, Firefox, WebKit)
+    security-headers.ts     Phase 09: CSP and security headers shared by the preview server (firebase.json holds the Hosting copy)
     public/                 approved public assets only
-  scripts/                  operator CLI: export, backup, restore (POC-B); admin claim (Phase 05)
+  scripts/                  operator CLI: export, backup, restore (POC-B); admin claim (Phase 05); relink (Phase 09)
     prepare/                legacy_bundle.py: runs qa/application/build.py unchanged into another directory
     src/dataset/            dataset prepare (artifact), import and verify (Phase 06)
   tools/                    audit-gate.mjs and its reviewed advisory allowlist (Phase 04)
-  tests/                    Phase 09: Playwright end-to-end
 ```
+
+Operating guides for reviewers, admins and operators are in `docs/guides/`
+(Phase 09).
 
 CI uses `.github/workflows/portal-ci.yml` at the repository root (Phase 04).
 The frontend as built in Phase 04 is described in `PHASE_04_REPORT.md` §2.

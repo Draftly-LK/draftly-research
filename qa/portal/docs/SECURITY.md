@@ -44,12 +44,12 @@ The browser is untrusted. Any check the UI performs is repeated in rules
 | S8 | Duplicate submission, or submission without an audit record | Deterministic audit ID plus `existsAfter` in the same batch | T8 |
 | S9 | Suspended user keeps working with a valid token | `users` status read on each protected request; live listener in the client (Phase 05) | T1, F-E13 |
 | S10 | Oversized or deeply nested payloads (cost, denial of service) | Key allow-lists, joined-length bounds, list bounds; 1 MiB document limit | T7 |
-| S11 | XSS through legal text, notes or suggestions | React text rendering only; no `dangerouslySetInnerHTML`; highlight built from ranges; CSP | Phase 09 |
+| S11 | XSS through legal text, notes or suggestions | React text rendering only; no `dangerouslySetInnerHTML`, `innerHTML` or `eval` in the source (checked in Phase 09); highlight built from ranges; CSP without `unsafe-inline` or `unsafe-eval` | F-E42, F-E43 (CSP present and no violations); no injected-payload test yet |
 | S12 | CSV formula injection in exports | Shared `toCsv()` guard from legacy | T12 |
-| S13 | Operator key leaked to Git or the bundle | Keys outside the repository; `.gitignore` patterns; bundle and secret scan in CI | Phase 09 |
+| S13 | Operator key leaked to Git or the bundle | Keys outside the repository; `.gitignore` patterns; Phase 09 pattern scan of tracked and untracked files found no keys or tokens; source maps excluded from Hosting | T13; Phase 09 scan (manual, not yet in CI) |
 | S14 | Quota exhaustion caused by abuse | Unapproved users can read almost nothing; App Check optional; usage monitoring (R1) | T14 |
-| S15 | Stale evidence shown for a different question | Request ticket pattern carried over from legacy `sourceTicket` (FR-024) | Phase 09 |
-| S16 | Leftover state after switching accounts | Sign-out clears memory caches and any persisted Firestore cache (FR-005) | Phase 09 |
+| S15 | Stale evidence shown for a different question | Queries keyed per dataset version and section, so a late answer only fills its own cache entry (FR-024) | F-C5 "late answer" test (Phase 09) |
+| S16 | Leftover state after switching accounts | Sign-out clears memory caches and terminates Firestore; held drafts (S34) are kept only for the same account (FR-005) | F-C4, F-E12, F-E31, F-U12 |
 | S17 | Backup file stolen or copied | AES-256-GCM with a 32-byte team key; file mode `0600`; never written inside a Git work tree | T13 |
 | S18 | Backup corrupted, truncated, tampered with, replayed from another project, or built from an older data model | GCM authentication with the header as authenticated data; per-document and set hashes; counts; duplicate, version, project and relationship checks, all before any write | T13 |
 | S19 | Restore overwrites live data, or two restores interleave | Restore only into an empty database; `_restore/{backupId}` marker with resume; a second restore is refused while one is in progress; markers are unreadable by clients | T13 |
@@ -65,6 +65,9 @@ The browser is untrusted. Any check the UI performs is repeated in rules
 | S30 | Research content stays visible, cached or writable after an assignment is revoked or an account suspended while a page is open | The workspace stops requesting the question and removes the scenario, facts, claims, citations, question list and statute text from the page; `AccessCleanup` drops the question (revocation) or every cached query (suspension) and every `["admin", ...]` query when admin rights end; the editor locks, so no save or submission is attempted (the rules refuse them anyway). Only the reviewer's own fields remain, read-only, with a plain-text copy of unsaved input to copy before leaving. The same applies when the assignment listener is refused (an account suspended while offline is refused on reconnect). | F-C5, F-C7, guard tests, F-E38, F-E39 |
 | S31 | An admin approves themselves, edits another admin, gives two accounts the same pseudonym, or leaves an account change unaudited | Rules (Phase 08): no admin change to their own document or to an `adminRole` account; status must change, to `active` or `suspended` only; `active` needs a pseudonym; a new pseudonym must be claimed in `reviewerIds/` in the same batch (create-only, so concurrent claims cannot both win); the `user` audit event's `detail` must match the status before and after, and a suspension needs a reason | T19 (administration), F-I4, F-E36 |
 | S32 | Research exports or reviewer self-export reveal identities or agent assessments | Exports stay the operator CLI (D11): pseudonyms only, no email or UID, no `agentNotes`. The reviewer self-export builds the same legacy files from the reviewer's own submitted reviews only, in the browser, from data the rules already let them read. | `scripts` export tests, F-U10, F-E41 |
+| S33 | A relink moves a pseudonym to the wrong account, or both accounts end up active with one pseudonym | Operator-only; old account must be suspended and new one pending with no pseudonym; registry must name the old account; the old account is marked `relinkedTo` and the rules refuse any later admin change to it; submitted reviews never move; backup relationship checks cover the registry and `relinkedTo` | T20 (relink), administration rules test |
+| S34 | Unsaved text kept after an unexpected end of session reaches another account | Held only in the tab's memory, keyed by account; any sign-in by another account or a sign-out drops it; never written to browser storage | F-U12, F-C8 |
+| S35 | Clickjacking, MIME sniffing, referrer leaks, script injection through third-party origins | Hosting headers on every path: CSP (`default-src 'self'`, no inline script or style), `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP `same-origin-allow-popups`, HSTS. The preview server sends the same set (plus emulator origins) so tests run under it. | F-E42, F-E43 (Chromium and Firefox) |
 | S21 | Private annotations or credentials committed to Git | Scripts refuse output, keys and backups inside any Git work tree; `qa/portal/.gitignore` covers keys, backups, exports, service accounts and `.env*`; a test runs `git check-ignore` on each pattern | T13 |
 
 ## 4. Rules (implemented in POC-A)
@@ -156,12 +159,17 @@ would not remove them from Git history or from existing clones and forks.
 
 ## 7. Web security (Phase 09)
 
-Hosting `headers` in `firebase.json` are supported. The plan is a CSP
-without inline scripts, with `connect-src` limited to Google auth and
-Firestore endpoints, plus `frame-ancestors 'none'`, `Referrer-Policy`,
-`X-Content-Type-Options` and `Permissions-Policy`. Hosting manages HSTS on
-`*.web.app`. External statute links keep `rel="noopener noreferrer"` as in
-legacy (NFR-12).
+Built in Phase 09: `firebase.json` sets the headers in S35 on every path,
+and `frontend/security-headers.ts` holds the same values for the preview
+server. Two library behaviours had to change to run under the CSP: Zod's
+JIT probe (`new Function`) is turned off with `z.config({ jitless: true })`
+before any schema is built, and Radix dropdown menus run non-modal so that
+no `<style>` element is injected. External statute links keep
+`rel="noopener noreferrer"` as in legacy (NFR-12).
+
+Verified in the emulator only. Real Google sign-in under the CSP, HSTS
+on the Hosting domain and the deployed headers are Phase 10 checks
+(`docs/guides/deployment.md`).
 
 ## 8. Privacy (pending LQ-08)
 

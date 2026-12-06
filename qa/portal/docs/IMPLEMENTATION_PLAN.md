@@ -25,8 +25,8 @@ differently; its phases map onto these.
 | 05 Landing page and Google authentication | Landing, sign-in, access states, admin claim script | T1–T3 in CI; account-switch test | FR-001–FR-006 | Approved 2026-12-06 (`PHASE_05_REPORT.md`) |
 | 06 Research dataset integration | Import script, dataset versioning, corpus delivery (D1) | Import idempotent; counts and hashes verified | FR-044, FR-045 | Approved 2026-12-06 (`PHASE_06_REPORT.md`). Corpus stays in Firestore until D1 is decided. |
 | 07 Lawyer annotation workspace | Queue, reading pane, evidence, review controls, autosave (D3), submit | T4–T11 plus UI tests | FR-010–FR-038 | Approved 2026-12-06 (`PHASE_07_REPORT.md`), including option B for admin revocation. |
-| 08 Administration and research exports | Approvals, assignments, progress, export UI over the POC-B scripts | Reconciliation with fixtures | FR-040–FR-047 | Delivered 2026-12-06 (`PHASE_08_REPORT.md`); awaiting approval. Exports CLI only (D11). `relink` not built. |
-| 09 Production quality and security testing | End-to-end, accessibility, performance, CSP, secret scan | All P0 criteria evidenced | §10, NFR-05, NFR-07, NFR-12 | Not started |
+| 08 Administration and research exports | Approvals, assignments, progress, export UI over the POC-B scripts | Reconciliation with fixtures | FR-040–FR-047 | Approved 2026-12-06 (`PHASE_08_REPORT.md`). Exports CLI only (D11). `relink` built in Phase 09. |
+| 09 Production quality and security testing | End-to-end, accessibility, performance, CSP, secret scan | All P0 criteria evidenced | §10, NFR-05, NFR-07, NFR-12 | Delivered 2026-12-06 (`PHASE_09_REPORT.md`); awaiting approval. Not all P0 criteria can be evidenced without the cloud project (report §11). |
 | 10 Firebase deployment | Controlled project, rules and hosting deploy, runbooks, R10 check | Deployment test; restore drill; named owner | NFR-01, NFR-10, NFR-11 | Not approved |
 | 11 Lawyer pilot and evaluation | Controlled pilot | SRS §10 pilot exit | — | Not approved |
 

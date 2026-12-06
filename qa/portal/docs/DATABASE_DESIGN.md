@@ -60,6 +60,7 @@ So each action can be recorded only once.
 | `reviewerId` | string, optional | Pseudonym such as `R07`, set by admin; immutable once set. Since Phase 08 a new one must be claimed in `reviewerIds/{reviewerId}` in the same batch (§3.8), so two accounts cannot share it. |
 | `createdAt` | timestamp | `== request.time` |
 | `lastQuestion` | map, optional | `{datasetVersion, questionId}`; the only field the owner may update (FR-016) |
+| `relinkedTo` | string, optional | Phase 09: set only by the operator `relink` (Admin SDK) on an old account whose pseudonym moved to the account named here. The rules then refuse any admin change to the document, so it can never be reactivated beside its successor. |
 | `adminRole` | bool, optional | Set and cleared only by the operator script (Admin SDK). No client may create, change or remove it, admins included: it is outside `adminUpdateOk`'s allowed keys and the owner's `lastQuestion`-only update. |
 
 Admin status changes (Phase 08) are limited by the rules: an admin cannot
@@ -137,6 +138,7 @@ byte (T17).
 | `citationIds` | Copy of the question's `citationIds`. Rules check equality with the question document on create, then rules use it for VAL-04 (one lookup instead of two). |
 | `active` | `false` revokes access without deleting the review (SRS §6) |
 | `assignedBy`, `assignedAt` | Admin UID, server time |
+| `matter`, `order` | Optional (Phase 09). Copy of the question's matter and dataset position, checked against the question on create. They let the reviewer self-export place a submitted review after the assignment is revoked, when the question itself can no longer be read. Older assignments lack them. |
 
 ### 3.6 `reviews/{aid}`
 
@@ -174,8 +176,8 @@ Representation changes from legacy v1, all reversible on export:
 | Field | Notes |
 | --- | --- |
 | `actor` | `request.auth.uid` of the writer |
-| `action` | `submit`, `assign`, `revoke`, `user`; `admin-grant` and `admin-revoke` are written only by the operator script |
-| `target` | The `{aid}` for submit, assign and revoke; the `{uid}` for `user` |
+| `action` | `submit`, `assign`, `revoke`, `user`; `admin-grant`, `admin-revoke` and `relink` (Phase 09) are written only by the operator scripts, with `actor: "operator"` |
+| `target` | The `{aid}` for submit, assign and revoke; the `{uid}` for `user`; the new account's `{uid}` for `relink` (`detail: {from, to}`, ID `relink__{old}__{new}`) |
 | `at` | `== request.time` |
 | `detail` | Optional, `user` events only (Phase 08): `{from, to, reason?}`. `from` and `to` must equal the account's status before and after the batch; `reason` is at most 500 characters and is required, non-blank, when `to` is `suspended`. |
 

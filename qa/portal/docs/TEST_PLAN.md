@@ -257,3 +257,16 @@ against the rules, with read and write counts) and F-E35 to F-E41 (admin
 end-to-end, including suspension with unsaved text and the self-export).
 U-E11 and U-E12 are covered by F-E35 to F-E39 and the existing F-E11.
 Test IDs and SRS mapping: `PHASE_08_REPORT.md` §5.
+
+### 7.10 Phase 09 run (2026-12-06)
+
+Results and per-browser status are in `PHASE_09_REPORT.md` §7. New
+tests: T20 (relink, 9), rules tests for relinked accounts and assignment
+placement, F-U11 (search parameter updates), F-U12 (held drafts), F-U13
+(module load retry), F-U14 (admin failure messages), F-C8 (session ended),
+F-C5 additions (queue rail, landmarks, late evidence answer), and F-E42 to
+F-E45 (headers, CSP, four viewports, failed module download). Playwright
+now has Chromium, Firefox and WebKit projects; WebKit runs in CI only,
+because it needs system libraries not installed on the development
+machine. U-A2 (keyboard walkthrough) and U-A4 (screen readers) remain
+manual checks that have not been done.

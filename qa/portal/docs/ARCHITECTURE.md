@@ -747,7 +747,10 @@ tested with a fake clock and a fake writer (F-U6).
     pop-up helper)
   - `connect-src` for the Firestore, Identity Toolkit and Secure Token
     endpoints
-  - `frame-src` for the project's auth domain and `accounts.google.com`
+  - `frame-src 'self'` and `https://*.firebaseapp.com` (the auth iframe).
+    As built in Phase 09, `accounts.google.com` is not framed: the Google
+    page opens in the sign-in pop-up window. Confirm with real Google
+    sign-in on the controlled project (§14.3).
   - `font-src 'self'`, `img-src 'self' data:`, `frame-ancestors 'none'`
 - **Auth domain:** set `authDomain` to the Hosting domain. Browsers that
   partition third-party storage break redirect sign-in otherwise. Verify on
@@ -812,7 +815,7 @@ protection:
 
 | Situation | Procedure | Who | Audit |
 | --- | --- | --- | --- |
-| Reviewer loses access to their Google account | 1. Admin suspends the old account. 2. The reviewer signs in with a new account, which arrives as pending. 3. The operator runs `relink` (Phase 08 script). `relink` copies the pseudonymous `reviewerId` to the new account, moves active assignments and drafts to new assignment keys, and leaves submitted reviews immutable under the old UID; exports group by `reviewerId`, so the work stays together. 4. Admin approves. | Admin, operator | `user` events plus a `relink` event |
+| Reviewer loses access to their Google account | 1. Admin suspends the old account. 2. The reviewer signs in with a new account, which arrives as pending. 3. The operator runs `relink` (built in Phase 09; `docs/guides/operator-guide.md`). `relink` copies the pseudonymous `reviewerId` to the new account, moves active assignments and drafts to new assignment keys, and leaves submitted reviews immutable under the old UID; exports group by `reviewerId`, so the work stays together. 4. Admin approves. | Admin, operator | `user` events plus a `relink` event |
 | Reviewer account suspected compromised | Suspend at once; it takes effect on the next request (rules read status). Revoke sessions from the Google account side. Review the audit events and that reviewer's recent drafts. | Admin | `user` event |
 | Admin account compromised | Operator removes the `admin` claim and suspends the account. Review audit events since the suspected time. Rotate operator credentials if they could be affected. | Operator | `user` event; incident note |
 | Accidental suspension | Admin reactivates (`statusRevision + 1`). Drafts and submissions are untouched. | Admin | `user` event |

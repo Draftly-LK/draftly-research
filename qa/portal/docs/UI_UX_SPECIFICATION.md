@@ -77,7 +77,7 @@ These states are shared by every page. Each page section says which apply.
 | ST-A2 Pending | `users/{uid}.status == 'pending'`, or no user document yet (created on first sign-in) | P03 pending view |
 | ST-A3 Suspended | `status == 'suspended'` (live listener) | P03 suspended view. An open workspace with unsaved text stays, reduced (Phase 08, SECURITY.md S30): the question, facts, claims, citations, question list and statute text are removed; the reviewer's own fields stay read-only with a plain-text copy of the unsaved input and "Copy unsaved changes"; nothing is written. Banner: "Your access has been paused. Nothing more can be saved." |
 | ST-A4 Not authorised | Route needs admin; or a question without an active assignment | P04 "You don't have access to this page" with a link to the dashboard (FR-006) |
-| ST-A5 Session expired | Token refresh fails, or a write returns `unauthenticated` | Modal "Your session ended". Re-sign-in keeps the current page and any unsaved text in memory, then retries the pending save. |
+| ST-A5 Session expired | Token refresh fails, or a write returns `unauthenticated` | Modal "Your session ended". Re-sign-in keeps the current page and any unsaved text in memory, then retries the pending save. As built in Phase 09: no modal. The sign-in page opens and says the unsaved changes are kept in this tab; after signing in with the same account, reopening the question restores and saves them, or opens the conflict view if the review changed meanwhile. Another account discards them. |
 | ST-A6 Assignment revoked | The assignment's `active` becomes false while open | The same reduced view as ST-A3 with the notice "This question is no longer assigned to you. Your saved work is kept." (SRS §6). Since Phase 08 the question content is removed too. If the assignment listener is refused instead, the notice reads "Your access to this question could not be confirmed. Nothing more can be saved here." |
 
 ### 3.2 Data states (every data region)
@@ -346,7 +346,8 @@ independently and its prose is at most 72 characters wide.
 Narrower layouts, using the legacy breakpoints:
 
 - **1040px to 1279px:** the queue collapses to a 56px rail. "Questions"
-  opens it as a left drawer.
+  opens it as a left drawer. Built in Phase 09; the rail also shows
+  submitted out of assigned.
 - **Below 1040px:** the evidence pane becomes a right drawer. "Citations"
   opens it, as in legacy.
 - **Below 700px:** a single column. Queue and evidence are drawers. The
