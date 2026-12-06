@@ -1,10 +1,10 @@
 # Operating guides
 
 Short guides for the people who use and run the legal QA review portal. They
-describe the portal as built at the end of Phase 09. Everything still runs
-on the local Firebase emulators: no Firebase cloud project exists, and the
-operator commands refuse to run against anything else until Phase 10 is
-approved.
+describe the portal as built through Phase 10A. Everything still runs on
+the local Firebase emulators: no Firebase cloud project exists yet. The
+operator commands reach a live project only with `--live` and a confirmed
+project ID (operator guide).
 
 | Guide | For |
 | --- | --- |
@@ -15,6 +15,7 @@ approved.
 | [Deployment preparation](deployment.md) | Operator, project owner (Phase 10) |
 | [Troubleshooting](troubleshooting.md) | Anyone supporting a reviewer or admin |
 | [Security incidents](security-incidents.md) | Admins, operator, research lead |
+| [Firebase console setup](firebase-console-setup.md) | Project owner: manual console steps for staging and production (Phase 10) |
 
 Technical readiness and permission to use real data are separate. A
 working portal does not authorise anyone to load real research data or to

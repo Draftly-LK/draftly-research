@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Proposal for approval. Nothing in this plan has been run. No Firebase project, billing account, OAuth client, secret or workflow exists. |
+| Status | Conditionally approved 2026-12-06; corrected in Phase 10A. Code for §2.3 is built and tested locally. No Firebase project, billing account, OAuth client, secret or GitHub environment exists. |
 | Date | 2026-12-06 |
 | Baseline | `ARCHITECTURE.md` (ADR-001 Spark, ADR-012 operations), `docs/guides/deployment.md`, `docs/guides/backup-and-restore.md`, `LEGAL_OPEN_QUESTIONS.md`, `PHASE_09_REPORT.md` |
 | Documentation check | Firebase and Google Cloud pages read on 2026-12-06 (§13). Items marked "unverified" were not confirmed on an official page. |
@@ -15,7 +15,10 @@
   operator CLI runs from a trusted workstation, as it does today.
 - **Two projects:**
   - **Staging:** the controlled verification project that ADR-012 §14.3
-    requires, with synthetic data only.
+    requires. Synthetic data only: synthetic test accounts and reviews, and
+    the QA question set that is already public in this repository
+    (approved by the project lead on 2026-12-06). No client documents, no
+    real reviewer identities and no research results.
   - **Production:** used only after staging passes and the approvals in
     §12 are recorded.
 - **Expected cost:** USD 0. With no billing account attached, exceeding a
@@ -27,9 +30,7 @@
   - the Firestore region (D6)
   - the backup key custodian (D12/R13)
   - the logo and hero image licences (D10)
-- **Code changes needed before any deploy:** listed in §2.3. None has been
-  made; they are part of Phase 10 implementation after this plan is
-  approved.
+- **Code changes:** §2.3 lists each change and its status (Phase 10A).
 
 ## 2. Hosting and deployment plan
 
@@ -65,23 +66,23 @@ headers by plan.
    window as the client that needs it, and verified with the checklist in
    §11 before reviewers are told.
 
-### 2.3 Code and configuration changes required (not yet made)
+### 2.3 Code and configuration changes
 
-| Change | Why | Where |
+| Change | Status (Phase 10A) | Where |
 | --- | --- | --- |
-| Accept a real project configuration from Vite env variables (`VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_APP_ID`), with emulator settings only in development builds | `firebase-config.ts` refuses any non-`demo-` project today | `frontend/src/lib/firebase-config.ts` and its tests |
-| Set `authDomain` to the host serving the app (`window.location.host` in production builds) | Redirect sign-in on `web.app` or a custom domain is affected by third-party storage partitioning; Firebase's Option 1 is to make `authDomain` the serving domain (§4.3) | Firebase initialisation |
-| Allow the operator CLI to target the named staging and production projects, behind an explicit `--live` flag and a typed confirmation of the project ID | `scripts/src/lib/guard.ts` refuses non-`demo-` projects | Operator CLI and its tests |
-| Point-in-time backup reads (one `readTime`) | ADR-012 §14.1 layer 1, not yet built | `scripts/src/backup.ts` |
-| `.firebaserc` with `staging` and `production` aliases | Makes every command name its target | Repository root of the portal |
-| Deploy workflow (§7) | Repeatable releases | `.github/workflows/` |
+| Live mode only with `VITE_FIREBASE_MODE=live` and a validated `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_APP_ID` (optional `VITE_FIREBASE_CUSTOM_DOMAIN`). Emulator mode stays the default and still refuses any non-`demo-` project. Emulators connect only in emulator mode; mixing the two is refused. | Built; F-U1 tests | `frontend/src/lib/firebase-config.ts`, `firebase.ts` |
+| `authDomain` is the serving host when it is one of the project's domains (`web.app`, `firebaseapp.com`, custom), otherwise `firebaseapp.com` (§4.3) | Built; F-U1 tests | `firebase-config.ts` (`authDomainFor`) |
+| Operator CLI on a live project only with `--live --confirm-project <id>`, the ID listed in `.firebaserc`, and no emulator variable set. Credentials from Application Default Credentials. `demo-seed` is always emulator-only. | Built; T21 tests | `scripts/src/lib/guard.ts`, `cli.ts` |
+| Backup reads every document at one server `readTime` in a read-only transaction; the manifest records it (§10.1) | Built; T13 test | `scripts/src/lib/firestore.ts`, `backup.ts` |
+| `.firebaserc` aliases `staging` (`draftly-qa-portal-staging`) and `production` (`draftly-qa-portal`); IDs are proposals until §3 is approved | Added | `qa/portal/.firebaserc` |
+| Deploy workflow (§7) and Playwright trace upload on CI failure | Added; not run (no project or GitHub environment) | `.github/workflows/portal-deploy.yml`, `portal-ci.yml` |
 | Confirm the CSP against real Google sign-in. In the emulator, the Google script's `apis.google.com/js/gen_204` request was blocked by `connect-src`. That request is telemetry; adding `https://apis.google.com` to `connect-src` is decided only after staging shows whether real sign-in needs it. | NFR-12; keep the CSP as narrow as possible | `firebase.json`, `frontend/security-headers.ts` |
 
 ## 3. Production Firebase project configuration
 
 | Setting | Proposal | Decision owner |
 | --- | --- | --- |
-| Owning Google account | An organisation account (RAD or university), not a personal one; at least two owners | OQ-02 |
+| Owning Google account | A Draftly or university-authorised Google account (not RAD, not personal); at least two owners from that organisation | OQ-02 |
 | Project IDs | `draftly-qa-portal-staging` and `draftly-qa-portal` (proposal; IDs are permanent and public in URLs) | OQ-02 |
 | Plan | Spark; no billing account linked | Team (ADR-001) |
 | Firestore edition and mode | Standard edition, Native mode, the single free `(default)` database | Engineering |
@@ -171,8 +172,9 @@ does not change data.
 
 1. `npm run ops -- dataset prepare --out <dir>`: build the artifact from
    the research pipeline, outside the Git work tree.
-2. On staging: `dataset import`, then `dataset verify`. Record the
-   measured reads and writes.
+2. On staging: `dataset import`, then `dataset verify`, using the public
+   QA question set (approved for staging). Record the measured reads and
+   writes.
 3. On production, outside review hours (proposed 02:00 Asia/Colombo):
    `dataset import`, then `dataset verify`.
 
@@ -265,14 +267,35 @@ Spark limits from the pricing and quota pages (§13):
 
 | Product | Limit | Expected use (pilot: 10 reviewers, 15 questions a day) | Headroom |
 | --- | --- | --- | --- |
-| Firestore reads | 50,000 per day | About 10,000 to 28,000 (ARCHITECTURE §15, provisional to heavy editing) | Comfortable to tight; the heavy case plus an import verification exceeds it |
-| Firestore writes | 20,000 per day | About 3,500 to 12,500 | Comfortable to moderate; never import on a heavy review day |
+| Firestore reads | 50,000 per day | See the daily budget below: about 17,000 to 35,000 on a normal day, up to about 42,000 if document listing is billed | Normal: comfortable to tight. Import day: over the limit in the heavy case |
+| Firestore writes | 20,000 per day | About 3,500 to 12,500 from reviewers; an import adds about 4,960 | Normal: comfortable to moderate. Import day: up to about 17,500 (87%) |
 | Firestore deletes | 20,000 per day | Near 0 | Large |
 | Firestore storage | 1 GiB | Dataset of about 5,000 documents plus reviews; well under 100 MB expected (estimate) | Large |
 | Firestore egress | 10 GiB per month | Small; reads are short documents | Large (estimate) |
 | Hosting storage | 10 GB | About 2 MB per release without source maps; retention limited | Large |
 | Hosting transfer | 360 MB per day on the pricing page; 10 GB per month on the Hosting quota page | First visit about 0.6 to 0.8 MB (424 KB compressed scripts and styles, fonts, one hero image); later visits mostly cached | About 450 first visits a day; large for 10 reviewers |
 | Authentication | Google sign-in at no cost on Spark without Identity Platform | 10 to 20 accounts | Large |
+
+Daily read budget (pilot of 10 reviewers; estimates, to be measured on
+staging):
+
+| Source | Reads per day | Basis |
+| --- | --- | --- |
+| Reviewer sessions and saves | 10,000 to 28,000 | ARCHITECTURE §15, provisional to heavy editing |
+| Admin pages and `count()` tiles | About 500 | Estimate; aggregation reads are small |
+| Daily backup | About 6,600, up to about 13,200 | One read per document: about 4,957 dataset documents plus about 1,650 users, assignments, reviews and audit events, plus 1 for the read time. Up to double if `listDocuments` is billed per document returned (R16, unmeasured). |
+| Backup `verify`, Auth export, restore drill | 0 | `verify` works on the encrypted file offline; Auth export does not read Firestore; the drill restores into the emulator |
+| Total, normal day | About 17,000 to 35,000 (up to about 42,000) | 34% to 70% (up to 84%) of 50,000 |
+| Dataset import day: add `dataset verify` | About 9,900 more | Heavy case would exceed 50,000 |
+
+Rules that follow:
+
+- Import and verify a dataset on a day with no review activity, and skip
+  that night's backup (take one straight after the verification instead).
+- The dataset versions do not change after import. Excluding them from
+  the daily backup and backing each version up once would cut the daily
+  backup to about 1,650 reads. That needs a collection filter in the
+  backup command, which is not built; decide after staging measures R16.
 
 What happens at a limit:
 
@@ -313,18 +336,31 @@ against the emulator:
 
 1. Daily at 02:00 Asia/Colombo (outside review hours), from the operator
    workstation:
-   - `backup` with point-in-time reads (§2.3)
+   - `backup` with point-in-time reads (§2.3, below)
    - `verify` straight after
    - `firebase auth:export`, encrypted the same way and stored with the
      backup
-2. Each backup reads every document once. With about 5,000 dataset
-   documents plus reviews and audit events, that is roughly 5,000 to 7,000
-   reads (10 to 14% of the daily quota). Measure on staging. If too
-   costly, back up dataset versions once after import and back up only
-   users, assignments, reviews and audit daily.
-3. Retention proposal (needs team approval, NFR-10): 14 daily and 8 weekly
+2. Each backup reads every document once: about 6,600 reads, up to about
+   13,200 if listing is billed (§9). Measure on staging.
+3. Point-in-time consistency on Spark (verified 2026-12-06):
+   - Without point-in-time recovery (which needs billing), Firestore
+     serves reads "at any microsecond-granularity timestamp within the
+     past hour" (Firestore PITR page; the `runQuery` reference says the
+     same for `readTime`).
+   - The backup takes the server's read time from one empty query, then
+     reads every document at that time in a read-only transaction, and
+     stops with `READ_TIME_EXPIRED` if it runs past 55 minutes. About
+     6,600 documents take far less than that.
+   - Limits: collection and document listing cannot use a read time.
+     Documents created after the read time are listed but read as
+     missing, and are left out. A document deleted after the read time
+     and before it is listed would be missed; the portal does not delete
+     documents in normal use.
+   - Tested against the emulator (T13: a later edit and a later document
+     are not seen). The real service is checked on staging (§11).
+4. Retention proposal (needs team approval, NFR-10): 14 daily and 8 weekly
    backups in two team-controlled locations outside Git.
-4. A weekly restore drill into the emulator compares hashes and records
+5. A weekly restore drill into the emulator compares hashes and records
    the restore time.
 
 ### 10.2 Rollback
@@ -379,7 +415,7 @@ runs this shorter list after each release:
 | ID | Item | Owner | Blocks |
 | --- | --- | --- | --- |
 | LQ-08 | Privacy notice, consent, retention, who may see identities, hosting region, ethics | Research lead and institution | Any real reviewer signing in; the landing page placeholder must be replaced |
-| OQ-02 | Cloud project owner account, OAuth branding owner, backup owner, admin provisioning, incident response | Team | Creating either project |
+| OQ-02 | Cloud project owner account (Draftly or university-authorised, not RAD), OAuth branding owner, backup owner, admin provisioning, incident response | Team | Creating either project |
 | D6 | Firestore region (permanent) | Team, with LQ-08 | Creating either project |
 | D12 / R13 | Backup key custodian and sealed second copy | Research lead | Production data |
 | D10 | Use of the Draftly logo mark (now in the UI) | Draftly platform owner | Production release with the logo |
@@ -391,6 +427,7 @@ runs this shorter list after each release:
 | LQ-09 | Public Git exposure of agent labels; wording in the research protocol | Research lead | Pilot protocol |
 | LQ-01 to LQ-07 | Annotation semantics and methodology | Research and legal leads | Pilot (v1 kept until decided) |
 | R1 | Confirmation from Firebase whether exceeding a quota stops the product for the day or the month | Operator | Pilot sign-off |
+| Staging dataset | Decided 2026-12-06: the public QA question set may be imported into staging; everything else in staging is synthetic | Project lead | Closed |
 | Phase 10 go-ahead | Approval of this plan, then separate approvals for each of: creating staging, creating production, the first production deploy | Project lead | Everything in this plan |
 
 ## 13. Sources checked (2026-12-06)

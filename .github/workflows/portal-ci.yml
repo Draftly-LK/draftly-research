@@ -59,6 +59,15 @@ jobs:
         working-directory: qa/portal/frontend
       - name: End-to-end tests in Chromium, Firefox and WebKit
         run: npm run e2e:all
+      # Traces for failures (including the open Firefox axe "Page crashed" issue on /sign-in).
+      # The test runs only against synthetic emulator data.
+      - name: Upload Playwright results on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-results
+          path: qa/portal/frontend/test-results/
+          retention-days: 14
       - name: Markdown lint (portal docs)
         run: npx --yes markdownlint-cli2@0.24.1 "qa/portal/docs/**/*.md"
         working-directory: .

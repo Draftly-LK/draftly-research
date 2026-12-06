@@ -2,8 +2,11 @@
 
 The operator runs `draftly-portal-ops` (in `qa/portal`, `npm run ops --`).
 Every command uses the Firebase Admin SDK, which bypasses the security
-rules. Until Phase 10 is approved, the commands refuse to run unless the
-project ID starts with `demo-` and the emulator hosts are set.
+rules. By default the commands run only against the emulators with a
+`demo-` project. A live project needs `--live --confirm-project <id>`, the
+ID must be an alias in `qa/portal/.firebaserc`, no emulator variable may be
+set, and credentials come from Application Default Credentials
+(`gcloud auth application-default login`). `demo-seed` never runs live.
 
 ```bash
 export FIRESTORE_EMULATOR_HOST=127.0.0.1:8080
