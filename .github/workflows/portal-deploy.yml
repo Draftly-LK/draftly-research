@@ -54,7 +54,7 @@ jobs:
         run: npm ci
       - name: The environment matches the .firebaserc alias
         run: |
-          expected=$(node -e "console.log(require('./.firebaserc').projects[process.env.ALIAS] ?? '')")
+          expected=$(node -e "console.log(JSON.parse(require('fs').readFileSync('.firebaserc','utf8')).projects[process.env.ALIAS] ?? '')")
           if [ -z "$expected" ] || [ "$expected" != "${{ vars.FIREBASE_PROJECT_ID }}" ]; then
             echo "FIREBASE_PROJECT_ID does not match .firebaserc alias $ALIAS" >&2; exit 1
           fi
