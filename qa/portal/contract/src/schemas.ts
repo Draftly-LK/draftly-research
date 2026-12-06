@@ -17,6 +17,8 @@ export const userProfileSchema = z.object({
   reviewerId: reviewerIdSchema.optional(),
   createdAt: z.unknown(),
   lastQuestion: z.object({ datasetVersion: z.string(), questionId: z.string() }).optional(),
+  /** Operator-set (Admin SDK only); with the `admin` claim it grants admin rights (ADR-006 option B). */
+  adminRole: z.boolean().optional(),
 });
 export type UserProfileDoc = z.infer<typeof userProfileSchema>;
 

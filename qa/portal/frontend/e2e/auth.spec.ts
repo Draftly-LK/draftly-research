@@ -106,6 +106,21 @@ test("[F-E14][FR-004][ST-A4] a revoked admin claim takes effect when the window 
   }
 });
 
+test("[F-E25][FR-004][ST-A4] option B: revoking admin rights closes admin pages at once, with no focus or token refresh", async ({
+  page,
+}) => {
+  await signIn(page, "admin@example.test");
+  await expect(page).toHaveURL(/\/admin$/);
+  ops("admin", "revoke", "--email", "admin@example.test");
+  try {
+    // No focus event: the live users document (adminRole cleared) is enough.
+    await expect(page).toHaveURL(/\/denied$/);
+    await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
+  } finally {
+    ops("admin", "grant", "--email", "admin@example.test");
+  }
+});
+
 test("[F-E15][FR-006] a cancelled pop-up leaves the page usable with a plain message", async ({ page }) => {
   await page.goto("/sign-in");
   const popupPromise = page.waitForEvent("popup");

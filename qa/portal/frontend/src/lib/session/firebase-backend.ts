@@ -10,8 +10,15 @@ export function toProfile(data: Record<string, unknown> | undefined): Profile {
   if (!data) return { state: "missing" };
   const parsed = userProfileSchema.safeParse(data);
   if (!parsed.success) return { state: "error", code: "malformed-profile" };
-  const { status, reviewerId, email, lastQuestion } = parsed.data;
-  return { state: "ready", status, reviewerId: reviewerId ?? null, email, lastQuestion: lastQuestion ?? null };
+  const { status, reviewerId, email, lastQuestion, adminRole } = parsed.data;
+  return {
+    state: "ready",
+    status,
+    reviewerId: reviewerId ?? null,
+    email,
+    lastQuestion: lastQuestion ?? null,
+    adminRole: adminRole === true,
+  };
 }
 
 export const firebaseSessionBackend: SessionBackend = {

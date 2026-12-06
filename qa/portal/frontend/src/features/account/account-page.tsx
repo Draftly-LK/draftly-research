@@ -3,19 +3,20 @@ import { useNavigate } from "react-router";
 import { useSession, useSessionStore } from "@/app/session/session-provider";
 import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/loading-state";
+import { hasAdminRights } from "@/lib/session/session-store";
 
 export function AccountPage() {
   const session = useSession();
   const store = useSessionStore();
   const navigate = useNavigate();
   if (session.status !== "signed-in" || session.profile.state !== "ready") return <LoadingState />;
-  const { user, profile, isAdminClaim } = session;
+  const { user, profile } = session;
   const rows: Array<[string, string]> = [
     ["Name", user.displayName ?? "Not provided by Google"],
     ["Email", profile.email],
     ["Reviewer ID", profile.reviewerId ?? "Assigned after approval"],
     ["Account status", profile.status === "active" ? "Active" : profile.status],
-    ["Role", isAdminClaim ? "Reviewer and administrator" : "Reviewer"],
+    ["Role", hasAdminRights(session) ? "Reviewer and administrator" : "Reviewer"],
   ];
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">

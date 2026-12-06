@@ -4,8 +4,8 @@ import { execFileSync } from "node:child_process";
 import { getApp, initializeApp, type FirebaseApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, GoogleAuthProvider, signInWithCredential, type Auth } from "firebase/auth";
 import { collection, connectFirestoreEmulator, getDocs, initializeFirestore, memoryLocalCache, type Firestore } from "firebase/firestore";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { adminAuth, DEMO_ACCOUNTS, grantAdmin, revokeAdmin, seedDemo } from "../src/accounts.ts";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { ADMIN_ROLE_FIELD, adminAuth, DEMO_ACCOUNTS, grantAdmin, revokeAdmin, seedDemo } from "../src/accounts.ts";
 import { adminDb } from "../src/lib/firestore.ts";
 
 const PROJECT = "demo-draftly-portal";
@@ -77,6 +77,7 @@ describe("[T15] demo accounts", () => {
       expect(user.customClaims?.admin === true).toBe(a.admin);
       const doc = await adminDb(PROJECT).doc(`users/${a.uid}`).get();
       expect(doc.exists ? doc.get("status") : null).toBe(a.status);
+      expect(doc.exists && doc.get(ADMIN_ROLE_FIELD) === true).toBe(a.admin);
     }
   });
 });
@@ -86,6 +87,7 @@ describe("[T15] granting and revoking admin rights", () => {
     await expect(grantAdmin({ projectId: PROJECT, email: "suspended.reviewer@example.test" })).rejects.toMatchObject({ code: "NOT_ACTIVE" });
     const { uid, auditId } = await grantAdmin({ projectId: PROJECT, email: "reviewer.two@example.test" });
     expect((await adminAuth(PROJECT).getUser(uid)).customClaims?.admin).toBe(true);
+    expect((await adminDb(PROJECT).doc(`users/${uid}`).get()).get(ADMIN_ROLE_FIELD)).toBe(true);
     const event = await adminDb(PROJECT).doc(`audit/${auditId}`).get();
     expect(event.data()).toMatchObject({ actor: "operator", action: "admin-grant", target: uid });
     await revokeAdmin({ projectId: PROJECT, uid });
@@ -102,13 +104,16 @@ describe("[T15] granting and revoking admin rights", () => {
     expect((await adminDb(PROJECT).doc(`audit/${auditId}`).get()).get("action")).toBe("admin-revoke");
     expect((await adminAuth(PROJECT).getUser(admin.uid)).customClaims?.admin).toBeUndefined();
 
-    // Stale window: the already-issued ID token still carries admin=true (documented in ADR-006).
-    await expect(listUsers(db)).resolves.toBeTruthy();
+    // Option B (Phase 07): the already-issued ID token still carries admin=true, but adminRole is
+    // cleared, so the rules deny admin access on the very next request. No stale window.
+    expect((await auth.currentUser?.getIdTokenResult())?.claims.admin).toBe(true);
+    expect((await adminDb(PROJECT).doc(`users/${admin.uid}`).get()).get(ADMIN_ROLE_FIELD)).toBeUndefined();
+    await expect(listUsers(db)).rejects.toMatchObject({ code: "permission-denied" });
 
-    // A forced refresh (the portal does this on focus and on status changes) drops the claim,
-    // and the rules deny admin reads. In production, revokeRefreshTokens also makes this refresh
-    // fail and signs the user out; the Auth emulator does not enforce token revocation, so that
-    // part is verified on the controlled cloud project (ADR-012 section 14.3).
+    // A forced refresh (the portal does this on focus and on status changes) also drops the claim.
+    // In production, revokeRefreshTokens also makes this refresh fail and signs the user out; the
+    // Auth emulator does not enforce token revocation, so that part is verified on the controlled
+    // cloud project (ADR-012 section 14.3).
     await auth.currentUser?.getIdToken(true);
     expect((await auth.currentUser?.getIdTokenResult())?.claims.admin).toBeUndefined();
     await expect(listUsers(db)).rejects.toMatchObject({ code: "permission-denied" });
@@ -120,5 +125,71 @@ describe("[T15] granting and revoking admin rights", () => {
     await expect(listUsers(fresh.db)).rejects.toMatchObject({ code: "permission-denied" });
 
     await grantAdmin({ projectId: PROJECT, email: admin.email }); // restore the demo admin
+  });
+});
+
+describe("[T18] option B: grant and revoke fail securely when interrupted", () => {
+  it("[FR-004] a grant whose adminRole write fails leaves no admin rights and rolls back the claim", async () => {
+    const target = byEmail("reviewer.two@example.test");
+    const db = adminDb(PROJECT);
+    const spy = vi.spyOn(db, "runTransaction").mockRejectedValueOnce(Object.assign(new Error("unavailable"), { code: 14 }));
+    try {
+      await expect(grantAdmin({ projectId: PROJECT, email: target.email })).rejects.toMatchObject({ code: "GRANT_INCOMPLETE" });
+    } finally {
+      spy.mockRestore();
+    }
+    expect((await adminAuth(PROJECT).getUser(target.uid)).customClaims?.admin).toBeUndefined();
+    expect((await db.doc(`users/${target.uid}`).get()).get(ADMIN_ROLE_FIELD)).toBeUndefined();
+    const { auth, db: clientDb } = client();
+    await signInAs(auth, target);
+    await expect(listUsers(clientDb)).rejects.toMatchObject({ code: "permission-denied" });
+  });
+
+  it("[FR-004] a revoke whose claim removal fails still ends admin rights at once and reports it", async () => {
+    const admin = byEmail("admin@example.test");
+    const { auth, db: clientDb } = client();
+    await signInAs(auth, admin);
+    await expect(listUsers(clientDb)).resolves.toBeTruthy();
+    const authApi = adminAuth(PROJECT);
+    const spy = vi.spyOn(authApi, "setCustomUserClaims").mockRejectedValueOnce(new Error("auth unavailable"));
+    try {
+      await expect(revokeAdmin({ projectId: PROJECT, email: admin.email })).rejects.toMatchObject({
+        code: "REVOKE_INCOMPLETE",
+        message: expect.stringContaining("already ended at the database boundary"),
+      });
+    } finally {
+      spy.mockRestore();
+    }
+    // The claim is still there, the field is gone: denied on the next request.
+    expect((await authApi.getUser(admin.uid)).customClaims?.admin).toBe(true);
+    await expect(listUsers(clientDb)).rejects.toMatchObject({ code: "permission-denied" });
+    // Running the command again completes it (idempotent).
+    await revokeAdmin({ projectId: PROJECT, email: admin.email });
+    expect((await authApi.getUser(admin.uid)).customClaims?.admin).toBeUndefined();
+    await grantAdmin({ projectId: PROJECT, email: admin.email }); // restore the demo admin
+  });
+
+  it("[FR-004] a revoke whose adminRole write fails still removes the claim and says rights end at token expiry", async () => {
+    const admin = byEmail("admin@example.test");
+    const db = adminDb(PROJECT);
+    const spy = vi.spyOn(db, "batch").mockImplementationOnce(() => {
+      throw new Error("firestore unavailable");
+    });
+    try {
+      await expect(revokeAdmin({ projectId: PROJECT, email: admin.email })).rejects.toMatchObject({
+        code: "REVOKE_INCOMPLETE",
+        message: expect.stringContaining("claim is removed"),
+      });
+    } finally {
+      spy.mockRestore();
+    }
+    expect((await adminAuth(PROJECT).getUser(admin.uid)).customClaims?.admin).toBeUndefined();
+    // A fresh sign-in has no claim, so no admin rights even though adminRole is still set.
+    const { auth, db: clientDb } = client();
+    await signInAs(auth, admin);
+    await expect(listUsers(clientDb)).rejects.toMatchObject({ code: "permission-denied" });
+    await revokeAdmin({ projectId: PROJECT, email: admin.email });
+    expect((await db.doc(`users/${admin.uid}`).get()).get(ADMIN_ROLE_FIELD)).toBeUndefined();
+    await grantAdmin({ projectId: PROJECT, email: admin.email });
   });
 });

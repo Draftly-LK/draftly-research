@@ -10,7 +10,7 @@ function watchOwn<T>(
   kind: string,
   path: string,
   uid: string,
-  convert: (id: string, data: unknown) => T | null,
+  convert: (id: string, data: unknown, pending: boolean) => T | null,
   next: (result: { items: T[]; malformed: number }) => void,
   fail: (code: string) => void,
 ) {
@@ -22,7 +22,7 @@ function watchOwn<T>(
       initial = false;
       next(
         convertAll(
-          snap.docs.map((d) => ({ id: d.id, data: d.data() })),
+          snap.docs.map((d) => ({ id: d.id, data: d.data(), pending: d.metadata.hasPendingWrites })),
           convert,
         ),
       );

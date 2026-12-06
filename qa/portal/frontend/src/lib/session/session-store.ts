@@ -20,6 +20,8 @@ export type Profile =
       email: string;
       /** The last question the reviewer opened (FR-016), if any. */
       lastQuestion?: { datasetVersion: string; questionId: string } | null;
+      /** Operator-set `adminRole` field (ADR-006 option B); admin rights need it and the claim. */
+      adminRole?: boolean;
     }
   | { state: "error"; code: string };
 
@@ -195,5 +197,20 @@ export function homeFor(state: SessionState): string {
   if (state.status !== "signed-in") return "/sign-in";
   const { profile } = state;
   if (profile.state !== "ready" || profile.status !== "active") return "/access";
-  return state.isAdminClaim ? "/admin" : "/review";
+  return hasAdminRights(state) ? "/admin" : "/review";
+}
+
+/**
+ * Admin rights exactly as the rules decide them (ADR-006 option B): an active account, the
+ * `admin` token claim and the operator-set `adminRole` field. The users document is live, so
+ * clearing `adminRole` hides admin pages at once, without waiting for a token refresh.
+ */
+export function hasAdminRights(state: SessionState): boolean {
+  return (
+    state.status === "signed-in" &&
+    state.isAdminClaim &&
+    state.profile.state === "ready" &&
+    state.profile.status === "active" &&
+    state.profile.adminRole === true
+  );
 }

@@ -59,7 +59,7 @@ test("[F-E18][P05-5][FR-010] filter and search are kept in the URL and survive a
   await expect(rows(page)).toHaveCount(1);
 });
 
-test("[F-E19][FR-012][FR-016][P05-4] opening a question shows it read-only; Continue then resumes it", async ({
+test("[F-E19][FR-012][FR-016][P05-4] opening a question shows it in the workspace; Continue then resumes it", async ({
   page,
 }) => {
   await signIn(page, "reviewer.one@example.test");
@@ -67,10 +67,10 @@ test("[F-E19][FR-012][FR-016][P05-4] opening a question shows it read-only; Cont
   const target = qid(120); // not started
   await page.getByRole("link", { name: target, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/review/${V}/${target}$`));
-  await expect(page.getByRole("heading", { level: 1, name: target })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Scenario" })).toBeVisible();
-  await expect(page.getByText(/built in Phase 07/)).toBeVisible();
-  await page.getByRole("link", { name: "Your reviews" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Scenario" })).toBeVisible();
+  await expect(page.getByText(`${target} ·`, { exact: false })).toBeVisible();
+  await expect(page.getByTestId("save-status")).toBeVisible();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Reviews" }).click();
   const continueCard = page.locator("section", { has: page.getByRole("heading", { name: "Continue" }) });
   await expect(continueCard).toContainText(target);
   await expect(continueCard.getByRole("link", { name: /Start review/ })).toHaveAttribute(
@@ -97,7 +97,8 @@ test("[F-E21][FR-025] the client never requests agent notes, and no restricted t
   await signIn(page, "reviewer.one@example.test");
   await expect(rows(page)).toHaveCount(10);
   await page.getByRole("link", { name: qid(0), exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: qid(0) })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Scenario" })).toBeVisible();
+  await expect(page.getByText(`${qid(0)} ·`, { exact: false })).toBeVisible();
   expect(requests.some((r) => r.includes("/datasets/") || r.includes("datasets%2F"))).toBe(true);
   expect(requests.filter((r) => r.includes("agentNotes"))).toEqual([]);
 
@@ -178,6 +179,7 @@ test("[F-E24][NFR-07] the populated dashboard and the question page have no seri
   await filter(page, "Submitted").click();
   await scan("dashboard filtered");
   await page.goto(`/review/${V}/${qid(5)}`);
-  await expect(page.getByRole("heading", { level: 1, name: qid(5) })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Scenario" })).toBeVisible();
+  await expect(page.getByText(`${qid(5)} ·`, { exact: false })).toBeVisible();
   await scan("question");
 });

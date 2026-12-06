@@ -1,6 +1,7 @@
 // F-U7: document converters (ADR-011 section 13.4; ST-D6).
 import { describe, expect, it } from "vitest";
 import { problemOf } from "@/lib/errors";
+import { blankFields, toStored } from "@draftly-portal/contract";
 import { convertAll, millisOf, toAssignment, toReviewStatus } from "./model";
 
 const ts = (ms: number) => ({ toMillis: () => ms });
@@ -21,6 +22,7 @@ describe("[F-U7][ST-D6] converters", () => {
       id: "a1",
       datasetVersion: "sqa1-x",
       questionId: "M001-Q01",
+      guidelineVersion: "1",
       active: true,
       assignedAtMs: 5,
       citationIds: ["PROV-M001-001"],
@@ -30,12 +32,21 @@ describe("[F-U7][ST-D6] converters", () => {
         uid: "u1",
         datasetVersion: "sqa1-x",
         questionId: "M001-Q01",
+        guidelineVersion: "1",
         state: "submitted",
         revision: 3,
+        ...toStored({ ...blankFields(), verdict: "Approve", statutesOnly: "Yes" }),
+        createdAt: ts(6),
         updatedAt: ts(7),
         submittedAt: ts(8),
       }),
-    ).toMatchObject({ state: "submitted", updatedAtMs: 7, submittedAtMs: 8 });
+    ).toMatchObject({
+      state: "submitted",
+      updatedAtMs: 7,
+      submittedAtMs: 8,
+      pending: false,
+      body: { verdict: "Approve" },
+    });
     expect(millisOf(null)).toBeNull();
     expect(millisOf({ toMillis: () => Number.NaN })).toBeNull();
   });

@@ -52,10 +52,18 @@ export const routes: RouteObject[] = [
                       {
                         path: "review/:datasetVersion/:questionId",
                         lazy: async () => ({
-                          Component: (await import("@/features/annotation/question-preview")).QuestionPreview,
+                          Component: (await import("@/features/annotation/workspace-page")).WorkspacePage,
                         }),
                       },
                     ],
+                  },
+                  {
+                    path: "history",
+                    lazy: async () => ({ Component: (await import("@/features/history/history-page")).HistoryPage }),
+                  },
+                  {
+                    path: "guide",
+                    lazy: async () => ({ Component: (await import("@/features/guide/guide-page")).GuidePage }),
                   },
                   {
                     path: "account",

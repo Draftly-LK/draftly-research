@@ -25,3 +25,21 @@ export const readMeter = {
     counts = { total: 0, byKind: {} };
   },
 };
+
+/** Document writes as Firestore bills them: one per document in a write or batch (NFR-11). */
+let writes: ReadCounts = { total: 0, byKind: {} };
+
+export const writeMeter = {
+  count(kind: string, documents: number): void {
+    writes = {
+      total: writes.total + documents,
+      byKind: { ...writes.byKind, [kind]: (writes.byKind[kind] ?? 0) + documents },
+    };
+  },
+  snapshot(): ReadCounts {
+    return writes;
+  },
+  reset(): void {
+    writes = { total: 0, byKind: {} };
+  },
+};

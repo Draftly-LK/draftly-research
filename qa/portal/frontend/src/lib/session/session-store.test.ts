@@ -114,6 +114,8 @@ describe("[F-U3] session store", () => {
     store.start();
     await f.emitAuth(userA, true);
     f.profile(userA.uid, ready("active"));
+    expect(homeFor(store.getSnapshot())).toBe("/review"); // claim without adminRole (option B)
+    f.profile(userA.uid, ready("active", null, true));
     expect(homeFor(store.getSnapshot())).toBe("/admin");
     await f.emitAuth(userA, false);
     expect(homeFor(store.getSnapshot())).toBe("/review");

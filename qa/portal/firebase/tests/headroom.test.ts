@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, setDoc, Timestamp, type DocumentData, type Firestore } from 'firebase/firestore';
+import { doc, serverTimestamp, setDoc, Timestamp, writeBatch, type DocumentData, type Firestore } from 'firebase/firestore';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   aidOf,
@@ -15,6 +15,7 @@ import {
   blankLegacy,
   citationIds,
   dbAs,
+  DS,
   IRAC,
   PROJECT_ID,
   reviewDoc,
@@ -46,12 +47,13 @@ function paddedRules(p: number): string {
   const withFn = RULES.replace(
     'match /databases/{database}/documents {',
     `match /databases/{database}/documents {
-    function padOne(d) { return d.revision == d.revision; }
+    function padOne(d) { return d.get('pad', 0) == 0; }
     match /calib/{id} { allow create: if ${pad(p)}; }`,
   );
   const out = withFn
     .replace('allow create: if isActive() && createOk();', `allow create: if isActive() && createOk() && ${pad(p)};`)
-    .replace('allow update: if isActive() && updateOk();', `allow update: if isActive() && updateOk() && ${pad(p)};`);
+    .replace('allow update: if isActive() && updateOk();', `allow update: if isActive() && updateOk() && ${pad(p)};`)
+    .replace('allow create: if isAdmin() && assignmentOk();', `allow create: if isAdmin() && assignmentOk() && ${pad(p)};`);
   if (out === withFn) throw new Error('padding hooks not found in firestore.rules');
   return out;
 }
@@ -91,13 +93,13 @@ async function seedDraft(qid: string): Promise<void> {
   });
 }
 
-async function maxPadding(prepare: (qid: string) => Promise<unknown>, run: Scenario): Promise<number> {
+async function maxPadding(prepare: (qid: string) => Promise<unknown>, run: Scenario, actor: 'a' | 'admin' = 'a'): Promise<number> {
   let lo = -1;
   let hi = MAX_PAD + 1;
   while (hi - lo > 1) {
     const mid = Math.floor((lo + hi) / 2);
     const env = await envWith(mid);
-    const db = dbAs(env, 'a');
+    const db = dbAs(env, actor);
     const qid = freshQ();
     await prepare(qid);
     let ok = true;
@@ -123,6 +125,11 @@ beforeAll(async () => {
     questions: Array.from({ length: POOL }, (_, i) => ({ qid: `TH${String(i).padStart(4, '0')}-Q01`, n: N })),
     assignments: Array.from({ length: POOL }, (_, i) => ({ qid: `TH${String(i).padStart(4, '0')}-Q01`, uid })),
   });
+  // Unassigned questions for the admin assignment scenario (reviewer b).
+  await seed(base, {
+    questions: Array.from({ length: 20 }, (_, i) => ({ qid: `TA${String(i).padStart(4, '0')}-Q01`, n: N })),
+    assignments: [],
+  });
 }, 300_000);
 
 afterAll(async () => {
@@ -147,6 +154,25 @@ describe('[T14] rule evaluation headroom under the 1,000-expression limit', () =
     ['submit (update path) Needs changes, 56 sugg., 20 missing', seedDraft, (db, qid) => submit(db, { uid, qid }, toStored(maxNeedsChanges(qid)), { mode: 'update', revision: 2 })],
     ['draft save, max size', seedDraft, (db, qid) => saveDraft(db, { uid, qid }, 2, toStored(maxNeedsChanges(qid)) as DocumentData)],
   ];
+
+  let adminQ = 0;
+  it('[T14][T18][SRS-8] headroom: admin assigns a question (option B isAdmin, batch with audit)', async () => {
+    const p = await maxPadding(noPrep, (db) => {
+      const qid = `TA${String(adminQ++).padStart(4, '0')}-Q01`;
+      const aid = aidOf(qid, USERS.b.uid);
+      const b = writeBatch(db);
+      b.set(doc(db, `assignments/${aid}`), {
+        uid: USERS.b.uid, datasetVersion: DS, questionId: qid, guidelineVersion: '1',
+        citationIds: citationIds(qid, N), active: true, assignedBy: USERS.admin.uid, assignedAt: serverTimestamp(),
+      });
+      b.set(doc(db, `audit/assign__${aid}`), { actor: USERS.admin.uid, action: 'assign', target: aid, at: serverTimestamp() });
+      return b.commit();
+    }, 'admin');
+    const frac = calib > 0 ? p / calib : 0;
+    rows.push({ scenario: 'admin assign (option B isAdmin)', maxPad: p, headroom: `${Math.round(frac * 100)}%` });
+    expect(p, 'admin assign must succeed without padding').toBeGreaterThanOrEqual(0);
+    expect(frac, 'admin assign headroom').toBeGreaterThanOrEqual(0.2);
+  }, 600_000);
 
   for (const [name, prep, run] of scenarios) {
     it(`[T14][SRS-8][NFR-11] headroom: ${name}`, async () => {

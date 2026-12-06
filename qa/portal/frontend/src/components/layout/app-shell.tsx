@@ -17,7 +17,8 @@ export interface AppShellProps {
   reviewerId: string | null;
   email: string;
   isAdmin: boolean;
-  onSignOut: () => Promise<void>;
+  /** Resolves false when the user chose to stay (unsaved work, UI_UX 3.4). */
+  onSignOut: () => Promise<boolean | void>;
 }
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
@@ -29,7 +30,7 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 export function AppShell({ reviewerId, email, isAdmin, onSignOut }: AppShellProps) {
   const navigate = useNavigate();
   const signOut = async () => {
-    await onSignOut();
+    if ((await onSignOut()) === false) return;
     navigate("/", { replace: true });
   };
   return (
@@ -48,6 +49,12 @@ export function AppShell({ reviewerId, email, isAdmin, onSignOut }: AppShellProp
           <nav aria-label="Main" className="flex items-center gap-1">
             <NavLink to="/review" className={navClass}>
               Reviews
+            </NavLink>
+            <NavLink to="/history" className={navClass}>
+              History
+            </NavLink>
+            <NavLink to="/guide" className={navClass}>
+              Guide
             </NavLink>
             {isAdmin ? (
               <NavLink to="/admin" className={navClass}>

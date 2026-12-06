@@ -1,4 +1,5 @@
 // Controllable ReviewerDataBackend for unit and component tests.
+import { blankFields, toStored } from "@draftly-portal/contract";
 import type { Assignment, ReviewStatus } from "@/lib/firestore/model";
 import type { ReviewerDataBackend } from "@/lib/reviewer-data/reviewer-data-store";
 
@@ -61,6 +62,7 @@ export function assignment(questionId: string, extra: Partial<Assignment> = {}):
     id: `${V}__${questionId}__user-a`,
     datasetVersion: V,
     questionId,
+    guidelineVersion: "1",
     active: true,
     assignedAtMs: 1_700_000_000_000,
     citationIds: [],
@@ -68,14 +70,23 @@ export function assignment(questionId: string, extra: Partial<Assignment> = {}):
   };
 }
 
-export function review(questionId: string, state: "draft" | "submitted", at = 1_765_000_000_000): ReviewStatus {
+export function review(
+  questionId: string,
+  state: "draft" | "submitted",
+  at = 1_765_000_000_000,
+  extra: Partial<ReviewStatus> = {},
+): ReviewStatus {
   return {
     id: `${V}__${questionId}__user-a`,
     datasetVersion: V,
     questionId,
+    guidelineVersion: "1",
     state,
     revision: 2,
     updatedAtMs: at,
     submittedAtMs: state === "submitted" ? at : null,
+    body: toStored(blankFields()),
+    pending: false,
+    ...extra,
   };
 }

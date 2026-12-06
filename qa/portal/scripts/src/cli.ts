@@ -99,7 +99,7 @@ async function main(argv: string[]): Promise<void> {
     case 'demo-seed': {
       const projectId = need('project');
       for (const a of await seedDemo(projectId)) {
-        console.log(`${a.email.padEnd(34)} ${a.status ?? 'no account document (first sign-in makes it pending)'}${a.admin ? ' + admin claim' : ''}`);
+        console.log(`${a.email.padEnd(34)} ${a.status ?? 'no account document (first sign-in makes it pending)'}${a.admin ? ' + admin claim and adminRole' : ''}`);
       }
       const work = values.in ? undefined : mkdtempSync(join(tmpdir(), 'draftly-demo-dataset-'));
       try {

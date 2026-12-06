@@ -5,11 +5,9 @@ import { useQueries } from "@tanstack/react-query";
 import {
   ArrowRight,
   CircleCheck,
-  CircleDashed,
   ClipboardList,
   CloudOff,
   Gauge,
-  Pencil,
   RefreshCw,
   SearchX,
   ShieldAlert,
@@ -24,9 +22,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Progress } from "@/components/ui/progress";
 import { SearchInput } from "@/components/ui/search-input";
+import { RowStatusBadge } from "@/components/ui/row-status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StatusBadge } from "@/components/ui/status-badge";
 import { errorCode, problemOf } from "@/lib/errors";
+import { formatServerTime } from "@/lib/format";
 import { questionQuery } from "@/lib/firestore/datasets-repo";
 import {
   buildRows,
@@ -40,7 +39,6 @@ import {
   STATUS_FILTERS,
   type QueueRow,
   type QuestionText,
-  type RowStatus,
   type StatusFilter,
 } from "./model";
 
@@ -53,33 +51,8 @@ const FILTER_LABELS: Record<StatusFilter, string> = {
   submitted: "Submitted",
 };
 
-const dateTime = new Intl.DateTimeFormat(undefined, {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-export function formatServerTime(ms: number | null): string {
-  return ms === null ? "—" : dateTime.format(ms);
-}
-
-export function RowStatusBadge({ status }: { status: RowStatus }) {
-  if (status === "submitted")
-    return (
-      <StatusBadge icon={CircleCheck} tone="success">
-        Submitted
-      </StatusBadge>
-    );
-  if (status === "draft")
-    return (
-      <StatusBadge icon={Pencil} tone="info">
-        Draft
-      </StatusBadge>
-    );
-  return <StatusBadge icon={CircleDashed}>Not started</StatusBadge>;
-}
+export { formatServerTime } from "@/lib/format";
+export { RowStatusBadge } from "@/components/ui/row-status-badge";
 
 export function ReviewerHome() {
   const session = useSession();

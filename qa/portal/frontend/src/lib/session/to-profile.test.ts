@@ -13,7 +13,9 @@ describe("[F-U4][ST-D6] users document mapping", () => {
       reviewerId: "R07",
       email: "a@example.test",
       lastQuestion: null,
+      adminRole: false,
     });
+    expect(toProfile({ ...base, status: "active", adminRole: true })).toMatchObject({ adminRole: true });
     expect(
       toProfile({ ...base, status: "active", lastQuestion: { datasetVersion: "sqa1-x", questionId: "M001-Q01" } }),
     ).toMatchObject({ lastQuestion: { datasetVersion: "sqa1-x", questionId: "M001-Q01" } });
@@ -27,6 +29,7 @@ describe("[F-U4][ST-D6] users document mapping", () => {
       { ...base, status: 1 },
       { status: "active" },
       { ...base, status: "active", reviewerId: "r7" },
+      { ...base, status: "active", adminRole: "yes" },
     ]) {
       expect(toProfile(bad)).toEqual({ state: "error", code: "malformed-profile" });
     }

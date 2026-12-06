@@ -29,6 +29,16 @@ vi.mock("@/lib/firestore/datasets-repo", () => ({
       question: `Synthetic question ${qid}`,
       background: "Synthetic scenario.",
       facts: [],
+      answer: {
+        issue: "Synthetic issue.",
+        rule: "Synthetic rule.",
+        application: "Synthetic application.",
+        conclusion: "Synthetic conclusion.",
+      },
+      claims: [],
+      citations: [],
+      citationIds: [],
+      order: 0,
     }),
   }),
 }));
@@ -36,7 +46,16 @@ vi.mock("@/lib/firestore/datasets-repo", () => ({
 const setLastQuestion = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("@/lib/firestore/reviewer-backend", () => ({ setLastQuestion }));
 
-type Role = "signed-out" | "missing" | "pending" | "suspended" | "reviewer" | "admin" | "suspended-admin";
+type Role =
+  | "signed-out"
+  | "missing"
+  | "pending"
+  | "suspended"
+  | "reviewer"
+  | "admin"
+  | "suspended-admin"
+  | "stale-admin"
+  | "role-only";
 
 async function open(path: string, role: Role, assignments: Assignment[] = []) {
   const f = fakeSessionBackend();
@@ -53,15 +72,17 @@ async function open(path: string, role: Role, assignments: Assignment[] = []) {
   );
   await act(async () => {
     if (role === "signed-out") return f.emitAuth(null);
-    await f.emitAuth(userA, role === "admin" || role === "suspended-admin");
+    await f.emitAuth(userA, role === "admin" || role === "suspended-admin" || role === "stale-admin");
     const profile: Profile =
       role === "missing"
         ? { state: "missing" }
         : role === "pending"
           ? ready("pending")
           : role === "suspended" || role === "suspended-admin"
-            ? ready("suspended", "R09")
-            : ready("active", role === "admin" ? "A01" : "R01");
+            ? ready("suspended", "R09", true)
+            : role === "role-only"
+              ? ready("active", "A02", true)
+              : ready("active", role === "admin" ? "A01" : "R01", role === "admin");
     f.profile(userA.uid, profile);
   });
   return { router, f, data };
@@ -92,6 +113,11 @@ describe("[F-C1] direct URL access by role", () => {
     ["admin", "/admin", "/admin", "Administration"],
     ["admin", "/review", "/review", "Your reviews"],
     ["admin", "/sign-in", "/admin", "Administration"],
+    // ADR-006 option B: the claim without adminRole (stale token after revocation) or adminRole
+    // without the claim gives no admin pages.
+    ["stale-admin", "/admin", "/denied", "You don't have access to this page"],
+    ["stale-admin", "/sign-in", "/review", "Your reviews"],
+    ["role-only", "/admin", "/denied", "You don't have access to this page"],
   ];
   for (const [role, path, expected, heading] of cases) {
     it(`${role}: ${path} -> ${expected}`, async () => {
@@ -143,8 +169,8 @@ describe("[F-C1] question routes need an active assignment (ST-A4, FR-010)", () 
 
   it("[FR-010][FR-012] an assigned question opens and is remembered as the last question (FR-016)", async () => {
     const { router } = await open(q("M001-Q01"), "reviewer", [assignment("M001-Q01")]);
-    expect(await screen.findByRole("heading", { level: 1, name: "M001-Q01" })).toBeTruthy();
-    expect(screen.getByText("Synthetic question M001-Q01")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Scenario" })).toBeTruthy();
+    expect(screen.getAllByText("Synthetic question M001-Q01").length).toBeGreaterThan(0);
     expect(at(router)).toBe(q("M001-Q01"));
     await waitFor(() => expect(setLastQuestion).toHaveBeenCalledWith(userA.uid, V, "M001-Q01"));
   });
@@ -161,11 +187,15 @@ describe("[F-C1] question routes need an active assignment (ST-A4, FR-010)", () 
     });
   }
 
-  it("[ST-A6] revoking the assignment while the question is open sends the reviewer to /denied", async () => {
+  it("[ST-A6] revoking the assignment while the question is open keeps it on screen, read-only", async () => {
     const { router, data } = await open(q("M001-Q01"), "reviewer", [assignment("M001-Q01")]);
-    await screen.findByRole("heading", { level: 1, name: "M001-Q01" });
+    await screen.findByRole("heading", { level: 1, name: "Scenario" });
     await act(async () => data.emitAssignments([assignment("M001-Q01", { active: false })]));
-    await waitFor(() => expect(at(router)).toBe("/denied"));
+    expect(
+      await screen.findByText(/This question is no longer assigned to you. Your saved work is kept./),
+    ).toBeTruthy();
+    expect(at(router)).toBe(q("M001-Q01"));
+    expect((screen.getByRole("button", { name: "Submit review" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("[ST-A1] signed-out users go to sign-in with the question as the return path", async () => {

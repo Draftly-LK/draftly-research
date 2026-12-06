@@ -35,22 +35,65 @@ export function blankFields(): ReviewFields {
 /** Blankness exactly as legacy decides it: JavaScript String.prototype.trim(). */
 export const isBlank = (text: string): boolean => text.trim() === '';
 
+export type ValidationRule = 'VAL-01' | 'VAL-02' | 'VAL-03' | 'VAL-04' | 'VAL-05' | 'VAL-06';
+
+/**
+ * Where a validation problem is, so the UI can focus and mark it (UI_UX_SPECIFICATION P06-7).
+ * Field keys: 'statutesOnly', 'verdict', 'note', 'citation:<id>', 'missing:<id>', in visual order.
+ */
+export interface ValidationProblem {
+  rule: ValidationRule;
+  message: string;
+  fields: string[];
+}
+
+/**
+ * Legacy submission validation (VAL-01..VAL-06), with the items each rule refers to. Rules run in
+ * legacy order with legacy wording; the conditions are exactly those of qa/application/review.js
+ * (parity-tested). Returns null when the review can be submitted.
+ */
+export function validationProblem(review: ReviewFields, citations: ReadonlyArray<{ id: string }>): ValidationProblem | null {
+  if (!review.verdict || !review.statutesOnly) {
+    return {
+      rule: 'VAL-01',
+      message: 'Choose a verdict and say whether statutes alone can answer the question.',
+      fields: [...(review.statutesOnly ? [] : ['statutesOnly']), ...(review.verdict ? [] : ['verdict'])],
+    };
+  }
+  if (review.verdict === 'Needs changes' && !review.note.trim() && !Object.values(review.suggestions).some((text) => text.trim())) {
+    return { rule: 'VAL-02', message: 'Describe the change in the suggestion box or beside the answer or citation.', fields: ['note'] };
+  }
+  if (review.verdict === 'Unsure' && !review.note.trim()) {
+    return { rule: 'VAL-03', message: 'Explain what remains unresolved.', fields: ['note'] };
+  }
+  const unlabelled = citations.filter((c) => !review.labels[c.id] && (review.verdict === 'Approve' || !review.suggestions[c.id]?.trim()));
+  if (unlabelled.length) {
+    return {
+      rule: 'VAL-04',
+      message: 'Label each citation, or leave a note beside any citation you cannot label. An approval needs a label for every citation.',
+      fields: unlabelled.map((c) => `citation:${c.id}`),
+    };
+  }
+  const emptyReasons = review.missing.filter((m) => !m.reason.trim());
+  if (emptyReasons.length) {
+    return {
+      rule: 'VAL-05',
+      message: 'Explain what each missing authority supports, or remove the empty entry.',
+      fields: emptyReasons.map((m) => `missing:${m.id}`),
+    };
+  }
+  if (review.verdict === 'Approve' && review.missing.length) {
+    return { rule: 'VAL-06', message: 'Use Needs changes or Unsure when the draft still needs an authority.', fields: ['verdict'] };
+  }
+  return null;
+}
+
 /**
  * Legacy submission validation (VAL-01..VAL-06). Returns '' when valid, otherwise
  * the first failing message, in legacy order and wording.
  */
 export function validation(review: ReviewFields, citations: ReadonlyArray<{ id: string }>): string {
-  if (!review.verdict || !review.statutesOnly) return 'Choose a verdict and say whether statutes alone can answer the question.';
-  if (review.verdict === 'Needs changes' && !review.note.trim() && !Object.values(review.suggestions).some((text) => text.trim())) {
-    return 'Describe the change in the suggestion box or beside the answer or citation.';
-  }
-  if (review.verdict === 'Unsure' && !review.note.trim()) return 'Explain what remains unresolved.';
-  if (citations.some((c) => !review.labels[c.id] && (review.verdict === 'Approve' || !review.suggestions[c.id]?.trim()))) {
-    return 'Label each citation, or leave a note beside any citation you cannot label. An approval needs a label for every citation.';
-  }
-  if (review.missing.some((m) => !m.reason.trim())) return 'Explain what each missing authority supports, or remove the empty entry.';
-  if (review.verdict === 'Approve' && review.missing.length) return 'Use Needs changes or Unsure when the draft still needs an authority.';
-  return '';
+  return validationProblem(review, citations)?.message ?? '';
 }
 
 /**

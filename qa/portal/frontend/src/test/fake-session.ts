@@ -42,9 +42,11 @@ export const userB: AuthUser = { uid: "user-b", email: "b@example.test", display
 export const ready = (
   status: "pending" | "active" | "suspended",
   reviewerId: string | null = null,
+  adminRole = false,
 ): Extract<Profile, { state: "ready" }> => ({
   state: "ready",
   status,
   reviewerId,
   email: "a@example.test",
+  adminRole,
 });
