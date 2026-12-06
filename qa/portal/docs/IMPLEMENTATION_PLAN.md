@@ -2,9 +2,9 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Proposed. Owners and dates are not set. |
-| Date | 2026-12-04 |
-| Branch | `feature/legal-annotation-portal` (local only) |
+| Status | Phase 02 approved as the development baseline (2026-12-06). Phase 03 delivered for approval. Owners and dates are not set. |
+| Date | 2026-12-06 |
+| Branch | `feature/legal-annotation-portal` (pushed; PR #27 open, not merged) |
 
 Every phase ends at an approval gate. Nothing is pushed, merged, deployed,
 or created in the cloud without explicit approval for that step.
@@ -18,9 +18,9 @@ differently; its phases map onto these.
 | --- | --- | --- | --- | --- |
 | 00 Reverse engineering | Legacy analysis | Bundle rebuild verified | §2 | Done (browser workflow not exercised) |
 | 01 SRS | `SRS.md` | Research-team approval checklist | All | Prepared |
-| 02-A Architecture and security feasibility | ADRs, rules POC | 85 rules tests, headroom at least 20% | §8, NFR-01, NFR-02 | Done; ADRs conditionally approved |
-| 02-B Export, backup and recovery feasibility | Contract package, operator scripts | Export parity, verified restore, damaged-backup rejection | FR-042–FR-045, NFR-10 | Done (`POC_B_REPORT.md`); awaiting review |
-| 03 Design system and UI/UX specification | `DESIGN_SYSTEM.md`, `UI_UX_SPECIFICATION.md`, wireframes | Reviewed with a representative reviewer if available | FR-005–FR-024, NFR-07 | Next |
+| 02-A Architecture and security feasibility | ADRs, rules POC | 85 rules tests, headroom at least 20% | §8, NFR-01, NFR-02 | Done; Phase 02 approved as baseline |
+| 02-B Export, backup and recovery feasibility | Contract package, operator scripts | Export parity, verified restore, damaged-backup rejection | FR-042–FR-045, NFR-10 | Done and accepted (`POC_B_REPORT.md`) |
+| 03 Design system and UI/UX specification | `DESIGN_SYSTEM.md`, `UI_UX_SPECIFICATION.md` (wireframes, flows, states, AC), ADR-011, ADR-012 | Approved; ideally walked through with a representative reviewer | FR-001–FR-046, NFR-03–NFR-13 | Delivered 2026-12-06; awaiting approval |
 | 04 Frontend project initialization | `frontend` workspace, lint, typecheck, CI | CI green | NFR-09 | Not started |
 | 05 Landing page and Google authentication | Landing, sign-in, access states, admin claim script | T1–T3 in CI; account-switch test | FR-001–FR-006 | Not started |
 | 06 Research dataset integration | Import script, dataset versioning, corpus delivery (D1) | Import idempotent; counts and hashes verified | FR-044, FR-045 | Not started |
@@ -30,15 +30,47 @@ differently; its phases map onto these.
 | 10 Firebase deployment | Controlled project, rules and hosting deploy, runbooks, R10 check | Deployment test; restore drill; named owner | NFR-01, NFR-10, NFR-11 | Not approved |
 | 11 Lawyer pilot and evaluation | Controlled pilot | SRS §10 pilot exit | — | Not approved |
 
-## 2. Phase 02 status
+## 2. Phase 02 and Phase 03 status
 
 | Step | Action | Status |
 | --- | --- | --- |
 | 2.1 | Install local tools (§3) | Done 2026-12-04, user-level, approved |
 | 2.2 | POC-A: rules and emulator tests | Done: 85 of 85 passed (`POC_A_REPORT.md`) |
-| 2.3 | POC-B: export, backup and restore scripts against the emulator (T12, T13); import moved to Phase 06 | Done: 131 of 131 tests with the POC-A regression (`POC_B_REPORT.md`) |
-| 2.4 | Architecture approval | ADR-001 to ADR-010 conditionally approved after POC-A; final sign-off after POC-B review |
-| 2.5 | Local commits on `feature/legal-annotation-portal` | Done for POC-A and POC-B; no push |
+| 2.3 | POC-B: export, backup and restore (T12, T13); import moved to Phase 06 | Done and accepted: 131 of 131 tests (`POC_B_REPORT.md`) |
+| 2.4 | Architecture approval | Phase 02 approved as the development baseline (2026-12-06) |
+| 3.1 | Read-only design review of draftly-platform `b7b7591` | Done; findings in `DESIGN_SYSTEM.md` §1 |
+| 3.2 | `DESIGN_SYSTEM.md`: tokens, Tailwind v4 theme, typography and licences, components, measured contrast | Delivered |
+| 3.3 | `UI_UX_SPECIFICATION.md`: routes, state catalogue, flows, 15 page specs with wireframes and AC, accessibility, traceability, legacy parity | Delivered |
+| 3.4 | ADR-011 (frontend architecture), ADR-012 (operations) | Delivered |
+| 3.5 | Regression suite and documentation lint | Run 2026-12-06 (results in `TEST_PLAN.md`) |
+| 3.6 | Approval of Phase 03 | Waiting |
+
+## 2A. Phase 04 to 09 work breakdown
+
+Each task maps to the page acceptance criteria (AC) in
+`UI_UX_SPECIFICATION.md` and the tests in `TEST_PLAN.md` §7.
+
+| Phase | Task | Done when | AC and tests |
+| --- | --- | --- | --- |
+| 04 | Add `frontend` workspace: Vite, React, strict TypeScript; dependencies pinned under the two-week rule | `npm ci`, `typecheck`, `build` pass with `ignore-scripts=true` (ADR-011 §13.7) | — |
+| 04 | Copy fonts and OFL files; verify the SHA-256 values in `DESIGN_SYSTEM.md` §5; write `assets/README.md` | Checksums match | U-U9 |
+| 04 | `tokens.css` and `globals.css` per `DESIGN_SYSTEM.md` §3–§4; lint rule against shadcn token classes and bare `rounded` | Lint fails on a planted violation | U-U10 |
+| 04 | Primitives from `DESIGN_SYSTEM.md` §6.1 with component tests and axe | Each primitive has keyboard and axe tests | U-C1–U-C6 |
+| 04 | ESLint import boundaries (ADR-011 §13.1), Prettier, CI workflow (`npm ci`, lint, typecheck, unit, rules tests in the emulator, build, `npm audit` with allowlist) | CI green on the branch | NFR-09 |
+| 04 | Move the guide v1 text and Zod document schemas into `contract` | Guide text equals legacy (U-U8) | P10-1 |
+| 05 | `lib/firebase.ts` (memory cache, emulator wiring), `SessionProvider`, guards, P01–P04, P11 | P01–P04, P11 AC | U-E1–U-E3, U-E7 |
+| 05 | Operator script `set-admin` (custom claim), emulator only until Phase 10 | Claim visible to the guard | T1 |
+| 06 | Import script from `build.py` output (DATABASE_DESIGN §6); `CorpusSource` with the Firestore fallback (and static output if D1 is approved) | Import idempotent; counts and hashes verified | FR-044, FR-045 |
+| 07 | `ReviewerDataProvider`, P05, P06, P07, P08, P09, P10; `useReviewEditor` and autosave scheduler | P05–P10 AC | U-U1–U-U7, U-E4–U-E6, U-E8–U-E10, U-R1 |
+| 08 | P12–P14 (and P15 per D11); `relink` script (ADR-012 §14.2) | P12–P15 AC | U-E11, U-E12 |
+| 09 | Accessibility, browser and performance passes; CSP; secret and bundle scans | All P0 AC evidenced | U-A1–U-A5, NFR-05, NFR-12 |
+
+Phase 10 is blocked until all of these are in place:
+
+- a project owner is named (OQ-02) and the region decided (D6)
+- the backup key custodian is nominated by the research lead (R13)
+- the privacy notice is approved (LQ-08)
+- the ADR-012 §14.3 checks pass
 
 ## 3. Local tools
 

@@ -39,6 +39,8 @@
 | D8 | Admin actions in the browser or through the operator CLI | Browser admin writes need audited batches in rules | Browser: POC-A showed audited approval, assignment and revocation batches enforced by rules (T1). The admin claim stays CLI-only. | Engineering lead |
 | D9 | Order of label and suggestion rows in CSV exports | Legacy follows the reviewer's click order; Firestore maps do not keep insertion order | **Recommended by the Phase 02 review; implemented in POC-B, pending research lead confirmation.** Deterministic order: question citation order, then IRAC. Content is unchanged; only row order differs, and identical reviews give identical exports. | Research lead |
 | D10 | Reuse of draftly-platform brand marks and fonts | Fonts are OFL 1.1 with licence files; the logo PNGs have no licence note | **Pending owner approval.** Reuse of authorized assets approved; logo marks only after a Draftly owner confirms. `landing-page/` and assets of uncertain licence are excluded. | Draftly platform owner |
+| D11 | Browser export page for admins (P15) in addition to the operator CLI | A second export path adds testing and possibly a zip dependency; the CLI is already tested (T12) | CLI only for the pilot; revisit in Phase 08 | Engineering lead, research lead |
+| D12 | Backup key custodian and sealed second copy | Without the key all backups are unreadable; a leaked key exposes and allows forging of backups (R13) | **Blocks production data.** The research lead nominates the custodian before Phase 10 | Research lead |
 
 ## 3. Research limitation: public agent annotations (LQ-09)
 
