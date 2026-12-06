@@ -165,6 +165,33 @@ export class ReviewEditor {
     this.emit();
   }
 
+  /** ST-A5: the unsaved draft and the revision it was edited on, kept if the session ends. */
+  held(): { draft: ReviewFields; baseRevision: number } | null {
+    if (this.disposed || this.lock === "submitted" || !hasUnsavedWork(this.snapshot)) return null;
+    return { draft: this.draft, baseRevision: this.base?.revision ?? 0 };
+  }
+
+  /**
+   * ST-A5: put back a draft held from a session that ended. When the server is still at the
+   * revision the draft was edited on, it is saved as a normal edit. When the held write did reach
+   * the server, nothing is left to do. Otherwise the newer server version is shown as a conflict
+   * (F4), never silently overwritten.
+   */
+  restore(held: { draft: ReviewFields; baseRevision: number }): void {
+    if (this.disposed || this.lock) return;
+    const current = this.base?.revision ?? 0;
+    if (this.base && current === held.baseRevision + 1 && sameBody(this.base.body, toStored(held.draft))) return;
+    this.draft = held.draft;
+    this.lastEditMs = this.clock.now();
+    if (current === held.baseRevision || !this.base) {
+      this.status = { kind: "unsaved" };
+      this.schedule();
+      this.emit();
+      return;
+    }
+    this.enterConflict(this.base);
+  }
+
   /** The live listener's view of this review (null: no document). Own pending writes are skipped. */
   remote(server: ServerReview | null, pending = false): void {
     if (this.disposed || pending) return;

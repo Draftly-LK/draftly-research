@@ -42,11 +42,11 @@ export function AppShell({ reviewerId, email, isAdmin, onSignOut }: AppShellProp
         Skip to content
       </a>
       <header className="border-b border-border bg-surface" data-no-print>
-        <div className="mx-auto flex h-14 max-w-[1240px] items-center gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex min-h-14 max-w-[1240px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 min-[700px]:h-14 min-[700px]:flex-nowrap min-[700px]:py-0 sm:px-6">
           <Link to={isAdmin ? "/admin" : "/review"} aria-label="Draftly Research home" className="rounded-ui">
             <Wordmark />
           </Link>
-          <nav aria-label="Main" className="flex items-center gap-1">
+          <nav aria-label="Main" className="flex items-center gap-1 max-[699px]:order-last max-[699px]:w-full">
             <NavLink to="/review" className={navClass}>
               Reviews
             </NavLink>

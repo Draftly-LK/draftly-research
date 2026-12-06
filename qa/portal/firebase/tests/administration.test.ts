@@ -160,6 +160,24 @@ describe('[T19][FR-004][S1] no self-service and no change to operator-managed ad
     await assertFails(change(db, { target: USERS.suspendedAdmin.uid, to: 'active', revision: 2, detail: { from: 'suspended', to: 'active' } }));
   });
 
+  it('[T20] an account replaced by the operator relink is never changed again; its successor is approved as usual', async () => {
+    const old = USERS.suspended.uid;
+    const rid = reviewerIdOf(old);
+    // State after `relink` (Admin SDK): the registry names the new account, which carries the same
+    // pseudonym and is pending; the old account is marked relinkedTo.
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore() as unknown as Firestore;
+      await updateDoc(doc(db, `users/${old}`), { relinkedTo: FRESH[0] });
+      await updateDoc(doc(db, `users/${FRESH[0]}`), { reviewerId: rid });
+      await setDoc(doc(db, `reviewerIds/${rid}`), { uid: FRESH[0] });
+    });
+    const db = dbAs(env, 'admin');
+    const revision = Number((await stored(`users/${old}`))?.statusRevision) + 1;
+    await assertFails(change(db, { target: old, to: 'active', revision, detail: { from: 'suspended', to: 'active' } }));
+    await assertSucceeds(change(db, { target: FRESH[0]!, to: 'active', revision: 1, detail: { from: 'pending', to: 'active' } }));
+    expect(await stored(`users/${FRESH[0]}`)).toMatchObject({ status: 'active', reviewerId: rid });
+  });
+
   it('status must really change, and only to active or suspended', async () => {
     const db = dbAs(env, 'admin');
     await assertFails(change(db, { target: USERS.a.uid, to: 'active', revision: 2 }));
@@ -258,6 +276,26 @@ describe('[T19][FR-040] concurrent and repeated assignment actions', () => {
     const results = await Promise.allSettled([assign(dbAs(env, 'admin'), QB, USERS.b.uid, 2), assign(dbAs(env, 'admin'), QB, USERS.b.uid, 2)]);
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     expect(await stored(`audit/assign__${aidOf(QB, USERS.b.uid)}`)).toMatchObject({ action: 'assign' });
+  });
+
+  it('[Phase 09] an assignment may carry its question\'s matter and order, but only the true values', async () => {
+    const db = dbAs(env, 'admin');
+    const make = (extra: DocumentData) => {
+      const aid = aidOf(QB, USERS.b.uid);
+      const b = writeBatch(db);
+      b.set(doc(db, `assignments/${aid}`), {
+        uid: USERS.b.uid, datasetVersion: DS, questionId: QB, guidelineVersion: '1', citationIds: citationIds(QB, 2),
+        active: true, assignedBy: ADMIN, assignedAt: serverTimestamp(), ...extra,
+      });
+      b.set(doc(db, `audit/assign__${aid}`), { actor: ADMIN, action: 'assign', target: aid, at: serverTimestamp() });
+      return b.commit();
+    };
+    const q = await stored(`datasets/${DS}/questions/${QB}`);
+    await assertFails(make({ matter: 'TM999', order: q?.order }));
+    await assertFails(make({ matter: q?.matter, order: Number(q?.order) + 1 }));
+    await assertFails(make({ matter: q?.matter, order: q?.order, extra: 1 }));
+    await assertSucceeds(make({ matter: q?.matter, order: q?.order }));
+    expect(await stored(`assignments/${aidOf(QB, USERS.b.uid)}`)).toMatchObject({ matter: q?.matter, order: q?.order });
   });
 
   it('revoking twice fails the second time; a revoked assignment cannot be re-created (LQ-07)', async () => {

@@ -50,6 +50,7 @@ export function adminUser(uid: string, extra: Partial<AdminUser> = {}): AdminUse
     reviewerId: null,
     createdAtMs: 1_765_000_000_000,
     adminRole: false,
+    relinkedTo: null,
     ...extra,
   };
 }

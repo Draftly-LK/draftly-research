@@ -74,6 +74,7 @@ function toUser(id: string, data: DocumentData): AdminUser | null {
     reviewerId: p.data.reviewerId ?? null,
     createdAtMs: millisOf(p.data.createdAt),
     adminRole: p.data.adminRole === true,
+    relinkedTo: p.data.relinkedTo ?? null,
   };
 }
 
@@ -240,6 +241,8 @@ export const firebaseAdminBackend: AdminBackend = {
       questionId: question.id,
       guidelineVersion: dataset.guidelineVersion,
       citationIds: question.citationIds,
+      matter: question.matter,
+      order: question.order,
       active: true,
       assignedBy: adminUid,
       assignedAt: serverTimestamp(),

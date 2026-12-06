@@ -48,15 +48,17 @@ jobs:
         run: npm run typecheck
       - name: Dependency gate (reviewed advisories only)
         run: npm run audit:gate
+      - name: Secret scan (credential patterns in committed files)
+        run: npm run secret:scan
       - name: Tests (rules, contract, scripts, frontend) against the emulators
         run: npm test
       - name: Production build
         run: npm run build
-      - name: Playwright browser
-        run: npx playwright install --with-deps chromium --only-shell
+      - name: Playwright browsers (Chromium, Firefox, WebKit with system libraries)
+        run: npx playwright install --with-deps chromium firefox webkit
         working-directory: qa/portal/frontend
-      - name: End-to-end smoke tests
-        run: npm run e2e
+      - name: End-to-end tests in Chromium, Firefox and WebKit
+        run: npm run e2e:all
       - name: Markdown lint (portal docs)
-        run: npx --yes markdownlint-cli2@0.24.1 "qa/portal/docs/*.md" "#qa/portal/docs/SRS.md" "#qa/portal/docs/CLAUDE_PHASE_02_PROMPT.md"
+        run: npx --yes markdownlint-cli2@0.24.1 "qa/portal/docs/**/*.md"
         working-directory: .

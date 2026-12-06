@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AdminUser, DatasetSummary } from "@/lib/admin/model";
-import { errorCode } from "@/lib/errors";
+import { errorCode, problemOf } from "@/lib/errors";
 import { formatServerTime } from "@/lib/format";
 
 export const adminKeys = {
@@ -128,13 +128,25 @@ export function RefreshButton({
   );
 }
 
+/** One plain sentence on what a failure code means and what to do (Phase 09: quota and offline). */
+export function failureHint(code: string): string {
+  switch (problemOf(code)) {
+    case "permission":
+      return "Your administrator access was refused. If it was just removed, this page closes by itself.";
+    case "quota":
+      return "The portal has reached its daily usage limit. Try again later; the limit resets each day and nothing already saved is affected.";
+    case "offline":
+      return "The connection to the server was lost. Check your connection, then try again.";
+    default:
+      return "Check your connection, then try again.";
+  }
+}
+
 export function QueryProblem({ title, error, onRetry }: { title: string; error: unknown; onRetry: () => void }) {
   const code = errorCode(error);
   return (
     <ErrorState title={title} code={code} action={<Button onClick={onRetry}>Try again</Button>}>
-      {code === "permission-denied"
-        ? "Your administrator access was refused. If it was just removed, this page closes by itself."
-        : "Check your connection, then try again."}
+      {failureHint(code)}
     </ErrorState>
   );
 }
@@ -155,7 +167,9 @@ export const td = "px-4 py-2";
 
 export function DataTable({ caption, head, children }: { caption: string; head: ReactNode; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-card border border-border bg-surface">
+    // `relative` makes this scroller the containing block of the sr-only (absolutely positioned)
+    // header text, so a wide table scrolls here instead of widening the whole page (Phase 09, F-E44).
+    <div className="relative overflow-x-auto rounded-card border border-border bg-surface">
       <table className="w-full border-collapse text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="border-b border-border text-muted-ink">

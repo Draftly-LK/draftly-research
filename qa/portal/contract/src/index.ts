@@ -1,3 +1,6 @@
+// Must stay first: configures Zod before any schema module is evaluated.
+import './zod-setup.ts';
+
 export * from './review.ts';
 export * from './storage.ts';
 export * from './export.ts';

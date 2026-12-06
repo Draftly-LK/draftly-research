@@ -33,21 +33,29 @@ export interface OwnExport {
   json: { name: string; text: string };
   csv: { name: string; text: string };
   included: number;
-  /** Submitted reviews left out because the question is no longer assigned (its text is not readable). */
+  /**
+   * Submitted reviews left out: the assignment was revoked and was created before Phase 09, so it
+   * does not carry the question's matter and position, and the question itself is no longer readable.
+   */
   leftOut: number;
 }
 
 export function buildOwnExport(input: OwnExportInput): OwnExport {
   const v = input.dataset.datasetVersion;
-  const active = new Map(
-    input.assignments.filter((a) => a.active && a.datasetVersion === v).map((a) => [a.questionId, a]),
-  );
+  // Every own assignment of this version, active or revoked: a revoked one still belongs to the
+  // reviewer (the rules let them read it), and their submitted review stays theirs (Phase 09).
+  const own = new Map(input.assignments.filter((a) => a.datasetVersion === v).map((a) => [a.questionId, a]));
   const submitted = input.reviews.filter((r) => r.datasetVersion === v && r.state === "submitted" && !r.pending);
   const sources: ExportSource[] = [];
   let leftOut = 0;
   for (const r of submitted) {
-    const a = active.get(r.questionId);
-    const q = input.questions.get(r.questionId);
+    const a = own.get(r.questionId);
+    const q =
+      a?.matter !== undefined && a.order !== undefined
+        ? { matter: a.matter, order: a.order }
+        : a?.active
+          ? input.questions.get(r.questionId)
+          : undefined;
     if (!a || !q) {
       leftOut++;
       continue;

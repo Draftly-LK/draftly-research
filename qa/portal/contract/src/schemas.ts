@@ -19,6 +19,8 @@ export const userProfileSchema = z.object({
   lastQuestion: z.object({ datasetVersion: z.string(), questionId: z.string() }).optional(),
   /** Operator-set (Admin SDK only); with the `admin` claim it grants admin rights (ADR-006 option B). */
   adminRole: z.boolean().optional(),
+  /** Operator-set by `relink` (Phase 09): the account that now holds this pseudonym. No admin change is allowed after it. */
+  relinkedTo: z.string().min(1).optional(),
 });
 export type UserProfileDoc = z.infer<typeof userProfileSchema>;
 

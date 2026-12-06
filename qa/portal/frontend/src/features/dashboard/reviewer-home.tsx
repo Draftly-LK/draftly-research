@@ -14,7 +14,8 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
+import { useParamUpdater } from "@/hooks/use-param-updater";
 import { useReviewerData, useReviewerDataStore } from "@/app/reviewer-data/reviewer-data-provider";
 import { useSession } from "@/app/session/session-provider";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -58,7 +59,7 @@ export function ReviewerHome() {
   const session = useSession();
   const { assignments, reviews } = useReviewerData();
   const store = useReviewerDataStore();
-  const [params, setParams] = useSearchParams();
+  const [params, updateParams] = useParamUpdater();
   const profile = session.status === "signed-in" && session.profile.state === "ready" ? session.profile : null;
 
   const assignmentItems = useMemo(() => (assignments.state === "ready" ? assignments.items : []), [assignments]);
@@ -88,17 +89,11 @@ export function ReviewerHome() {
   const progress = progressOf(rows);
   const target = continueTarget(rows, profile?.lastQuestion);
 
-  const setParam = (key: string, value: string | null) => {
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (value) next.set(key, value);
-        else next.delete(key);
-        return next;
-      },
-      { replace: true },
-    );
-  };
+  const setParam = (key: string, value: string | null) =>
+    updateParams((next) => {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    });
 
   const loading = assignments.state === "loading" || reviews.state === "loading";
   const failure = assignments.state === "error" ? assignments.code : reviews.state === "error" ? reviews.code : null;
@@ -184,15 +179,10 @@ export function ReviewerHome() {
                   action={
                     <Button
                       onClick={() =>
-                        setParams(
-                          (prev) => {
-                            const next = new URLSearchParams(prev);
-                            next.delete("q");
-                            next.delete("status");
-                            return next;
-                          },
-                          { replace: true },
-                        )
+                        updateParams((next) => {
+                          next.delete("q");
+                          next.delete("status");
+                        })
                       }
                     >
                       Clear search and filter

@@ -25,6 +25,7 @@ import { errorCode } from "@/lib/errors";
 import { formatServerTime } from "@/lib/format";
 import {
   DataTable,
+  failureHint,
   PageHeader,
   QueryProblem,
   RefreshButton,
@@ -173,7 +174,11 @@ export function ReviewersPage() {
                 <td className={`${td} whitespace-nowrap`}>
                   {actions.length === 0 ? (
                     <span className="text-sm text-muted-ink">
-                      {u.uid === me ? "Your account" : "Managed by the operator"}
+                      {u.uid === me
+                        ? "Your account"
+                        : u.relinkedTo
+                          ? `Replaced by ${users.data.find((x) => x.uid === u.relinkedTo)?.email ?? "a new account"}`
+                          : "Managed by the operator"}
                     </span>
                   ) : (
                     <span className="flex gap-2">
@@ -231,7 +236,7 @@ function problemText(error: unknown): string {
   if (code === "permission-denied") {
     return "The change was refused. Your administrator access may have been removed, or the account changed. Reference: permission-denied";
   }
-  return `The change could not be saved. Reference: ${code}`;
+  return `The change could not be saved. ${failureHint(code)} Reference: ${code}`;
 }
 
 function ChangeDialog({

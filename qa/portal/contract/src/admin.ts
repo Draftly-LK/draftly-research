@@ -8,7 +8,8 @@ import { reviewerIdSchema } from "./schemas.ts";
 // ---------- audit events (append-only, DATABASE_DESIGN.md 3.7) ----------
 
 /** Actions written by clients (rules-checked) and by the operator scripts (Admin SDK). */
-export const AUDIT_ACTIONS = ["submit", "assign", "revoke", "user", "admin-grant", "admin-revoke"] as const;
+/** `relink` (Phase 09): an operator moved a pseudonym to a reviewer's new account (detail: from and to UIDs). */
+export const AUDIT_ACTIONS = ["submit", "assign", "revoke", "user", "admin-grant", "admin-revoke", "relink"] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 /** Longest suspension reason the rules accept. */

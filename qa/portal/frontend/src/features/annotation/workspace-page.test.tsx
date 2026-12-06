@@ -269,6 +269,47 @@ describe("[F-C5][P06-1][FR-012][FR-013] original research content", () => {
   });
 });
 
+describe("[F-C5][NFR-07] landmarks (Phase 09)", () => {
+  it("every named landmark on the page has its own name, so screen reader users can tell them apart", async () => {
+    await show();
+    const names = ["region", "complementary", "navigation"].flatMap((role) =>
+      screen
+        .getAllByRole(role)
+        .map((el) => `${role}:${el.getAttribute("aria-label") ?? el.getAttribute("aria-labelledby") ?? ""}`),
+    );
+    const resolved = names.map((n) => {
+      const [role, label] = n.split(":") as [string, string];
+      const byId = document.getElementById(label);
+      return `${role}:${byId ? byId.textContent : label}`;
+    });
+    expect(new Set(resolved).size).toBe(resolved.length);
+    expect(screen.getByRole("region", { name: "Question and review" })).toBeTruthy();
+  });
+});
+
+describe("[F-C5][NFR-12][S11] markup in research text is shown as text (Phase 09)", () => {
+  it("HTML in the scenario and in statute text never becomes elements or runs script", async () => {
+    const payload = '<img src=x onerror="window.__xss=1"><script>window.__xss=2</script>';
+    const original = QUESTION.background;
+    QUESTION.background = `Scenario ${payload}`;
+    const base = fakeCorpus();
+    const corpus: CorpusSource = {
+      ...base,
+      getSection: async (v, id) => ({ ...(await base.getSection(v, id)), body: `Section ${payload}` }),
+    };
+    try {
+      const { user } = await show({ corpus });
+      expect(screen.getByText(`Scenario ${payload}`)).toBeTruthy();
+      await user.click(within(citations()).getByRole("button", { name: "Prevention of Frauds Ordinance s. 3" }));
+      expect((await screen.findByTestId("section-body")).textContent).toContain(payload);
+      expect(document.querySelector("img[src='x'], script:not([src])")).toBeNull();
+      expect((window as unknown as { __xss?: number }).__xss).toBeUndefined();
+    } finally {
+      QUESTION.background = original;
+    }
+  });
+});
+
 describe("[F-C5][P06-4][FR-030][FR-031] entering review fields", () => {
   it("labels toggle and clear, suggestions, missing authorities and the decision are captured and saved on request", async () => {
     const { user, writer } = await show();
@@ -482,6 +523,33 @@ describe("[F-C5][P07][FR-020 to FR-024] statute source viewer", () => {
     expect(screen.getByTestId("section-body").querySelector("mark")).toBeNull();
   });
 
+  it("[FR-024][U-U7] a late answer for an earlier citation never replaces the section now open (Phase 09)", async () => {
+    const base = fakeCorpus();
+    let releaseS2: () => void = () => undefined;
+    const slowS2 = new Promise<void>((resolve) => {
+      releaseS2 = resolve;
+    });
+    const corpus: CorpusSource = {
+      ...base,
+      getSection: async (v, id) => {
+        if (id === "ACT1/s2") await slowS2;
+        return base.getSection(v, id);
+      },
+    };
+    const { user } = await show({ corpus });
+    await user.click(within(citations()).getByRole("button", { name: "Prevention of Frauds Ordinance s. 2" }));
+    await user.click(await screen.findByRole("button", { name: "Back to citations" }));
+    await user.click(within(citations()).getByRole("button", { name: "Prevention of Frauds Ordinance s. 3" }));
+    expect(await screen.findByRole("heading", { name: "s. 3 · Witnesses" })).toBeTruthy();
+    await act(async () => {
+      releaseS2();
+      await slowS2;
+    });
+    expect(screen.getByRole("heading", { name: "s. 3 · Witnesses" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "s. 2 · Sale of land" })).toBeNull();
+    expect(screen.getByTestId("section-body").textContent).toContain("A witness and a witness.");
+  });
+
   it("[FR-024] a load failure offers Retry and Back", async () => {
     const { user } = await show({ corpus: fakeCorpus(true) });
     await user.click(within(citations()).getByRole("button", { name: "Prevention of Frauds Ordinance s. 2" }));
@@ -507,6 +575,28 @@ describe("[F-C5][P06-3][FR-015] narrow layouts", () => {
     await user.keyboard("{Escape}");
     expect((screen.getByLabelText("Suggestion or unresolved issue") as HTMLTextAreaElement).value).toBe(
       "Kept while drawers move.",
+    );
+  });
+});
+
+describe("[F-C5][P06-3][FR-015] 1040 to 1279 px: the queue is a 56 px rail (Phase 09)", () => {
+  it("shows the rail with progress, opens the list as a drawer from it, and keeps the citations inline", async () => {
+    viewport = 1100;
+    const { user } = await show();
+    const rail = screen.getByRole("navigation", { name: "Question list" });
+    expect(screen.getByRole("complementary", { name: "Citations and sources" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Citations" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Questions" })).toHaveLength(1);
+    const open = within(rail).getByRole("button", { name: "Questions" });
+    expect(open.getAttribute("aria-expanded")).toBe("false");
+    expect(rail.textContent).toMatch(/\d+\/\d+/);
+    await user.selectOptions(screen.getByLabelText("Verdict"), "Unsure");
+    await user.type(screen.getByLabelText("Suggestion or unresolved issue"), "Kept beside the rail.");
+    await user.click(open);
+    const list = await screen.findByRole("dialog", { name: "Question list" });
+    await user.click(within(list).getByRole("button", { name: "Close" }));
+    expect((screen.getByLabelText("Suggestion or unresolved issue") as HTMLTextAreaElement).value).toBe(
+      "Kept beside the rail.",
     );
   });
 });

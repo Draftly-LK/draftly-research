@@ -482,7 +482,7 @@ function Workspace({
     <div className="flex flex-col bg-canvas min-[700px]:h-[calc(100dvh-3.5rem)]">
       {/* Toolbar */}
       <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-border bg-surface px-3 py-2">
-        {!queueInline ? (
+        {!queueInline && !evidenceInline ? (
           <Button size="sm" onClick={() => setQueueOpen(true)}>
             <ListOrdered aria-hidden="true" className="size-4" strokeWidth={1.5} />
             Questions
@@ -522,6 +522,28 @@ function Workspace({
       </div>
 
       <div className="flex min-h-0 flex-1">
+        {!queueInline && evidenceInline ? (
+          // 1040 to 1279 px (UI_UX P06, Phase 09): the queue collapses to a 56 px rail that opens it.
+          <nav
+            aria-label="Question list"
+            className="flex w-14 shrink-0 flex-col items-center gap-2 border-r border-border bg-surface py-3"
+          >
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label="Questions"
+              aria-haspopup="dialog"
+              aria-expanded={queueOpen}
+              onClick={() => setQueueOpen(true)}
+              className="size-10 p-0"
+            >
+              <ListOrdered aria-hidden="true" className="size-5" strokeWidth={1.5} />
+            </Button>
+            <span className="text-xs text-muted-ink tabular-nums" title="Submitted of assigned">
+              {rows.filter((r) => r.status === "submitted").length}/{rows.length}
+            </span>
+          </nav>
+        ) : null}
         {queueInline ? (
           <aside
             ref={queueRef}
@@ -536,7 +558,7 @@ function Workspace({
         <section
           ref={readingRef}
           tabIndex={-1}
-          aria-label="Question"
+          aria-label="Question and review"
           className="min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8"
         >
           <div className="mx-auto flex max-w-[var(--reading-measure)] flex-col gap-6">

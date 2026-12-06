@@ -167,9 +167,15 @@ test("[F-E39][S27][ST-A4] admin rights revoked while an admin sub-page is open: 
   try {
     await expect(page).toHaveURL(/\/denied$/);
     await expect(page.getByText("reviewer.two@example.test")).toHaveCount(0);
-    // Revocation also revokes refresh tokens: a reload ends the session (ARCHITECTURE.md ADR-011).
+    // A reload never reopens admin pages. Revocation also revokes refresh tokens, but the current ID
+    // token stays valid until the client next refreshes it (on focus, at most once a minute, or at
+    // expiry), so the reload lands on /denied or, once refreshed, on sign-in. Either way the
+    // database refuses admin reads because adminRole is gone (Phase 09: the Phase 08 expectation
+    // assumed an immediate sign-out, which Firebase does not guarantee).
     await page.goto("/admin/assignments");
-    await expect(page).toHaveURL(/\/sign-in\?next=%2Fadmin%2Fassignments$/);
+    await expect(page).toHaveURL(/\/denied$|\/sign-in\?next=%2Fadmin%2Fassignments$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Assignments" })).toHaveCount(0);
+    await expect(page.getByText("reviewer.two@example.test")).toHaveCount(0);
   } finally {
     ops("admin", "grant", "--email", "admin@example.test");
   }

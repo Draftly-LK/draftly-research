@@ -2,12 +2,15 @@
 // The open review editor registers here, so sign-out can flush first, the tab can warn before
 // closing, and a suspension can keep the workspace on screen (read-only) while text is unsaved.
 import { createContext, use, useSyncExternalStore } from "react";
+import type { HeldDraft } from "./held-drafts";
 
 export interface UnsavedWork {
   /** True while edits are not acknowledged by the server (SV-1 to SV-5). */
   hasUnsaved(): boolean;
   /** Save now; true when everything is acknowledged. */
   flush(): Promise<boolean>;
+  /** The unsaved draft to keep if the session ends unexpectedly (ST-A5), or null. */
+  hold?(): HeldDraft | null;
 }
 
 export class UnsavedWorkRegistry {
@@ -33,6 +36,14 @@ export class UnsavedWorkRegistry {
   }
 
   hasUnsaved = (): boolean => this.value;
+
+  /** Unsaved drafts of every open editor, for an unexpected end of session (ST-A5). */
+  holdAll(): HeldDraft[] {
+    return [...this.entries].flatMap((w) => {
+      const h = w.hold?.();
+      return h ? [h] : [];
+    });
+  }
 
   subscribe = (callback: () => void): (() => void) => {
     this.subscribers.add(callback);

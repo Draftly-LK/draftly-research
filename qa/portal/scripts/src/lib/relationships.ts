@@ -40,12 +40,23 @@ export function relationshipProblems(docs: Docs): string[] {
       const uid = str(data, 'uid');
       if (!uid || !has(`users/${uid}`)) problems.push(`${path}: user users/${String(uid)} missing`);
       else if (str(docs.get(`users/${uid}`), 'reviewerId') !== id) problems.push(`${path}: users/${uid} has a different reviewerId`);
+    } else if (col === 'users') {
+      // Phase 09: a pseudonym belongs to one registry entry. Its holder is the account the entry
+      // names; any other account carrying it must have been replaced by `relink` to that holder.
+      const rid = str(data, 'reviewerId');
+      const relinkedTo = str(data, 'relinkedTo');
+      if (rid) {
+        const holder = str(docs.get(`reviewerIds/${rid}`), 'uid');
+        if (!holder) problems.push(`${path}: reviewerIds/${rid} missing`);
+        else if (holder !== id && relinkedTo !== holder) problems.push(`${path}: reviewerIds/${rid} names users/${holder}, and this account was not relinked to it`);
+      }
+      if (relinkedTo && !has(`users/${relinkedTo}`)) problems.push(`${path}: relinked account users/${relinkedTo} missing`);
     } else if (col === 'audit') {
       const target = str(data, 'target');
       const action = str(data, 'action');
       if (action === 'submit' && (!target || str(docs.get(`reviews/${target}`), 'state') !== 'submitted')) problems.push(`${path}: submitted review ${String(target)} missing`);
       if ((action === 'assign' || action === 'revoke') && (!target || !has(`assignments/${target}`))) problems.push(`${path}: assignment ${String(target)} missing`);
-      if (action === 'user' && (!target || !has(`users/${target}`))) problems.push(`${path}: user ${String(target)} missing`);
+      if ((action === 'user' || action === 'relink') && (!target || !has(`users/${target}`))) problems.push(`${path}: user ${String(target)} missing`);
     }
   }
   return problems;

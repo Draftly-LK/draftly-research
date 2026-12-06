@@ -21,6 +21,7 @@ const user = (uid: string, extra: Partial<AdminUser> = {}): AdminUser => ({
   reviewerId: null,
   createdAtMs: 1,
   adminRole: false,
+  relinkedTo: null,
   ...extra,
 });
 
@@ -49,6 +50,8 @@ describe("[F-U8][P13] reviewer lists", () => {
     expect(actionsFor(user("x", { status: "suspended" }), "me")).toEqual(["reactivate"]);
     expect(actionsFor(user("me"), "me")).toEqual([]);
     expect(actionsFor(user("x", { adminRole: true }), "me")).toEqual([]);
+    // Phase 09: an account replaced by `relink` is never changed in the portal (rules agree).
+    expect(actionsFor(user("x", { status: "suspended", relinkedTo: "y" }), "me")).toEqual([]);
   });
 });
 

@@ -5,7 +5,7 @@ export function Wordmark({ tone = "light" }: { tone?: "light" | "dark" }) {
   const dark = tone === "dark";
   return (
     <span className="inline-flex items-baseline gap-2">
-      <span className={cn("font-display text-xl font-semibold", dark ? "text-on-dark" : "text-ink")}>Draftly</span>
+      <span className={cn("font-display text-xl font-semibold", dark ? "text-on-dark" : "text-ink")}>Draftly</span>{" "}
       <span
         aria-hidden="true"
         className={cn("h-4 w-px self-center", dark ? "bg-border-on-dark" : "bg-border-strong")}

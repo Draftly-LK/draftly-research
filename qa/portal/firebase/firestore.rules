@@ -109,6 +109,7 @@ service cloud.firestore {
         let before = resource.data;
         return uid != request.auth.uid
           && before.get('adminRole', false) != true
+          && !('relinkedTo' in before)
           && changed().hasOnly(['status', 'reviewerId', 'statusRevision'])
           && d.status in ['active', 'suspended']
           && d.status != before.status
@@ -183,12 +184,16 @@ service cloud.firestore {
         let d = request.resource.data;
         let q = get(/databases/$(database)/documents/datasets/$(d.datasetVersion)/questions/$(d.questionId)).data;
         let ds = get(/databases/$(database)/documents/datasets/$(d.datasetVersion)).data;
-        return d.keys().hasOnly(['uid', 'datasetVersion', 'questionId', 'guidelineVersion', 'citationIds', 'active', 'assignedBy', 'assignedAt'])
+        // matter and order (Phase 09) are optional copies of the question's own values, so the
+        // reviewer's own export can place a review whose assignment was later revoked.
+        return d.keys().hasOnly(['uid', 'datasetVersion', 'questionId', 'guidelineVersion', 'citationIds', 'active', 'assignedBy', 'assignedAt', 'matter', 'order'])
           && d.keys().hasAll(['uid', 'datasetVersion', 'questionId', 'guidelineVersion', 'citationIds', 'active', 'assignedBy', 'assignedAt'])
           && aid == d.datasetVersion + '__' + d.questionId + '__' + d.uid
           && ds.state == 'active'
           && d.guidelineVersion == ds.guidelineVersion
           && d.citationIds == q.citationIds
+          && (!('matter' in d) || d.matter == q.matter)
+          && (!('order' in d) || d.order == q.order)
           && get(/databases/$(database)/documents/users/$(d.uid)).data.status == 'active'
           && d.active == true
           && d.assignedBy == request.auth.uid

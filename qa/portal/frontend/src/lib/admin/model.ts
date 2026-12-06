@@ -14,6 +14,8 @@ export interface AdminUser {
   createdAtMs: number | null;
   /** Operator-managed admin account: the portal never changes its status (rules and UI). */
   adminRole: boolean;
+  /** Set by the operator `relink` command: this old account was replaced; the portal never changes it. */
+  relinkedTo: string | null;
 }
 
 export interface DatasetSummary {
@@ -112,7 +114,7 @@ export type AccountAction = "approve" | "suspend" | "reactivate";
 
 /** Which actions an admin may take on an account (mirrors adminUpdateOk in the rules). */
 export function actionsFor(user: AdminUser, selfUid: string): AccountAction[] {
-  if (user.uid === selfUid || user.adminRole) return [];
+  if (user.uid === selfUid || user.adminRole || user.relinkedTo) return [];
   if (user.status === "pending") return ["approve", "suspend"];
   if (user.status === "active") return ["suspend"];
   return ["reactivate"];
@@ -212,6 +214,7 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   user: "Account changed",
   "admin-grant": "Admin rights granted (operator)",
   "admin-revoke": "Admin rights revoked (operator)",
+  relink: "Account relinked (operator)",
 };
 
 /** A person as the admin pages show them: pseudonym first, then email; never a bare UID if avoidable. */
@@ -234,7 +237,9 @@ export function describeAudit(
     target = personLabel(e.target, users);
   }
   let detail = "";
-  if (e.detail) {
+  if (e.action === "relink" && e.detail) {
+    detail = `${personLabel(e.detail.from, users)} → ${personLabel(e.detail.to, users)}`;
+  } else if (e.detail) {
     detail = `${e.detail.from} → ${e.detail.to}`;
     if (e.detail.reason) detail += `. Reason: ${e.detail.reason}`;
   }

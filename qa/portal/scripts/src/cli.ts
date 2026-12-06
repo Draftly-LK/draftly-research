@@ -12,6 +12,7 @@ import { importDataset, verifyDataset } from './dataset/import.ts';
 import { prepareDataset } from './dataset/prepare.ts';
 import { seedDemoData } from './demo.ts';
 import { exportResearch } from './export.ts';
+import { relinkReviewer } from './relink.ts';
 import { generateKeyFile } from './lib/crypto.ts';
 import { OperatorError } from './lib/guard.ts';
 
@@ -22,6 +23,7 @@ const USAGE = `Usage:
   draftly-portal-ops restore --project <demo-id> --key <key file> --in <backup file>
   draftly-portal-ops export  --project <demo-id> --dataset <version> --out <directory> [--include-drafts]
   draftly-portal-ops admin grant|revoke --project <demo-id> (--uid <uid> | --email <email>)
+  draftly-portal-ops relink  --project <demo-id> (--from-uid <uid> | --from-email <email>) (--to-uid <uid> | --to-email <email>)
   draftly-portal-ops dataset prepare --out <directory>
   draftly-portal-ops dataset import  --project <demo-id> --in <directory>
   draftly-portal-ops dataset verify  --project <demo-id> --in <directory>
@@ -55,6 +57,10 @@ async function main(argv: string[]): Promise<void> {
       uid: { type: 'string' },
       email: { type: 'string' },
       'include-drafts': { type: 'boolean', default: false },
+      'from-uid': { type: 'string' },
+      'from-email': { type: 'string' },
+      'to-uid': { type: 'string' },
+      'to-email': { type: 'string' },
     },
     strict: true,
   });
@@ -78,6 +84,19 @@ async function main(argv: string[]): Promise<void> {
       break;
     case 'export':
       console.log(JSON.stringify(await exportResearch({ projectId: need('project'), datasetVersion: need('dataset'), outDir: need('out'), includeDrafts: values['include-drafts'] === true }), null, 2));
+      break;
+    case 'relink':
+      console.log(
+        JSON.stringify(
+          await relinkReviewer({
+            projectId: need('project'),
+            from: { uid: values['from-uid'], email: values['from-email'] },
+            to: { uid: values['to-uid'], email: values['to-email'] },
+          }),
+          null,
+          2,
+        ),
+      );
       break;
     case 'admin': {
       const target = { projectId: need('project'), uid: values.uid, email: values.email };

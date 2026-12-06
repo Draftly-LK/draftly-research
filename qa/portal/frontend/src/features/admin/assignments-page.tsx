@@ -30,6 +30,7 @@ import {
   adminKeys,
   DataTable,
   DatasetSelect,
+  failureHint,
   PageHeader,
   QueryProblem,
   rowClass,
@@ -199,7 +200,7 @@ function AddQuestions({ dataset, uid }: { dataset: DatasetSummary; uid: string }
     try {
       setPreview(await backend.preview(dataset.datasetVersion, uid, parsed.ids));
     } catch (error) {
-      setProblem(`The questions could not be checked. Reference: ${errorCode(error)}`);
+      setProblem(`The questions could not be checked. ${failureHint(errorCode(error))} Reference: ${errorCode(error)}`);
     } finally {
       setChecking(false);
     }
@@ -389,7 +390,7 @@ function PickDialog({
       setPages((p) => [...p, ...page.items]);
       setNext(page.next);
     } catch (error) {
-      setProblem(`Questions could not be loaded. Reference: ${errorCode(error)}`);
+      setProblem(`Questions could not be loaded. ${failureHint(errorCode(error))} Reference: ${errorCode(error)}`);
     } finally {
       setBusy(false);
     }
@@ -496,7 +497,7 @@ function CurrentAssignments({ datasetVersion, uid, label }: { datasetVersion: st
         ? `${row.questionId} revoked for ${label}. Their saved work is kept.`
         : outcome.kind === "skipped"
           ? `${row.questionId} was ${outcome.reason}.`
-          : `${row.questionId} could not be revoked. Reference: ${outcome.code}`,
+          : `${row.questionId} could not be revoked. ${failureHint(outcome.code)} Reference: ${outcome.code}`,
     );
     void client.invalidateQueries({ queryKey: adminKeys.assignments(datasetVersion, uid) });
     void client.invalidateQueries({ queryKey: ["admin", "progress"] });

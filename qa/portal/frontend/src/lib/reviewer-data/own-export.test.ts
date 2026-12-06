@@ -52,6 +52,32 @@ describe("[F-U10][P09-3][FR-042] own export", () => {
     expect(out.csv.text).not.toContain("user-a");
   });
 
+  it("[Phase 09] includes a revoked assignment's submitted review when the assignment carries its placement", () => {
+    const placed = assignments.map((a) => (a.questionId === "M003-Q01" ? { ...a, matter: "M003", order: 2 } : a));
+    // No question document for M003 is supplied: the rules deny it after revocation.
+    const out = buildOwnExport({ reviewerId: "R01", dataset: DATASET, reviews, assignments: placed, questions });
+    expect(out).toMatchObject({ included: 3, leftOut: 0 });
+    const parsed = JSON.parse(out.json.text) as { reviews: Array<{ questionId: string; matterId: string }> };
+    expect(parsed.reviews.map((r) => [r.questionId, r.matterId])).toEqual([
+      ["M001-Q01", "M001"],
+      ["M002-Q01", "M002"],
+      ["M003-Q01", "M003"],
+    ]);
+    // The placement on an assignment wins; no question read is needed for it.
+    const onlyPlaced = buildOwnExport({
+      reviewerId: "R01",
+      dataset: DATASET,
+      reviews,
+      assignments: assignments.map((a) => ({
+        ...a,
+        matter: a.questionId.slice(0, 4),
+        order: Number(a.questionId[3]) - 1,
+      })),
+      questions: new Map(),
+    });
+    expect(onlyPlaced).toMatchObject({ included: 3, leftOut: 0 });
+  });
+
   it("equals the operator export's v1 output for the same reviews (millisecond timestamps)", () => {
     const out = buildOwnExport({ reviewerId: "R01", dataset: DATASET, reviews, assignments, questions });
     // The operator script reads nanosecond timestamps; v1 keeps milliseconds, so the bytes agree.

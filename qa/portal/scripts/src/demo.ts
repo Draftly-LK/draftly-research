@@ -95,7 +95,7 @@ export async function seedDemoData(projectId: string, art: Artifact, now = Date.
       const assignedAt = at(72 - i);
       writes.push({
         path: `assignments/${aid}`,
-        data: { uid, datasetVersion: v, questionId: q.id, guidelineVersion: art.manifest.guidelineVersion, citationIds: q.citationIds, active, assignedBy: ASSIGNED_BY, assignedAt },
+        data: { uid, datasetVersion: v, questionId: q.id, guidelineVersion: art.manifest.guidelineVersion, citationIds: q.citationIds, matter: q.matter, order: q.order, active, assignedBy: ASSIGNED_BY, assignedAt },
       });
       writes.push({ path: `audit/assign__${aid}`, data: { actor: ASSIGNED_BY, action: "assign", target: aid, at: assignedAt } });
       if (!active) writes.push({ path: `audit/revoke__${aid}`, data: { actor: ASSIGNED_BY, action: "revoke", target: aid, at: at(30) } });

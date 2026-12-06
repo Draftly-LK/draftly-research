@@ -8,6 +8,7 @@ import {
   type ReviewerDataBackend,
   type ReviewerDataState,
 } from "@/lib/reviewer-data/reviewer-data-store";
+import { LoadFailed, loadChunk } from "../load-chunk";
 import { useSessionStore } from "../session/session-provider";
 
 const BackendContext = createContext<ReviewerDataBackend | null>(null);
@@ -26,12 +27,19 @@ export function ReviewerDataProvider({ uid, children }: { uid: string; children:
     injected ? new ReviewerDataStore(injected, uid, registry) : null,
   );
 
+  const [failed, setFailed] = useState(false);
+
   useEffect(() => {
     if (!store) {
       let cancelled = false;
-      void import("@/lib/firestore/reviewer-backend").then(({ firebaseReviewerBackend }) => {
-        if (!cancelled) setStore(new ReviewerDataStore(firebaseReviewerBackend, uid, registry));
-      });
+      loadChunk(() => import("@/lib/firestore/reviewer-backend")).then(
+        ({ firebaseReviewerBackend }) => {
+          if (!cancelled) setStore(new ReviewerDataStore(firebaseReviewerBackend, uid, registry));
+        },
+        () => {
+          if (!cancelled) setFailed(true);
+        },
+      );
       return () => {
         cancelled = true;
       };
@@ -40,6 +48,7 @@ export function ReviewerDataProvider({ uid, children }: { uid: string; children:
     return () => store.stop();
   }, [store, uid, registry]);
 
+  if (!store && failed) return <LoadFailed />;
   return <StoreContext value={store}>{children}</StoreContext>;
 }
 

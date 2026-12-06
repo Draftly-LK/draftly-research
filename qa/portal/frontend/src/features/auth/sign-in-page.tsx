@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/loading-state";
 import { completeRedirectSignIn, signInWithGoogle } from "@/lib/auth";
 import { homeFor } from "@/lib/session/session-store";
+import { heldDrafts } from "@/app/held-drafts";
 
 export function SignInPage() {
   const session = useSession();
@@ -64,6 +65,9 @@ export function SignInPage() {
             className="mt-4 rounded-ui border border-border-control bg-hover-bg px-4 py-3 text-sm text-ink"
           >
             Your session ended. Sign in again to continue.
+            {heldDrafts.count() > 0
+              ? " Your unsaved review changes are kept in this tab: sign in with the same account to get them back. Signing in with another account discards them."
+              : ""}
           </p>
         ) : null}
         <div className="mt-6">

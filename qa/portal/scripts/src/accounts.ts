@@ -176,7 +176,7 @@ export async function seedDemo(projectId: string): Promise<typeof DEMO_ACCOUNTS>
   const claims = await db.collection("reviewerIds").where("uid", "in", uids).get();
   for (const c of claims.docs) batch.delete(c.ref);
   // Account-change events are keyed by statusRevision, which the reseed resets.
-  const events = await db.collection("audit").where("action", "==", "user").where("target", "in", uids).get();
+  const events = await db.collection("audit").where("action", "in", ["user", "relink"]).where("target", "in", uids).get();
   for (const e of events.docs) batch.delete(e.ref);
   for (const a of DEMO_ACCOUNTS) {
     const ref = db.doc(`users/${a.uid}`);

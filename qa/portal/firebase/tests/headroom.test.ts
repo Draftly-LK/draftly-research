@@ -160,12 +160,15 @@ describe('[T14] rule evaluation headroom under the 1,000-expression limit', () =
   let adminQ = 0;
   it('[T14][T18][SRS-8] headroom: admin assigns a question (option B isAdmin, batch with audit)', async () => {
     const p = await maxPadding(noPrep, (db) => {
-      const qid = `TA${String(adminQ++).padStart(4, '0')}-Q01`;
+      const order = adminQ++;
+      const qid = `TA${String(order).padStart(4, '0')}-Q01`;
       const aid = aidOf(qid, USERS.b.uid);
       const b = writeBatch(db);
       b.set(doc(db, `assignments/${aid}`), {
         uid: USERS.b.uid, datasetVersion: DS, questionId: qid, guidelineVersion: '1',
         citationIds: citationIds(qid, N), active: true, assignedBy: USERS.admin.uid, assignedAt: serverTimestamp(),
+        // Phase 09: worst case includes the optional matter and order checks.
+        matter: `TM${qid.slice(2, 5)}`, order,
       });
       b.set(doc(db, `audit/assign__${aid}`), { actor: USERS.admin.uid, action: 'assign', target: aid, at: serverTimestamp() });
       return b.commit();

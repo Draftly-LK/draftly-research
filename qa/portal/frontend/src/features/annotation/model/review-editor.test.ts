@@ -481,3 +481,46 @@ describe("[F-U6][FR-032][FR-034][F3] submission", () => {
     expect(editor.getSnapshot().status.kind).toBe("saving");
   });
 });
+
+describe("[F-U6][ST-A5] a draft held across an ended session (Phase 09)", () => {
+  const held = (text: string, baseRevision: number) => ({ draft: { ...blankFields(), note: text }, baseRevision });
+
+  it("an in-flight or unsaved draft is offered for holding; a clean or submitted one is not", async () => {
+    const { t, editor } = setup(serverReview(2, { note: "saved" }));
+    expect(editor.held()).toBeNull();
+    editor.edit(note("typed"));
+    expect(editor.held()).toMatchObject({ baseRevision: 2, draft: { note: "typed" } });
+    await t.advance(2_000); // now in flight, still unacknowledged
+    expect(editor.held()).toMatchObject({ baseRevision: 2 });
+    const done = setup(serverReview(3, { verdict: "Approve" }, "submitted"));
+    expect(done.editor.held()).toBeNull();
+  });
+
+  it("the server still at the same revision: restored as an edit and saved on top of it", async () => {
+    const { t, w, editor } = setup(serverReview(2, { note: "saved" }));
+    editor.restore(held("held text", 2));
+    expect(editor.getSnapshot()).toMatchObject({
+      dirty: true,
+      status: { kind: "unsaved" },
+      draft: { note: "held text" },
+    });
+    await t.advance(2_000);
+    expect(w.last()).toMatchObject({ kind: "save", revision: 3, create: false });
+  });
+
+  it("the held write had already reached the server: nothing to redo", async () => {
+    const { t, w, editor } = setup(serverReview(3, { note: "held text" }));
+    editor.restore(held("held text", 2));
+    expect(editor.getSnapshot()).toMatchObject({ dirty: false, draft: { note: "held text" } });
+    await t.advance(20_000);
+    expect(w.calls).toHaveLength(0);
+  });
+
+  it("the server moved on elsewhere: shown as a conflict, never overwritten silently (F4)", async () => {
+    const { t, w, editor } = setup(serverReview(4, { note: "from another device" }));
+    editor.restore(held("held text", 2));
+    expect(editor.getSnapshot()).toMatchObject({ status: { kind: "conflict" }, draft: { note: "held text" } });
+    await t.advance(20_000);
+    expect(w.calls).toHaveLength(0);
+  });
+});

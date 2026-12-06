@@ -236,9 +236,10 @@ function ReviewView({ review, onClose }: { review: ReviewStatus; onClose: () => 
 }
 
 /**
- * P09-3: download the user's own submitted reviews in the legacy JSON or CSV format. Only reviews
- * of questions still assigned to them can be included: a revoked question's text (matter, order)
- * is no longer readable, so those are counted and left out. Nothing is stored in the browser.
+ * P09-3: download the user's own submitted reviews in the legacy JSON or CSV format. Since Phase 09
+ * an assignment carries its question's matter and position, so reviews on revoked assignments are
+ * included without reading the question (which the rules deny). Only revoked assignments created
+ * before that change cannot be placed; they are counted and left out. Nothing is stored in the browser.
  */
 function OwnExport({
   datasetVersion,
@@ -262,8 +263,11 @@ function OwnExport({
     setBusy(format);
     setMessage("");
     try {
-      const active = assignments.filter((a) => a.active && a.datasetVersion === datasetVersion);
-      const wanted = submitted.filter((r) => active.some((a) => a.questionId === r.questionId));
+      // Read a question only when its assignment is active and does not carry the placement itself.
+      const needsQuestion = assignments.filter(
+        (a) => a.active && a.datasetVersion === datasetVersion && (a.matter === undefined || a.order === undefined),
+      );
+      const wanted = submitted.filter((r) => needsQuestion.some((a) => a.questionId === r.questionId));
       const [meta, ...questions] = await Promise.all([
         client.fetchQuery(datasetQuery(datasetVersion)),
         ...wanted.map((r) => client.fetchQuery(questionQuery(datasetVersion, r.questionId))),
@@ -294,7 +298,7 @@ function OwnExport({
       setMessage(
         `Downloaded ${file.name} with ${out.included} submitted ${out.included === 1 ? "review" : "reviews"}.` +
           (out.leftOut
-            ? ` ${out.leftOut} submitted ${out.leftOut === 1 ? "review is" : "reviews are"} left out because the question is no longer assigned to you; the research team's export still includes ${out.leftOut === 1 ? "it" : "them"}.`
+            ? ` ${out.leftOut} submitted ${out.leftOut === 1 ? "review is" : "reviews are"} left out because they come from an older assignment that is no longer yours; the research team's export still includes ${out.leftOut === 1 ? "it" : "them"}.`
             : ""),
       );
     } catch (error) {
