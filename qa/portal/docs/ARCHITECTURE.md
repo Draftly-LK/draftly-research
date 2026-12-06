@@ -300,6 +300,19 @@ viewed.
     see nothing.
   - App Check: optional. reCAPTCHA Enterprise is free up to 10,000
     assessments a month. Decide in Phase 09.
+- **As built in Phase 05:**
+  - **Session persistence.** `browserSessionPersistence`: a sign-in lasts
+    until its tab or window closes.
+  - **Claim refresh.** The client listens with `onIdTokenChanged` and forces
+    a token refresh on window focus (at most once a minute) and on every
+    status change.
+  - **Revoking admin rights.** `draftly-portal-ops admin revoke` removes the
+    claim and revokes refresh tokens. An already-issued token keeps admin
+    access until it is refreshed; this window was measured in T15. For an
+    immediate stop, suspend the account, because the rules read the status
+    on every request.
+  - **Emulator limitation.** The Auth emulator does not enforce
+    refresh-token revocation (ADR-012 §14.3).
 
 ## 9. ADR-007: backup and recovery on Spark
 
@@ -738,6 +751,8 @@ before it is created. The project must pass:
 | Quota measurement | A scripted reviewer session's measured reads and writes compared with §15; differences explained | NFR-11 |
 | Quota exhaustion behaviour | Confirmed from Firebase documentation or support (not by exhausting a shared project): daily reset or month-long cut-off | R1 |
 | Sign-in | Pop-up and redirect sign-in work in current Chrome, Firefox and Edge, with the CSP applied | NFR-08, NFR-12 |
+| Real Google OAuth | Consent screen, authorised domains, and a real Google account mapping to the same UID on every sign-in (the emulator's unsigned test tokens prove none of this) | FR-002 |
+| Refresh-token revocation | After `admin revoke`, the next forced refresh fails and the session ends ("Your session ended"); the Auth emulator does not enforce this | R10, ADR-006 |
 | Headers | CSP and security headers present; no CSP violations in the core flows | NFR-12 |
 
 Evidence goes into `CLOUD_VERIFICATION_REPORT.md`. A failed check blocks

@@ -21,8 +21,8 @@ differently; its phases map onto these.
 | 02-A Architecture and security feasibility | ADRs, rules POC | 85 rules tests, headroom at least 20% | §8, NFR-01, NFR-02 | Done; Phase 02 approved as baseline |
 | 02-B Export, backup and recovery feasibility | Contract package, operator scripts | Export parity, verified restore, damaged-backup rejection | FR-042–FR-045, NFR-10 | Done and accepted (`POC_B_REPORT.md`) |
 | 03 Design system and UI/UX specification | `DESIGN_SYSTEM.md`, `UI_UX_SPECIFICATION.md` (wireframes, flows, states, AC), ADR-011, ADR-012 | Approved; ideally walked through with a representative reviewer | FR-001–FR-046, NFR-03–NFR-13 | Approved 2026-12-06 (ADR-012 conditionally; D11 CLI exports) |
-| 04 Frontend project initialization | `frontend` workspace, design system, routing, session lifecycle, lint, typecheck, CI | All gates pass (`PHASE_04_REPORT.md` §5) | NFR-09 | Delivered 2026-12-06; awaiting approval |
-| 05 Landing page and Google authentication | Landing, sign-in, access states, admin claim script | T1–T3 in CI; account-switch test | FR-001–FR-006 | Not started |
+| 04 Frontend project initialization | `frontend` workspace, design system, routing, session lifecycle, lint, typecheck, CI | All gates pass (`PHASE_04_REPORT.md` §5) | NFR-09 | Approved 2026-12-06 |
+| 05 Landing page and Google authentication | Landing, sign-in, access states, admin claim script | T1–T3 in CI; account-switch test | FR-001–FR-006 | Delivered 2026-12-06 (`PHASE_05_REPORT.md`); awaiting approval |
 | 06 Research dataset integration | Import script, dataset versioning, corpus delivery (D1) | Import idempotent; counts and hashes verified | FR-044, FR-045 | Not started |
 | 07 Lawyer annotation workspace | Queue, reading pane, evidence, review controls, autosave (D3), submit | T4–T11 plus UI tests | FR-010–FR-038 | Not started |
 | 08 Administration and research exports | Approvals, assignments, progress, export UI over the POC-B scripts | Reconciliation with fixtures | FR-040–FR-047 | Not started |

@@ -42,7 +42,7 @@ The browser is untrusted. Any check the UI performs is repeated in rules
 | S6 | Forging `submittedAt`, ownership or revision | Server time required; immutable keys checked with `diff().affectedKeys()` | T8, T10 |
 | S7 | Editing, deleting or reverting a submitted review | No update or delete when `state == 'submitted'`; no delete at all | T9 |
 | S8 | Duplicate submission, or submission without an audit record | Deterministic audit ID plus `existsAfter` in the same batch | T8 |
-| S9 | Suspended user keeps working with a valid token | `users` status read on each protected request | T1 |
+| S9 | Suspended user keeps working with a valid token | `users` status read on each protected request; live listener in the client (Phase 05) | T1, F-E13 |
 | S10 | Oversized or deeply nested payloads (cost, denial of service) | Key allow-lists, joined-length bounds, list bounds; 1 MiB document limit | T7 |
 | S11 | XSS through legal text, notes or suggestions | React text rendering only; no `dangerouslySetInnerHTML`; highlight built from ranges; CSP | Phase 09 |
 | S12 | CSV formula injection in exports | Shared `toCsv()` guard from legacy | T12 |
@@ -54,6 +54,8 @@ The browser is untrusted. Any check the UI performs is repeated in rules
 | S18 | Backup corrupted, truncated, tampered with, replayed from another project, or built from an older data model | GCM authentication with the header as authenticated data; per-document and set hashes; counts; duplicate, version, project and relationship checks, all before any write | T13 |
 | S19 | Restore overwrites live data, or two restores interleave | Restore only into an empty database; `_restore/{backupId}` marker with resume; a second restore is refused while one is in progress; markers are unreadable by clients | T13 |
 | S20 | Operator script pointed at the wrong project | POC-B scripts refuse unless the emulator is configured and the project ID starts with `demo-`; live use needs Phase 10 approval | T13 |
+| S22 | Stale admin claim after revocation | Revoke also revokes refresh tokens; the client refreshes the token on focus and on status change; suspension stops access at once | T15, F-E14 |
+| S23 | Sign-in left behind on a shared computer | Session persistence (tab or window lifetime); account chooser on every sign-in; full reset on sign-out | F-E7, F-E12 |
 | S21 | Private annotations or credentials committed to Git | Scripts refuse output, keys and backups inside any Git work tree; `qa/portal/.gitignore` covers keys, backups, exports, service accounts and `.env*`; a test runs `git check-ignore` on each pattern | T13 |
 
 ## 4. Rules (implemented in POC-A)
