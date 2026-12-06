@@ -4,7 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import { loadKey, open, seal } from './lib/crypto.ts';
-import { adminDb, listAllDocuments } from './lib/firestore.ts';
+import type { Timestamp } from 'firebase-admin/firestore';
+import { adminDb, backupReadTime, listAllDocuments } from './lib/firestore.ts';
 import { assertOutsideGit, OperatorError } from './lib/guard.ts';
 import { relationshipProblems } from './lib/relationships.ts';
 import { canonicalJson, collectionGroupOf, decode, docHash, encode, sha256, type DocEntry, type Encoded } from './lib/serialize.ts';
@@ -21,6 +22,8 @@ export interface BackupManifest {
   backupId: string;
   projectId: string;
   createdAt: string;
+  /** The single point in time every document was read at (ISO), when the backup used one. */
+  readTime?: string;
   counts: Record<string, number>;
   total: number;
   setSha256: string;
@@ -44,14 +47,14 @@ function countsOf(docs: readonly DocEntry[]): Record<string, number> {
   return Object.fromEntries(Object.entries(counts).sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
-export async function snapshotDocuments(db: Firestore): Promise<DocEntry[]> {
-  return (await listAllDocuments(db)).map(({ path, data }) => {
+export async function snapshotDocuments(db: Firestore, readTime?: Timestamp): Promise<DocEntry[]> {
+  return (await listAllDocuments(db, { readTime: readTime ?? (await backupReadTime(db)) })).map(({ path, data }) => {
     const encoded = encode(data);
     return { path, data: encoded, sha256: docHash(path, encoded) };
   });
 }
 
-export function buildPayload(projectId: string, documents: DocEntry[]): BackupPayload {
+export function buildPayload(projectId: string, documents: DocEntry[], readTime?: string): BackupPayload {
   const docMap = new Map(documents.map((d) => [d.path, d.data]));
   return {
     manifest: {
@@ -61,6 +64,7 @@ export function buildPayload(projectId: string, documents: DocEntry[]): BackupPa
       backupId: randomUUID(),
       projectId,
       createdAt: new Date().toISOString(),
+      ...(readTime ? { readTime } : {}),
       counts: countsOf(documents),
       total: documents.length,
       setSha256: setHash(documents),
@@ -81,7 +85,8 @@ export async function createBackup(o: BackupOptions): Promise<BackupManifest> {
   if (existsSync(o.outFile)) throw new OperatorError(`Refusing to overwrite ${o.outFile}`, 'EXISTS');
   const key = loadKey(o.keyFile);
   const db = adminDb(o.projectId);
-  const payload = buildPayload(o.projectId, await snapshotDocuments(db));
+  const readTime = await backupReadTime(db);
+  const payload = buildPayload(o.projectId, await snapshotDocuments(db, readTime), readTime.toDate().toISOString());
   writeFileSync(o.outFile, seal(canonicalJson(payload), key), { mode: 0o600, flag: 'wx' });
   return payload.manifest;
 }

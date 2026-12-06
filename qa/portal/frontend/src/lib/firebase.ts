@@ -1,4 +1,5 @@
 // The only module that creates Firebase objects (ARCHITECTURE.md ADR-011 section 13.1).
+// Emulators are connected only in emulator mode (firebase-config.ts).
 // Firestore uses a memory-only cache: no review data is kept in browser storage (FR-005).
 import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
 import {
@@ -16,7 +17,7 @@ import {
   terminate,
   type Firestore,
 } from "firebase/firestore";
-import { readFirebaseEnv, type FirebaseEnv } from "./firebase-config";
+import { authDomainFor, readFirebaseEnv, type FirebaseEnv } from "./firebase-config";
 
 let app: FirebaseApp | undefined;
 let auth: Auth | undefined;
@@ -31,9 +32,18 @@ function config(): FirebaseEnv {
 export function firebaseApp(): FirebaseApp {
   if (!app) {
     const c = config();
+    const authDomain =
+      c.mode === "live"
+        ? authDomainFor(c, typeof window !== "undefined" ? window.location.host : undefined)
+        : `${c.projectId}.firebaseapp.com`;
     app =
       getApps()[0] ??
-      initializeApp({ projectId: c.projectId, apiKey: c.apiKey, authDomain: `${c.projectId}.firebaseapp.com` });
+      initializeApp({
+        projectId: c.projectId,
+        apiKey: c.apiKey,
+        authDomain,
+        ...(c.mode === "live" ? { appId: c.appId } : {}),
+      });
   }
   return app;
 }
@@ -50,7 +60,8 @@ export function firebaseAuth(): Auth {
         ? { persistence: browserSessionPersistence, popupRedirectResolver: browserPopupRedirectResolver }
         : { persistence: inMemoryPersistence },
     );
-    connectAuthEmulator(auth, config().authEmulatorUrl, { disableWarnings: true });
+    const c = config();
+    if (c.mode === "emulator") connectAuthEmulator(auth, c.authEmulatorUrl, { disableWarnings: true });
   }
   return auth;
 }
@@ -60,7 +71,7 @@ export function firestore(): Firestore {
   if (!db) {
     db = initializeFirestore(firebaseApp(), { localCache: memoryLocalCache() });
     const c = config();
-    connectFirestoreEmulator(db, c.firestoreEmulatorHost, c.firestoreEmulatorPort);
+    if (c.mode === "emulator") connectFirestoreEmulator(db, c.firestoreEmulatorHost, c.firestoreEmulatorPort);
   }
   return db;
 }

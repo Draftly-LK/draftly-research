@@ -4,11 +4,11 @@ import { getApp } from "firebase-admin/app";
 import { getAuth, type Auth } from "firebase-admin/auth";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "./lib/firestore.ts";
-import { assertEmulatorTarget, OperatorError } from "./lib/guard.ts";
+import { assertTarget, OperatorError } from "./lib/guard.ts";
 
-/** Auth operations also require the Auth emulator; production Auth is never touched. */
+/** Auth operations: the local Auth emulator, or the live project authorised with --live. */
 export function assertAuthEmulatorTarget(projectId: string): void {
-  assertEmulatorTarget(projectId);
+  if (assertTarget(projectId) === "live") return;
   const host = process.env.FIREBASE_AUTH_EMULATOR_HOST ?? "";
   if (!/^(127\.0\.0\.1|localhost):\d{2,5}$/.test(host)) {
     throw new OperatorError(
