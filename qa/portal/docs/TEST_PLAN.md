@@ -225,3 +225,19 @@ confirm the baseline:
 U-R1 (read budget) is partly met by F-I2, which measures the dashboard
 session. The save and submit part follows in Phase 07. Test IDs and SRS
 mapping: `PHASE_06_REPORT.md` §5.
+
+### 7.8 Phase 07 run (2026-12-06)
+
+| Suite | Result |
+| --- | --- |
+| Vitest, all projects with the emulators | 362 of 362 (280 existing, 82 new; one existing ST-A6 guard test rewritten for the new read-only behaviour) |
+| Playwright, Chromium against the production build | 34 of 34 (24 existing, 10 new) |
+| Workspace specs repeated | 3 consecutive runs, 27 of 27 |
+| Rules headroom (T14), option B included | Worst case 29% (unchanged); admin assign 81% |
+| Legacy parity (T11) | 0 mismatches in 1,000 fixtures |
+
+New suites: T18 (option B), T19 (workspace contract), F-U6 (review
+editor), F-U7 (unsaved-work registry), F-C5 (workspace), F-I3 (review
+writes against the rules), F-E25 and F-E26 to F-E34. U-R1 (read budget)
+is now covered for save and submit by F-I3. Test IDs and SRS mapping:
+`PHASE_07_REPORT.md` §5.

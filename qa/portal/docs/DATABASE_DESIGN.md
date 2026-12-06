@@ -59,8 +59,12 @@ So each action can be recorded only once.
 | `reviewerId` | string, optional | Pseudonym such as `R07`, set by admin; immutable once set |
 | `createdAt` | timestamp | `== request.time` |
 | `lastQuestion` | map, optional | `{datasetVersion, questionId}`; the only field the owner may update (FR-016) |
+| `adminRole` | bool, optional | Set and cleared only by the operator script (Admin SDK). No client may create, change or remove it, admins included: it is outside `adminUpdateOk`'s allowed keys and the owner's `lastQuestion`-only update. |
 
-The admin role is a custom claim, not a field (ADR-006).
+Admin rights need both the `admin: true` custom claim and `adminRole == true`
+on an `active` document (ADR-006, option B adopted in Phase 07). Either one
+alone grants nothing, and clearing the field ends admin access on the next
+request.
 
 ### 3.2 `datasets/{v}`
 

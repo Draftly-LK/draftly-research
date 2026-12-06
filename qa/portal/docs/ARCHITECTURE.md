@@ -291,11 +291,11 @@ viewed.
   `status` or assign the pseudonymous `reviewerId` (FR-003, FR-004). Rules
   read this document on each protected request, so suspension takes effect
   on the next request (FR-004) instead of waiting for a token refresh.
-- **Admin role.** The `admin: true` custom claim is set only by the
-  operator script. A browser cannot grant it, and it applies only while
-  the user's document is also `active`. Revoking the claim takes effect at
-  the next token refresh, up to one hour, so suspension through `status` is
-  the immediate control.
+- **Admin role.** Admin rights need two things, both set only by the
+  operator script: the `admin: true` custom claim and `adminRole: true` on
+  the user's `active` document. A browser can set neither. Removing the
+  field ends admin access on the next request (option B, adopted in
+  Phase 07); the claim alone, such as a stale token, grants nothing.
 - **Not used:**
   - Identity Platform (DAU cap, no benefit).
   - Blocking functions (need Blaze). Unapproved sign-ups are allowed but
@@ -308,17 +308,33 @@ viewed.
   - **Claim refresh.** The client listens with `onIdTokenChanged` and forces
     a token refresh on window focus (at most once a minute) and on every
     status change.
-  - **Revoking admin rights.** `draftly-portal-ops admin revoke` removes the
-    claim and revokes refresh tokens. An already-issued token keeps admin
-    access until it is refreshed; this window was measured in T15. For an
-    immediate stop, suspend the account, because the rules read the status
-    on every request.
+  - **Revoking admin rights (Phase 05).** `draftly-portal-ops admin revoke`
+    removed the claim and revoked refresh tokens; an already-issued token
+    kept admin access until refreshed (T15). Superseded by option B below.
   - **Emulator limitation.** The Auth emulator does not enforce
     refresh-token revocation (ADR-012 §14.3).
   - **Immediate revocation options (Phase 06 investigation).** Compared in
-    `PHASE_06_REPORT.md` §8. Recommended, not adopted: also require an
-    operator-set `adminRole` field on the `users` document that `isActive()`
-    already reads. That needs approval and a new headroom measurement.
+    `PHASE_06_REPORT.md` §8.
+- **As built in Phase 07 (option B, approved subject to regression
+  testing):**
+  - **Rule.** `isAdmin()` = `isActive()` and the claim and
+    `get(users/{uid}).data.adminRole == true`. The document is the one
+    `isActive()` already reads, so Firebase bills it once per request; the
+    emulator cannot show billing, so this is to be confirmed on the
+    controlled project.
+  - **Grant.** Claim first, then a transaction that re-checks the account is
+    active and writes the field and an audit event. If the transaction
+    fails, the claim is rolled back and the command fails with
+    `GRANT_INCOMPLETE`.
+  - **Revoke.** Field removal and audit in one batch first (this alone
+    ends access), then claim removal, then refresh-token revocation. Every
+    step is attempted; any failure ends with `REVOKE_INCOMPLETE` and a
+    message stating whether access has already ended at the database.
+  - **Client.** The UI shows admin pages only when both are present
+    (`hasAdminRights`); the rules remain the control.
+  - **Tests.** T18 (`firebase/tests/admin-role.test.ts`), the stale-token
+    and partial-failure cases in `scripts/test/accounts.test.ts`, guard
+    tests and F-E25. Headroom re-measured: see `PHASE_07_REPORT.md`.
 
 ## 9. ADR-007: backup and recovery on Spark
 
@@ -568,10 +584,12 @@ Dependency rules, enforced by an ESLint import-boundary rule in Phase 04:
 - **Guards** are nested route elements, evaluated in order:
   1. `RequireSession`: Firebase Auth state; otherwise `/sign-in?next=`.
   2. `RequireActive`: the live `users/{uid}` document; otherwise `/access`.
-  3. `RequireAdmin`: the `admin` token claim plus active status; otherwise
+  3. `RequireAdmin`: the `admin` token claim, `adminRole` on the live
+     `users` document and active status (option B, Phase 07); otherwise
      `/denied`.
   4. `RequireAssignment`: the question is in the live active-assignment
-     set; otherwise `/denied`.
+     set; otherwise `/denied`. A question revoked while it is open stays on
+     screen read-only (ST-A6); a fresh visit is denied.
 - **Guards are only for the user experience.** Firestore rules remain the
   security boundary. A guard bypassed in the browser still meets
   `permission-denied`.
@@ -586,7 +604,7 @@ Dependency rules, enforced by an ESLint import-boundary rule in Phase 04:
 | Session | `SessionProvider`: Auth user, ID-token claims, live `users/{uid}` listener | Suspension or approval takes effect live (ST-A2, ST-A3) |
 | Live reviewer data | `ReviewerDataProvider`: one listener on own `assignments` (uid, dataset) and one on own `reviews` (uid, dataset), exposed through `useSyncExternalStore` selectors | The dashboard, queue, workspace and history all read from these two listeners; no per-page refetch |
 | Immutable data | TanStack Query: `['question', v, qid]`, `['dataset', v]`, `['instrument', v, actId]`; `staleTime: Infinity`, no refetch on focus or reconnect, `retry: 2` for network errors only | Dataset content never changes within a version (FR-045) |
-| Review editing | `useReviewEditor` reducer: `base` (stored body plus revision from the listener), `draft` (`ReviewFields`), dirty flags, save state SV-0 to SV-6, conflict snapshot | Pure reducer, unit-tested; it holds the D3 autosave scheduler |
+| Review editing | `ReviewEditor` (Phase 07) via `useReviewEditor`: `base` (stored body plus revision from the listener), `draft` (`ReviewFields`), dirty flag, save state SV-0 to SV-6, conflict snapshot, lock | Pure model, unit-tested; it holds the D3 autosave scheduler |
 | UI | Component state and URL | No global store library |
 
 Conflict detection (FR-036): when the listener delivers a revision greater
@@ -596,13 +614,44 @@ the draft is clean, the new revision becomes the base silently.
 Saves always write `revision = base.revision + 1`. A rules rejection
 caused by a stale revision also ends in SV-5.
 
+**As built in Phase 07.** The reducer is a plain class,
+`features/annotation/model/review-editor.ts` (`ReviewEditor`), read through
+`useSyncExternalStore`. It has no React or Firebase dependency, and it is
+tested with a fake clock and a fake writer (F-U6).
+
+- **One write in flight.** Snapshots that carry the client's own pending
+  writes are ignored. Local edits made during a save are kept and saved
+  next.
+- **Autosave (D3).** 2 s after the last edit, and at least 15 s after the
+  previous automatic save. A blur, the Save button, Ctrl/Cmd+S,
+  navigation, question change and sign-out flush at once.
+- **Retries.** Transient failures (`unavailable`, `deadline-exceeded`,
+  `resource-exhausted`, `aborted`, `internal`, `unknown`, `cancelled`) are
+  retried after 2, 4, 8 and 16 s, then every 30 s. Refusals
+  (`permission-denied`, `unauthenticated`, invalid data, too large) stop
+  and explain. Offline, the save is queued and the
+  status says "Offline: not saved"; `flush()` reports false at once so
+  navigation and sign-out never wait on it.
+- **Status.** "Saved" and "Submitted" appear only after the server
+  acknowledges the write.
+- **Submission.** Waits for any save in flight, then one batch (review
+  plus audit). If the acknowledgement is lost, the editor reads the review
+  from the server, and a matching submitted revision and body count as
+  success, so a submission is never repeated.
+- **Locks.** Submitted, revoked (ST-A6) and suspended (ST-A3) make the
+  form read-only and keep unsaved text visible.
+- **Unsaved-work registry (`app/unsaved-work.tsx`).** Sign-out flushes
+  with a 10 s limit and asks before discarding. The tab warns before
+  closing, and `RequireActive` keeps the workspace on screen when a
+  suspension arrives with unsaved text.
+
 ### 13.4 Data access (repositories in `lib/firestore`)
 
 | Repository | Operations | Rules path exercised (POC-A tests) |
 | --- | --- | --- |
 | `usersRepo` | `ensurePending()` (create own pending doc), `watchMe()`, `setLastQuestion()` | T1 |
 | `assignmentsRepo` | `watchMine(v)`; admin: `assign()` (one batch: assignment plus audit), `revoke()` | T1, T2, T11 |
-| `reviewsRepo` | `watchMine(v)`, `saveDraft(meta, fields, baseRevision)` (full-document write built with `contract.toStored` and `serverTimestamp`), `submit(meta, fields, baseRevision)` (batch: review plus `audit/submit__{aid}`) | T4–T11 |
+| `reviewsRepo` | `watchMine(v)` (in `reviewer-backend`, with the full stored body and the pending-write flag), `saveDraft(meta, body, revision, create)` (create: full document; update: state, revision, body fields and `updatedAt`), `submitReview(...)` (batch: review plus `audit/submit__{aid}`), `readReviewFromServer(meta)` (idempotent-submit check). Built in Phase 07 as `lib/firestore/reviews-repo.ts`. | T4–T11, F-I3 |
 | `datasetsRepo` | `getDataset(v)`, `getQuestion(v, qid)` | T2, T3 |
 | `adminRepo` | `countBy(...)` aggregations, `listUsers(status)`, `approve()`, `suspend()`, `reactivate()` (batches with audit) | T1, T2 |
 | `corpusSource` | `getInstrument(v, actId)`, `getSection(v, sectionId)`: static file (D1) or Firestore documents (fallback, built in Phase 06) | T16, T17 |
