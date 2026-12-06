@@ -85,3 +85,4 @@ methodology owner must choose.
 | 2026-12-04 | D10 | Logo reuse pending Draftly owner approval; scraped `landing-page/` assets excluded | Praveen (POC-A review); owner pending |
 | 2026-12-06 | ADR-006 option B | Phase 07 approved, including option B (claim plus operator-set `adminRole`) for immediate admin revocation | Praveen (Phase 07 review) |
 | 2026-12-06 | D11 | Research exports stay the operator CLI; no browser export for admins | Praveen (Phase 08 prompt) |
+| 2026-12-06 | D10 | Logo mark used in the portal UI (sidebar, wordmark, sign-in) as re-centred web copies; the Draftly owner's confirmation is still needed before release | Praveen (UI enhancement); owner pending |

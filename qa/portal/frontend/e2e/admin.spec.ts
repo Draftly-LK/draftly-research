@@ -25,8 +25,9 @@ async function signInReviewer(page: Page, email: string) {
   await expect(page.getByRole("heading", { level: 1, name: "Your reviews" })).toBeVisible({ timeout: 20_000 });
 }
 
+// Admin sections are links in the shared sidebar (UI enhancement), under the "Administration" group.
 const adminNav = (page: Page, name: string) =>
-  page.getByRole("navigation", { name: "Administration" }).getByRole("link", { name });
+  page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true });
 
 const tile = (page: Page, label: string) =>
   page

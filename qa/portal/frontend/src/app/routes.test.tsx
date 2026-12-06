@@ -12,11 +12,15 @@ function renderAt(path: string) {
 describe("[F-C2] routes", () => {
   it("[P01-2][FR-001] the landing page states the purpose, approval, privacy and no legal advice", async () => {
     renderAt("/");
-    expect(await screen.findByRole("heading", { level: 1, name: "Expert review of statutory answers" })).toBeTruthy();
-    expect(screen.getByText(/Signing in does not grant access by itself/)).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Welcome to Draftly." })).toBeTruthy();
+    // Purpose (hero), approval, privacy and the no-legal-advice notice (UI enhancement, split screen).
+    expect(screen.getByText("Building trust in legal intelligence.")).toBeTruthy();
+    expect(screen.getByText(/review statutory answers and supporting legal evidence/)).toBeTruthy();
+    expect(screen.getByText("Approved reviewers only")).toBeTruthy();
+    expect(screen.getByText(/The research team decides what you can access/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Your data" })).toBeTruthy();
     expect(screen.getByText(/does not give legal advice/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Sign in with Google/ }).getAttribute("href")).toBe("/sign-in");
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeTruthy();
   });
 
   it("[P04-1][FR-006] unknown paths show the not-found page with one main action", async () => {

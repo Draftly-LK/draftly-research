@@ -46,6 +46,7 @@ import { QueuePanel } from "./queue-panel";
 import { DecisionFields, MissingAuthorities, type FormProps } from "./review-form";
 import { failureText, SaveStatus } from "./save-status";
 import { useReviewEditor } from "./use-review-editor";
+import { useSidebarInset } from "@/components/layout/sidebar";
 
 /** Where the focus goes for each validation field key (P06-7: focus the first offending control). */
 function focusTarget(field: string): HTMLElement | null {
@@ -181,8 +182,11 @@ function Workspace({
   });
 
   // ---------- layout ----------
-  const queueInline = useMediaQuery("(min-width: 1280px)");
-  const evidenceInline = useMediaQuery("(min-width: 1040px)");
+  // Breakpoints apply to the space beside the app sidebar, so the panes keep their widths whether
+  // the sidebar is expanded, collapsed or a drawer (inset 0 outside the shell, e.g. in tests).
+  const inset = useSidebarInset();
+  const queueInline = useMediaQuery(`(min-width: ${1280 + inset}px)`);
+  const evidenceInline = useMediaQuery(`(min-width: ${1040 + inset}px)`);
   const [queueOpen, setQueueOpen] = useState(false);
   const [evidenceOpen, setEvidenceOpen] = useState(false);
   const queueRef = useRef<HTMLElement>(null);

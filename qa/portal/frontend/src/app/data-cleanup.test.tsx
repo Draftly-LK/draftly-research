@@ -13,6 +13,7 @@ import { SessionProvider } from "./session/session-provider";
 vi.mock("@/lib/auth", () => ({
   signInWithGoogle: vi.fn(async () => ({ ok: true })),
   completeRedirectSignIn: vi.fn(async () => ({ ok: true })),
+  redirectPending: () => false,
 }));
 vi.mock("@/lib/firestore/datasets-repo", () => ({
   questionQuery: (v: string, qid: string) => ({

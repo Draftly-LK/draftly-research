@@ -16,6 +16,7 @@ import { SessionProvider } from "./session/session-provider";
 vi.mock("@/lib/auth", () => ({
   signInWithGoogle: vi.fn(async () => ({ ok: true })),
   completeRedirectSignIn: vi.fn(async () => ({ ok: true })),
+  redirectPending: () => false,
 }));
 
 vi.mock("@/lib/firestore/datasets-repo", () => ({
@@ -93,10 +94,10 @@ const at = (router: ReturnType<typeof createMemoryRouter>) =>
 
 describe("[F-C1] direct URL access by role", () => {
   const cases: Array<[Role, string, string, string]> = [
-    ["signed-out", "/review", "/sign-in?next=%2Freview", "Sign in"],
-    ["signed-out", "/admin", "/sign-in?next=%2Fadmin", "Sign in"],
-    ["signed-out", "/account", "/sign-in?next=%2Faccount", "Sign in"],
-    ["signed-out", "/access", "/sign-in?next=%2Faccess", "Sign in"],
+    ["signed-out", "/review", "/sign-in?next=%2Freview", "Welcome to Draftly."],
+    ["signed-out", "/admin", "/sign-in?next=%2Fadmin", "Welcome to Draftly."],
+    ["signed-out", "/account", "/sign-in?next=%2Faccount", "Welcome to Draftly."],
+    ["signed-out", "/access", "/sign-in?next=%2Faccess", "Welcome to Draftly."],
     ["pending", "/review", "/access", "Waiting for approval"],
     ["pending", "/admin", "/access", "Waiting for approval"],
     ["pending", "/account", "/access", "Waiting for approval"],

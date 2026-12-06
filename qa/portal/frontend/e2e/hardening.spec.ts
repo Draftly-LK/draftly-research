@@ -5,6 +5,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { signIn as emulatorSignIn, signOutViaMenu } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
+// Desktop baseline: with the sidebar expanded (248 px), the evidence pane is inline from 1288 px, so
+// the 1280 px default would open it as a drawer (that layout is covered by F-E34 and F-E44).
+test.use({ viewport: { width: 1440, height: 900 } });
 
 const V = "sqa1-46b358e129bd-f119236b806f-g1";
 
@@ -68,15 +71,18 @@ test("[F-E43][NFR-12] sign-in, review, statute source and admin pages run under 
   expect(problems).toEqual([]);
 });
 
-test("[F-E44][NFR-08][P06-3] desktop, laptop, tablet and phone: navigation, workspace panes and admin menu", async ({
+test("[F-E44][NFR-08][P06-3] desktop, laptop, tablet and phone: navigation, workspace panes and admin navigation", async ({
   page,
 }) => {
   const problems = watch(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, "reviewer.one@example.test", "Your reviews");
   const sizes = [
-    { name: "desktop", width: 1440, height: 900, queue: "inline", evidence: "inline" },
-    { name: "laptop", width: 1100, height: 800, queue: "rail", evidence: "inline" },
+    // The workspace breakpoints are measured from the content area, so with the sidebar expanded
+    // (248 px, the default) the queue is inline from 1528 px and the evidence from 1288 px.
+    { name: "wide desktop", width: 1920, height: 1080, queue: "inline", evidence: "inline" },
+    { name: "desktop", width: 1440, height: 900, queue: "rail", evidence: "inline" },
+    { name: "laptop", width: 1100, height: 800, queue: "drawer", evidence: "drawer" },
     { name: "tablet", width: 820, height: 1180, queue: "drawer", evidence: "drawer" },
     { name: "phone", width: 390, height: 844, queue: "drawer", evidence: "drawer" },
   ] as const;
@@ -105,8 +111,9 @@ test("[F-E44][NFR-08][P06-3] desktop, laptop, tablet and phone: navigation, work
   await signOutViaMenu(page);
   await signIn(page, "admin@example.test", "Administration");
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("button", { name: "Administration menu" }).click();
-  await page.getByRole("link", { name: "Reviewers" }).click();
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.getByRole("dialog", { name: "Navigation" }).getByRole("link", { name: "Reviewers", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Navigation" })).toBeHidden();
   await expect(page.getByRole("heading", { level: 1, name: "Reviewers" })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow, "phone admin: horizontal overflow").toBeLessThanOrEqual(1);

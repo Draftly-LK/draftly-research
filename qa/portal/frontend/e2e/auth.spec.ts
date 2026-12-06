@@ -100,7 +100,7 @@ test("[F-E14][FR-004][ST-A4] a revoked admin claim takes effect when the window 
   try {
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await expect(page).toHaveURL(/\/denied$/);
-    await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Audit history" })).toHaveCount(0);
   } finally {
     ops("admin", "grant", "--email", "admin@example.test");
   }
@@ -115,7 +115,7 @@ test("[F-E25][FR-004][ST-A4] option B: revoking admin rights closes admin pages 
   try {
     // No focus event: the live users document (adminRole cleared) is enough.
     await expect(page).toHaveURL(/\/denied$/);
-    await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Audit history" })).toHaveCount(0);
   } finally {
     ops("admin", "grant", "--email", "admin@example.test");
   }
