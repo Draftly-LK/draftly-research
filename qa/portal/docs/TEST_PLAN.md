@@ -123,7 +123,7 @@ Otherwise the same fixtures are run against the Supabase fallback.
 | Phase | Additional evidence | SRS §10 area |
 | --- | --- | --- |
 | 05 | Pending, active and suspended flows in the UI; account switch clears state | Authorization |
-| 06 | Import reruns idempotently; version B leaves A reproducible; count and hash checks | Data migration |
+| 06 | Import reruns idempotently; version B leaves A reproducible; count and hash checks. Done: T16, T17, F-I2, F-E17 to F-E24 (`PHASE_06_REPORT.md` §5) | Data migration |
 | 07 | Autosave: failed save not shown as saved; reload and second-device recovery; navigation during save; stale-evidence guard | Reliability |
 | 08 | Admin assignment, progress reconciliation, export manifest checksums | Domain logic |
 | 09 | Playwright flows; axe checks and manual keyboard review (WCAG 2.2 AA target, NFR-07); browsers and versions recorded (NFR-08); performance under 10 Mbps / 100 ms (NFR-05); bundle and secret scan; CSP | User flows, UI quality, Security |
@@ -212,3 +212,16 @@ confirm the baseline:
 | `npm test` (emulator) | 131 of 131 passed in 9 files |
 | T5 parity | 1,000 fixtures, 0 mismatches |
 | T14 worst-case headroom | 29% (gate: at least 20%) |
+
+### 7.7 Phase 06 run (2026-12-06)
+
+| Suite | Result |
+| --- | --- |
+| Vitest, all projects with the emulators | 280 of 280 (212 existing, 68 new) |
+| Playwright, Chromium against the production build | 24 of 24 (16 existing, 8 new) |
+| Rules headroom (T14) | Worst case 29% |
+| Legacy parity (T11) | 0 mismatches in 1,000 fixtures |
+
+U-R1 (read budget) is partly met by F-I2, which measures the dashboard
+session. The save and submit part follows in Phase 07. Test IDs and SRS
+mapping: `PHASE_06_REPORT.md` §5.

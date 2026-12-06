@@ -248,7 +248,9 @@ research lead. The portal must never claim full blinding (FR-025, §6).
 
 Status: D1 is approved only once the research lead confirms publication
 rights and privacy requirements for the corpus files. Until then, the
-Firestore fallback at the end of this section is the default.
+Firestore fallback at the end of this section is the default. Phase 06
+built the fallback behind `CorpusSource` (`lib/corpus/`); see
+`DATABASE_DESIGN.md` §3.4A.
 
 Proposal (decision D1): publish the per-instrument corpus files (the
 current `acts/*.json` shape) as static Hosting assets under a versioned
@@ -313,6 +315,10 @@ viewed.
     on every request.
   - **Emulator limitation.** The Auth emulator does not enforce
     refresh-token revocation (ADR-012 §14.3).
+  - **Immediate revocation options (Phase 06 investigation).** Compared in
+    `PHASE_06_REPORT.md` §8. Recommended, not adopted: also require an
+    operator-set `adminRole` field on the `users` document that `isActive()`
+    already reads. That needs approval and a new headroom measurement.
 
 ## 9. ADR-007: backup and recovery on Spark
 
@@ -599,7 +605,7 @@ caused by a stale revision also ends in SV-5.
 | `reviewsRepo` | `watchMine(v)`, `saveDraft(meta, fields, baseRevision)` (full-document write built with `contract.toStored` and `serverTimestamp`), `submit(meta, fields, baseRevision)` (batch: review plus `audit/submit__{aid}`) | T4–T11 |
 | `datasetsRepo` | `getDataset(v)`, `getQuestion(v, qid)` | T2, T3 |
 | `adminRepo` | `countBy(...)` aggregations, `listUsers(status)`, `approve()`, `suspend()`, `reactivate()` (batches with audit) | T1, T2 |
-| `corpusSource` | `getInstrument(v, actId)`: static file (D1) or Firestore section documents (fallback) | — |
+| `corpusSource` | `getInstrument(v, actId)`, `getSection(v, sectionId)`: static file (D1) or Firestore documents (fallback, built in Phase 06) | T16, T17 |
 
 - Converters validate every document read with Zod schemas from
   `contract`. A malformed document gives ST-D6 for that item, never a
@@ -787,6 +793,13 @@ report billed reads, so these counts are derived from the rules (lookups
 per request, verified to stay within the 10 and 20 limits) and must be
 measured in a real project during the pilot (NFR-11).
 
+Phase 06 measured the client side against the emulator with the real
+dataset (`PHASE_06_REPORT.md` §7). A session start with 10 assignments
+costs 27 document reads plus 22 rule lookups. Scaled to 30 assignments,
+that is about 154, against the 150 estimated here. The Firestore corpus
+fallback costs 2 reads, not 1, for the first view of a section. A dataset
+import costs about 4,960 writes and about 9,900 verification reads.
+
 ## 16. Risks
 
 | ID | Risk | Likelihood | Impact | Mitigation |
@@ -806,6 +819,8 @@ measured in a real project during the pilot (NFR-11).
 | R13 | Backup key lost (backups unreadable) or leaked (backups readable and forgeable) | Low | High | Named key custodian, second sealed copy in the team secret store, `0600` files, rotation procedure (Phase 10 runbook) |
 | R14 | Firebase Auth accounts are not in the backup; restoring into a new project breaks UID mapping | Low | Medium | Restore refuses a different project; account re-linking procedure needed before any project migration (Phase 10) |
 | R15 | Rules regressions erode the 29% evaluation headroom as features grow | Medium | High | `headroom.test.ts` gate (at least 20%) runs with every rules change and in CI |
+| R16 | A dataset import or verification on Spark uses a large share of the daily quota (about 25% of writes, 20% of reads) | Medium | Medium | Import and verify outside review hours; measure `listDocuments` billing on the controlled project |
+| R17 | Corpus files fail the provenance check after a line-ending conversion (Windows `autocrlf`) | Low | Low | Clear error; runbook note in Phase 10 |
 
 ## 17. Traceability
 

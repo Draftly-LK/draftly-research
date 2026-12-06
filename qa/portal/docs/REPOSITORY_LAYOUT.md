@@ -48,7 +48,9 @@ qa/portal/
       hooks/                shared hooks
       types/                frontend-only types
     public/                 approved public assets only
-  scripts/                  POC-B: export, backup, restore CLI; import and set-admin in Phase 06
+  scripts/                  operator CLI: export, backup, restore (POC-B); admin claim (Phase 05)
+    prepare/                legacy_bundle.py: runs qa/application/build.py unchanged into another directory
+    src/dataset/            dataset prepare (artifact), import and verify (Phase 06)
   tools/                    audit-gate.mjs and its reviewed advisory allowlist (Phase 04)
   tests/                    Phase 09: Playwright end-to-end
 ```
