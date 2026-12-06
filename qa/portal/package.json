@@ -8,22 +8,42 @@
     "node": ">=24.12.0"
   },
   "scripts": {
-    "test": "firebase emulators:exec --only firestore --project demo-draftly-portal \"vitest run\"",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-draftly-portal \"vitest run firebase/tests\"",
-    "test:unit": "vitest run contract/test",
-    "typecheck": "tsc --noEmit",
+    "dev": "npm run dev -w frontend",
+    "emulators": "firebase emulators:start --only firestore,auth --project demo-draftly-portal",
+    "build": "npm run build -w frontend",
+    "test": "firebase emulators:exec --only firestore,auth --project demo-draftly-portal \"vitest run\"",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-draftly-portal \"vitest run --project emulator\"",
+    "test:unit": "vitest run --project contract --project frontend",
+    "e2e": "npm run e2e -w frontend",
+    "lint": "eslint .",
+    "format:check": "prettier --check frontend eslint.config.js .prettierrc.json",
+    "format": "prettier --write frontend eslint.config.js .prettierrc.json",
+    "typecheck": "tsc --noEmit && tsc -p frontend/tsconfig.json --noEmit",
+    "audit:gate": "node tools/audit-gate.mjs",
     "ops": "node scripts/src/cli.ts"
   },
   "devDependencies": {
+    "@eslint/js": "9.39.5",
     "@firebase/rules-unit-testing": "6.0.0",
     "@types/node": "24.19.4",
+    "eslint": "9.39.5",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react-hooks": "7.1.1",
     "firebase": "13.4.0",
     "firebase-tools": "15.37.0",
+    "globals": "17.14.0",
+    "prettier": "3.10.1",
+    "prettier-plugin-tailwindcss": "0.8.1",
     "typescript": "6.0.3",
+    "typescript-eslint": "8.73.0",
     "vitest": "5.1.1"
   },
   "workspaces": [
     "contract",
-    "scripts"
-  ]
+    "scripts",
+    "frontend"
+  ],
+  "overrides": {
+    "playwright-core": "1.65.1"
+  }
 }

@@ -133,7 +133,7 @@ export function exportV2(dataset: DatasetMeta, byReviewer: ReadonlyMap<string, r
 
 function csvCell(value: unknown): string {
   const text = String(value ?? '');
-  const safe = /^[\s﻿]*[=+\-@]|^[\t\r\n]/u.test(text) ? `'${text}` : text;
+  const safe = /^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/u.test(text) ? `'${text}` : text;
   return `"${safe.replaceAll('"', '""')}"`;
 }
 
@@ -153,7 +153,7 @@ export function toCsv(data: V1Export): string {
     }
     for (const m of r.missing) rows.push([...base, 'missing_authority', m.id, '', '', m.citation, m.reason]);
   }
-  return '﻿' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  return '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 
 /** Legacy download file name: draftly-review-<reviewer>.<format>. */
