@@ -33,6 +33,7 @@
 | `assignments/{aid}` | Admin (audited batch) or operator | Assignee, admin | Who reviews what |
 | `reviews/{aid}` | Assignee | Assignee, admin | One review per assignment |
 | `audit/{eventId}` | Created inside the batch it records | Admin | Append-only events |
+| `reviewerIds/{reviewerId}` | Admin, in the approval batch (Phase 08) | Admin | Registry that keeps each pseudonym unique |
 
 `{v}` is the dataset version ID. `{aid}` is
 `{v}__{questionId}__{uid}`, which is deterministic, so a duplicate
@@ -56,10 +57,15 @@ So each action can be recorded only once.
 | `displayName` | string, optional | From the Google profile; bounded length |
 | `status` | `pending` / `active` / `suspended` | Create must be `pending` |
 | `statusRevision` | int | `0` on create; an admin change sets previous + 1 and writes audit event `user__{uid}__{statusRevision}` in the same batch |
-| `reviewerId` | string, optional | Pseudonym such as `R07`, set by admin; immutable once set |
+| `reviewerId` | string, optional | Pseudonym such as `R07`, set by admin; immutable once set. Since Phase 08 a new one must be claimed in `reviewerIds/{reviewerId}` in the same batch (§3.8), so two accounts cannot share it. |
 | `createdAt` | timestamp | `== request.time` |
 | `lastQuestion` | map, optional | `{datasetVersion, questionId}`; the only field the owner may update (FR-016) |
 | `adminRole` | bool, optional | Set and cleared only by the operator script (Admin SDK). No client may create, change or remove it, admins included: it is outside `adminUpdateOk`'s allowed keys and the owner's `lastQuestion`-only update. |
+
+Admin status changes (Phase 08) are limited by the rules: an admin cannot
+change their own document or the document of an account that holds
+`adminRole`; the status must actually change and can only become `active`
+or `suspended`; `active` needs a `reviewerId`.
 
 Admin rights need both the `admin: true` custom claim and `adminRole == true`
 on an `active` document (ADR-006, option B adopted in Phase 07). Either one
@@ -162,6 +168,37 @@ Representation changes from legacy v1, all reversible on export:
   rebuilt from `missingOrder` and the two maps, in order.
 - Legacy timestamps are ISO strings from the client. Here they are server
   timestamps, exported as ISO 8601 UTC.
+
+### 3.7 `audit/{eventId}`
+
+| Field | Notes |
+| --- | --- |
+| `actor` | `request.auth.uid` of the writer |
+| `action` | `submit`, `assign`, `revoke`, `user`; `admin-grant` and `admin-revoke` are written only by the operator script |
+| `target` | The `{aid}` for submit, assign and revoke; the `{uid}` for `user` |
+| `at` | `== request.time` |
+| `detail` | Optional, `user` events only (Phase 08): `{from, to, reason?}`. `from` and `to` must equal the account's status before and after the batch; `reason` is at most 500 characters and is required, non-blank, when `to` is `suspended`. |
+
+Events cannot be updated or deleted by any client. The event ID formats in
+§2 make each action recordable once; a second attempt at the same action
+fails on the existing ID.
+
+### 3.8 `reviewerIds/{reviewerId}` (Phase 08)
+
+| Field | Notes |
+| --- | --- |
+| `uid` | The account that holds the pseudonym. The only field. |
+
+Created by an admin in the same batch that first sets `users/{uid}.reviewerId`,
+and only if that account had no pseudonym before. The rules check the
+pair both ways: the user document after the batch must carry this
+`reviewerId`, and a new `reviewerId` on a user document must have a
+registry entry naming that user. Entries are never updated or deleted by
+a client, so a pseudonym is never reused, even after suspension. Two
+admins approving two accounts with the same pseudonym at the same time
+cannot both succeed: the second create targets an existing document and
+fails (administration test T19). The demo seed and the test seed write
+the registry for every fixture account.
 
 ## 4. Validation mapped to rules
 
@@ -306,8 +343,22 @@ The expected queries are:
 - `reviews` where `uid ==` and `datasetVersion ==`
 - admin `count()` by `datasetVersion` and `state`
 
-These may need composite indexes. They are added to `firestore.indexes.json`
-when the emulator or console reports them. No index exists yet.
+Phase 08 adds `firebase/firestore.indexes.json` (referenced from
+`firebase.json`) with the composite indexes the admin pages need:
+
+| Collection | Fields | Used by |
+| --- | --- | --- |
+| `reviews` | `uid`, `datasetVersion`, `updatedAt` desc | Last activity per reviewer |
+| `audit` | `action`, `at` desc | Audit history filtered by action |
+| `assignments` | `datasetVersion`, `active` | Overview totals |
+| `assignments` | `uid`, `datasetVersion`, `active` | Per-reviewer counts |
+| `assignments` | `datasetVersion`, `questionId`, `active` | Coverage |
+| `reviews` | `datasetVersion`, `state` | Overview totals |
+| `reviews` | `uid`, `datasetVersion`, `state` | Per-reviewer counts |
+| `reviews` | `datasetVersion`, `questionId`, `state` | Coverage |
+
+The emulator does not enforce composite indexes, so this file is
+unverified until it is deployed to the controlled project (Phase 10).
 
 Phase 06 listens on `assignments` and `reviews` with `uid ==` only and
 filters by dataset version in the client, which needs only the automatic
@@ -320,6 +371,7 @@ single-field index.
 | §3.1 | FR-002, FR-003, FR-004, FR-016, NFR-03 |
 | §3.2–3.4 | FR-012, FR-013, FR-020, FR-025, FR-044, FR-045 |
 | §3.5 | FR-010, FR-011, FR-040 |
+| §3.7, §3.8 | FR-003, FR-004, FR-040, FR-046, NFR-03 |
 | §3.6, §4 | FR-030, FR-031, FR-032, VAL-01 to VAL-06 |
 | §5 | FR-033 to FR-036, FR-046, NFR-04 |
 | §6 | FR-044, FR-045 |

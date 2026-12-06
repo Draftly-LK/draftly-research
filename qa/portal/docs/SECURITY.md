@@ -62,6 +62,9 @@ The browser is untrusted. Any check the UI performs is repeated in rules
 | S27 | Admin rights outlive their revocation, or a user grants them to themselves | Option B (Phase 07): `isAdmin()` needs the claim and the operator-set `adminRole` field; no client can write the field; grant rolls back on partial failure and revoke removes the field first, reporting any incomplete step | T18, accounts tests, F-E25 |
 | S28 | A review is changed after submission, overwritten by a stale session, or submitted without passing the six rules | Rules: revision must be previous + 1, owner and active assignment, VAL-01 to VAL-06 and D2 size limits on submit, review and audit event in one batch, submitted reviews immutable; client shows "Saved" or "Submitted" only after server acknowledgement | T4–T11, F-I3, F-E27 to F-E30 |
 | S29 | Unsaved review text or a queued write from one account reaches the next account on a shared computer | Sign-out flushes with a 10 s limit and asks before discarding; Firestore is terminated (queued writes dropped) before the next sign-in; editors are keyed by account and question | F-U7, F-E31 |
+| S30 | Research content stays visible, cached or writable after an assignment is revoked or an account suspended while a page is open | The workspace stops requesting the question and removes the scenario, facts, claims, citations, question list and statute text from the page; `AccessCleanup` drops the question (revocation) or every cached query (suspension) and every `["admin", ...]` query when admin rights end; the editor locks, so no save or submission is attempted (the rules refuse them anyway). Only the reviewer's own fields remain, read-only, with a plain-text copy of unsaved input to copy before leaving. The same applies when the assignment listener is refused (an account suspended while offline is refused on reconnect). | F-C5, F-C7, guard tests, F-E38, F-E39 |
+| S31 | An admin approves themselves, edits another admin, gives two accounts the same pseudonym, or leaves an account change unaudited | Rules (Phase 08): no admin change to their own document or to an `adminRole` account; status must change, to `active` or `suspended` only; `active` needs a pseudonym; a new pseudonym must be claimed in `reviewerIds/` in the same batch (create-only, so concurrent claims cannot both win); the `user` audit event's `detail` must match the status before and after, and a suspension needs a reason | T19 (administration), F-I4, F-E36 |
+| S32 | Research exports or reviewer self-export reveal identities or agent assessments | Exports stay the operator CLI (D11): pseudonyms only, no email or UID, no `agentNotes`. The reviewer self-export builds the same legacy files from the reviewer's own submitted reviews only, in the browser, from data the rules already let them read. | `scripts` export tests, F-U10, F-E41 |
 | S21 | Private annotations or credentials committed to Git | Scripts refuse output, keys and backups inside any Git work tree; `qa/portal/.gitignore` covers keys, backups, exports, service accounts and `.env*`; a test runs `git check-ignore` on each pattern | T13 |
 
 ## 4. Rules (implemented in POC-A)
@@ -92,12 +95,18 @@ Structure of the rules:
 - Submissions, assignments, revocations and account changes are valid only
   together with a deterministic audit event in the same batch, checked with
   `existsAfter`/`getAfter`.
+- Phase 08: `isAdmin()` needs `isActive()`, the claim and `adminRole`
+  (option B). Admin account changes follow `adminUpdateOk()` (S31) and the
+  pseudonym registry `reviewerIds/{id}`; audit `user` events may carry a
+  checked `detail` map.
 - Nothing can be deleted, and frozen research data accepts no client
   writes.
 
 Lookups per request: a review write uses at most 3 per document; an admin
 assignment uses 5 per document and at most 8 per batch. The limits are 10
-and 20.
+and 20. The Phase 08 approval batch (user, registry and audit) and the
+revocation batch stay within the same limits; expression headroom is 80%
+and 90% (`PHASE_08_REPORT.md` §5).
 
 What the emulator cannot show:
 

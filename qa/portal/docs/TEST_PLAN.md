@@ -241,3 +241,19 @@ editor), F-U7 (unsaved-work registry), F-C5 (workspace), F-I3 (review
 writes against the rules), F-E25 and F-E26 to F-E34. U-R1 (read budget)
 is now covered for save and submit by F-I3. Test IDs and SRS mapping:
 `PHASE_07_REPORT.md` §5.
+
+### 7.9 Phase 08 run (2026-12-06)
+
+| Suite | Result |
+| --- | --- |
+| Vitest, all projects with the emulators | 447 of 447 (362 existing, 85 new) |
+| Playwright, Chromium against the production build | 41 of 41 (34 existing, 7 new), three consecutive full runs |
+| Rules headroom (T14) | Worst case 29% (unchanged); admin approve 80%, admin revoke 90%, admin assign 81% |
+
+New suites: T19 administration rules, C-A1 to C-A5 (admin contract),
+F-U8 (admin model), F-U9 (unsaved-text copy), F-U10 (reviewer own
+export), F-C6 (admin pages), F-C7 (access cleanup), F-I4 (admin backend
+against the rules, with read and write counts) and F-E35 to F-E41 (admin
+end-to-end, including suspension with unsaved text and the self-export).
+U-E11 and U-E12 are covered by F-E35 to F-E39 and the existing F-E11.
+Test IDs and SRS mapping: `PHASE_08_REPORT.md` §5.

@@ -53,6 +53,8 @@ Acceptance criteria (AC) are numbered per page and map to SRS IDs.
 | P13 | `/admin/reviewers` | Reviewer approval and suspension | Admin | Admin | FR-003, FR-004, FR-046 |
 | P14 | `/admin/assignments` | Assignment management | Admin | Admin | FR-040, FR-046 |
 | P15 | `/admin/exports` | Research exports | Admin | Admin | FR-042, FR-043 (D11) |
+| P16 | `/admin/datasets` | Dataset versions (Phase 08) | Admin | Admin | FR-044, FR-045 |
+| P17 | `/admin/audit` | Audit history (Phase 08) | Admin | Admin | FR-046 |
 
 Navigation by role:
 
@@ -73,10 +75,10 @@ These states are shared by every page. Each page section says which apply.
 | --- | --- | --- |
 | ST-A1 Signed out | No Firebase session | Redirect to `/sign-in?next=<path>`; after sign-in, return to `next` only if it is a portal path |
 | ST-A2 Pending | `users/{uid}.status == 'pending'`, or no user document yet (created on first sign-in) | P03 pending view |
-| ST-A3 Suspended | `status == 'suspended'` (live listener) | P03 suspended view; any open workspace becomes read-only at once, unsaved text stays visible so it can be copied, and nothing is written |
+| ST-A3 Suspended | `status == 'suspended'` (live listener) | P03 suspended view. An open workspace with unsaved text stays, reduced (Phase 08, SECURITY.md S30): the question, facts, claims, citations, question list and statute text are removed; the reviewer's own fields stay read-only with a plain-text copy of the unsaved input and "Copy unsaved changes"; nothing is written. Banner: "Your access has been paused. Nothing more can be saved." |
 | ST-A4 Not authorised | Route needs admin; or a question without an active assignment | P04 "You don't have access to this page" with a link to the dashboard (FR-006) |
 | ST-A5 Session expired | Token refresh fails, or a write returns `unauthenticated` | Modal "Your session ended". Re-sign-in keeps the current page and any unsaved text in memory, then retries the pending save. |
-| ST-A6 Assignment revoked | The assignment's `active` becomes false while open | Workspace becomes read-only with the notice "This question is no longer assigned to you. Your saved work is kept." (SRS §6) |
+| ST-A6 Assignment revoked | The assignment's `active` becomes false while open | The same reduced view as ST-A3 with the notice "This question is no longer assigned to you. Your saved work is kept." (SRS §6). Since Phase 08 the question content is removed too. If the assignment listener is refused instead, the notice reads "Your access to this question could not be confirmed. Nothing more can be saved here." |
 
 ### 3.2 Data states (every data region)
 
@@ -525,6 +527,14 @@ queue, drafts or notes (Playwright test U-E7).
 | P12-4 | Ordinary reviewers cannot load any admin route or query (rules-tested in T1 and T2; UI guard in addition) | FR-041 |
 | P12-5 | No agent assessments or research status are shown (FR-025); question selection by research status waits for LQ-02 | FR-025, LQ-02 |
 
+As built in Phase 08, the tiles are Active assignments, Submitted reviews,
+Drafts, No review yet, Revoked assignments and Pending approvals. "No
+review yet" replaces "Not started": it counts assignments, active or
+revoked, with neither a draft nor a submission, because the counts come
+from `count()` over all assignments and reviews of the version. The
+sidebar reads Overview, Reviewers, Assignments, Datasets, Audit history,
+Exports.
+
 ### P13 Reviewers `/admin/reviewers` (FR-003, FR-004, FR-046)
 
 The page has three tabs: Pending (n), Active and Suspended. Each row shows
@@ -572,10 +582,32 @@ There are two options. **D11 (new decision):**
 Recommendation: **(a) for the pilot**, revisited in Phase 08. It avoids a
 second export path to test and a zip dependency.
 
+Decision (Phase 08 prompt): **(a) CLI only.** The page shows the command
+for the chosen dataset, the counts it will export and the files it writes.
+P15-1 and P15-2 are met by the CLI (T12). The reviewer's own export
+(P09-3) is on `/history`: JSON and CSV of their own submitted reviews on
+active assignments, equal to the CLI files for that reviewer.
+
 | AC | Criterion | SRS |
 | --- | --- | --- |
 | P15-1 | Default export excludes drafts; drafts only when explicitly selected and marked | FR-043 |
 | P15-2 | Output equals the tested CLI output for the same data (same contract functions) | FR-042 |
+
+### P16 Datasets `/admin/datasets` (Phase 08)
+
+Lists each imported version with state, guideline version, corpus source,
+question and citation counts, artifact hashes and import time, all as
+imported. `status: unverified` is shown as stored. Read-only: import and
+activation stay operator commands (FR-044, FR-045).
+
+### P17 Audit history `/admin/audit` (Phase 08)
+
+Newest first, 50 per page with "Load more", filtered by action (Show:
+all, submissions, assignments, revocations, account changes, admin grants
+and revocations). Each row gives the time, the action, the actor and the
+target by pseudonym and email where known, and for account changes the
+status before and after and the reason. Read-only; the rules make events
+append-only.
 
 ## 6. Keyboard and accessibility
 
@@ -709,7 +741,7 @@ replaced deliberately:
 | D1 | Static statute files | Firestore section fallback behind the corpus interface |
 | D9 | CSV row order | Deterministic order (affects exports only) |
 | D10 | Logo reuse | Text wordmark and generated monogram |
-| D11 | Browser export (P15) | CLI only |
+| D11 | Browser export (P15) | Decided in Phase 08: CLI only |
 | LQ-02 | Assignment by research status | Assign by ID; no status shown |
 | LQ-06 | Agent notes after submission | Not shown |
 | LQ-08 | Privacy notice wording, retention, region | Placeholder; blocks release |
