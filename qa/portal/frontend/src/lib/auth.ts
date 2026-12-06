@@ -21,6 +21,7 @@ export async function signInWithGoogle(): Promise<SignInOutcome> {
   } catch (error) {
     const code = codeOf(error);
     if (code === "auth/popup-blocked") {
+      markRedirectPending(true);
       await signInWithRedirect(firebaseAuth(), provider());
       return { ok: true };
     }
@@ -28,8 +29,33 @@ export async function signInWithGoogle(): Promise<SignInOutcome> {
   }
 }
 
+const REDIRECT_KEY = "draftly.redirectPending";
+
+function markRedirectPending(pending: boolean) {
+  try {
+    if (pending) window.sessionStorage.setItem(REDIRECT_KEY, "1");
+    else window.sessionStorage.removeItem(REDIRECT_KEY);
+  } catch {
+    // Storage unavailable: the sign-in page still completes redirects unconditionally.
+  }
+}
+
+/**
+ * True when this tab started a redirect sign-in that has not been completed. The landing page
+ * checks this before calling getRedirectResult, which loads Google's auth iframe: a plain visit
+ * to "/" must not contact Google (P01-1, and the CSP's connect-src).
+ */
+export function redirectPending(): boolean {
+  try {
+    return window.sessionStorage.getItem(REDIRECT_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 /** Complete a redirect sign-in after the page reloads. */
 export async function completeRedirectSignIn(): Promise<SignInOutcome> {
+  markRedirectPending(false);
   try {
     await getRedirectResult(firebaseAuth());
     return { ok: true };

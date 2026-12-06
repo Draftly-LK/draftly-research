@@ -1,0 +1,88 @@
+# Deploy the legal QA review portal (qa/portal) to Firebase (PHASE_10_DEPLOYMENT_PLAN.md §7).
+# Staging: manual run. Production: a portal-v* tag, then approval in the GitHub "production"
+# environment. Never runs on pull requests. Spark plan only; this workflow creates no resources.
+#
+# Per GitHub environment (staging, production), configure as environment variables (not secrets;
+# none of these grants access on its own):
+#   FIREBASE_PROJECT_ID, FIREBASE_API_KEY, FIREBASE_APP_ID, FIREBASE_CUSTOM_DOMAIN (optional),
+#   GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_DEPLOY_SERVICE_ACCOUNT
+name: portal-deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Deploy target (production deploys only from a portal-v* tag)"
+        required: true
+        type: choice
+        options: [staging]
+  push:
+    tags: ["portal-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portal-deploy-${{ github.event_name == 'push' && 'production' || inputs.target }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: qa/portal
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: ${{ github.event_name == 'push' && 'production' || inputs.target }}
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation: no long-lived key in GitHub.
+    env:
+      ALIAS: ${{ github.event_name == 'push' && 'production' || inputs.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: qa/portal/.nvmrc
+          cache: npm
+          cache-dependency-path: qa/portal/package-lock.json
+
+      - name: Install (lockfile only)
+        run: npm ci
+      - name: The environment matches the .firebaserc alias
+        run: |
+          expected=$(node -e "console.log(require('./.firebaserc').projects[process.env.ALIAS] ?? '')")
+          if [ -z "$expected" ] || [ "$expected" != "${{ vars.FIREBASE_PROJECT_ID }}" ]; then
+            echo "FIREBASE_PROJECT_ID does not match .firebaserc alias $ALIAS" >&2; exit 1
+          fi
+      - name: Static checks and unit tests (the full suite runs in portal-ci on the pull request)
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run secret:scan
+          npm run test:unit
+      - name: Production build (live mode)
+        env:
+          VITE_FIREBASE_MODE: live
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          VITE_FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+          VITE_FIREBASE_CUSTOM_DOMAIN: ${{ vars.FIREBASE_CUSTOM_DOMAIN }}
+        run: npm run build
+
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+
+      # Rules and indexes first, so a new client never runs against old rules (plan §2.2).
+      - name: Deploy Firestore rules and indexes
+        run: npx firebase deploy --only firestore:rules,firestore:indexes --project "$ALIAS" --non-interactive
+      - name: Wait for rules to propagate
+        run: sleep 180
+      - name: Deploy Hosting
+        run: npx firebase deploy --only hosting --project "$ALIAS" --non-interactive --message "${{ github.sha }}"

@@ -41,19 +41,30 @@ function draftFields(q: QuestionDoc): ReviewFields {
   return f;
 }
 
+/**
+ * Delete the demo accounts' assignments and reviews that the new plan does not write, and every
+ * audit event about them (assign, revoke, submit), so a reseed starts clean. Audit IDs are
+ * deterministic, so a leftover event would otherwise block the same action after a reseed.
+ */
 async function clearDemoWork(db: Firestore, uids: readonly string[], keep: ReadonlySet<string>): Promise<number> {
-  let deleted = 0;
+  const paths: string[] = [];
   for (const col of ["assignments", "reviews"]) {
     const snap = await db.collection(col).where("uid", "in", [...uids]).get();
-    const batch = db.batch();
     for (const d of snap.docs) {
-      if (keep.has(`${col}/${d.id}`)) continue;
-      batch.delete(d.ref);
-      deleted++;
+      if (!keep.has(`${col}/${d.id}`)) paths.push(`${col}/${d.id}`);
+      if (col !== "assignments") continue;
+      for (const prefix of ["assign", "revoke", "submit"]) {
+        const event = `audit/${prefix}__${d.id}`;
+        if (!keep.has(event)) paths.push(event);
+      }
     }
+  }
+  for (let i = 0; i < paths.length; i += 400) {
+    const batch = db.batch();
+    for (const path of paths.slice(i, i + 400)) batch.delete(db.doc(path));
     await batch.commit();
   }
-  return deleted;
+  return paths.length;
 }
 
 export interface DemoDataReport {
@@ -84,7 +95,7 @@ export async function seedDemoData(projectId: string, art: Artifact, now = Date.
       const assignedAt = at(72 - i);
       writes.push({
         path: `assignments/${aid}`,
-        data: { uid, datasetVersion: v, questionId: q.id, guidelineVersion: art.manifest.guidelineVersion, citationIds: q.citationIds, active, assignedBy: ASSIGNED_BY, assignedAt },
+        data: { uid, datasetVersion: v, questionId: q.id, guidelineVersion: art.manifest.guidelineVersion, citationIds: q.citationIds, matter: q.matter, order: q.order, active, assignedBy: ASSIGNED_BY, assignedAt },
       });
       writes.push({ path: `audit/assign__${aid}`, data: { actor: ASSIGNED_BY, action: "assign", target: aid, at: assignedAt } });
       if (!active) writes.push({ path: `audit/revoke__${aid}`, data: { actor: ASSIGNED_BY, action: "revoke", target: aid, at: at(30) } });

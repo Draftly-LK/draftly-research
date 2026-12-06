@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { previewHeaders } from "./security-headers";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -16,4 +17,13 @@ export default defineConfig({
     chunkSizeWarningLimit: 600,
   },
   server: { host: "127.0.0.1" },
+  // Production headers and CSP (firebase.json) on the preview the end-to-end tests run against.
+  preview: {
+    headers: previewHeaders(fileURLToPath(new URL("../firebase.json", import.meta.url)), [
+      "http://127.0.0.1:8080",
+      "http://127.0.0.1:9099",
+      "http://localhost:8080",
+      "http://localhost:9099",
+    ]),
+  },
 });

@@ -56,6 +56,12 @@ export function ops(...args: string[]) {
 }
 
 export async function signOutViaMenu(page: Page) {
+  // Below 1024 px the account menu is in the navigation drawer (decided from the viewport, not from
+  // what is on screen, which may still be catching up with a resize).
+  if ((page.viewportSize()?.width ?? 1280) < 1024) {
+    const drawer = page.getByRole("dialog", { name: "Navigation" });
+    if (!(await drawer.isVisible())) await page.getByRole("button", { name: "Open navigation" }).click();
+  }
   await page.getByRole("button", { name: /account menu/ }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/$/);

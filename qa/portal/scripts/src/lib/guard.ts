@@ -13,15 +13,61 @@ export class OperatorError extends Error {
 }
 
 /**
- * POC-B scope: the local emulator with a `demo-` project only. A live project
- * needs its own approval (Phase 10) and is refused here.
+ * Live projects (Phase 10A, PHASE_10_DEPLOYMENT_PLAN.md §2.3). A command reaches a live project only
+ * when the CLI was given `--live` and `--confirm-project <id>` equal to `--project`, the project is
+ * one of the aliases in `.firebaserc`, and no emulator variable is set. Credentials come from
+ * Application Default Credentials on the operator's workstation, never from the repository.
+ */
+let liveProject: string | null = null;
+
+export function authorizeLive(projectId: string, confirm: string | undefined, allowed: readonly string[]): void {
+  if (confirm !== projectId) {
+    throw new OperatorError(`Refusing to run on a live project: --confirm-project must repeat the project ID "${projectId}".`, 'LIVE_NOT_CONFIRMED');
+  }
+  if (!allowed.includes(projectId)) {
+    throw new OperatorError(`Refusing to run: "${projectId}" is not a project alias in .firebaserc (${allowed.join(', ') || 'none'}).`, 'LIVE_NOT_ALLOWED');
+  }
+  if (process.env.FIRESTORE_EMULATOR_HOST || process.env.FIREBASE_AUTH_EMULATOR_HOST) {
+    throw new OperatorError('Refusing to run: emulator variables are set together with --live. Unset them first.', 'MIXED_TARGET');
+  }
+  liveProject = projectId;
+}
+
+/** For tests: forget any live authorisation. */
+export function resetLiveAuthorization(): void {
+  liveProject = null;
+}
+
+/** True when this process was authorised for the given live project. */
+export function isLiveTarget(projectId: string): boolean {
+  return liveProject !== null && liveProject === projectId;
+}
+
+/** Emulator (demo- project) or the one authorised live project; anything else is refused. */
+export function assertTarget(projectId: string): 'emulator' | 'live' {
+  if (liveProject !== null) {
+    if (projectId !== liveProject) {
+      throw new OperatorError(`Refusing to run: this process is authorised for "${liveProject}", not "${projectId}".`, 'WRONG_PROJECT');
+    }
+    if (process.env.FIRESTORE_EMULATOR_HOST || process.env.FIREBASE_AUTH_EMULATOR_HOST) {
+      throw new OperatorError('Refusing to run: emulator variables are set together with --live.', 'MIXED_TARGET');
+    }
+    return 'live';
+  }
+  assertEmulatorTarget(projectId);
+  return 'emulator';
+}
+
+/**
+ * Emulator-only scope: the local emulator with a `demo-` project. Used directly by commands that
+ * must never touch a live project (demo-seed), and by assertTarget without --live.
  */
 export function assertEmulatorTarget(projectId: string): void {
   if (!process.env.FIRESTORE_EMULATOR_HOST) {
     throw new OperatorError('Refusing to run: FIRESTORE_EMULATOR_HOST is not set. POC-B operator scripts run only against the local emulator.', 'NOT_EMULATOR');
   }
   if (!/^demo-[a-z0-9-]+$/.test(projectId)) {
-    throw new OperatorError(`Refusing to run: project "${projectId}" is not a demo- project. Live projects are not enabled.`, 'NOT_DEMO_PROJECT');
+    throw new OperatorError(`Refusing to run: project "${projectId}" is not a demo- project. A live project needs --live and --confirm-project.`, 'NOT_DEMO_PROJECT');
   }
 }
 

@@ -1,9 +1,10 @@
 // P11 Account (FR-005, NFR-03).
+import { X } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useSession, useSessionStore } from "@/app/session/session-provider";
 import { Button } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/loading-state";
-import { hasAdminRights } from "@/lib/session/session-store";
+import { hasAdminRights, homeFor } from "@/lib/session/session-store";
 
 export function AccountPage() {
   const session = useSession();
@@ -20,7 +21,23 @@ export function AccountPage() {
   ];
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <h1 className="font-display text-3xl font-semibold text-ink">Account</h1>
+      <div className="flex items-start justify-between gap-4">
+        <h1 className="font-display text-3xl font-semibold text-ink">Account</h1>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label="Close account page"
+          onClick={() => {
+            // Back to where the user came from; straight to their home if this page was opened directly.
+            const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+            if (idx > 0) navigate(-1);
+            else navigate(homeFor(session), { replace: true });
+          }}
+        >
+          <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
+          Close
+        </Button>
+      </div>
       <dl className="mt-6 divide-y divide-border rounded-card border border-border bg-surface">
         {rows.map(([term, value]) => (
           <div key={term} className="grid gap-1 px-6 py-4 sm:grid-cols-3">

@@ -1,29 +1,50 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, use, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { SessionStore, type SessionBackend, type SessionState } from "@/lib/session/session-store";
+import {
+  SessionStore,
+  type SessionBackend,
+  type SessionState,
+  type SessionStoreOptions,
+} from "@/lib/session/session-store";
+import { heldDrafts } from "../held-drafts";
+import { LoadFailed, loadChunk } from "../load-chunk";
+import { unsavedWork } from "../unsaved-work";
 
 /** Re-check claims at most once a minute when the window regains focus (stale admin claims). */
 const CLAIM_REFRESH_INTERVAL_MS = 60_000;
 
 const SessionContext = createContext<SessionStore | null>(null);
 
+/** ST-A5: an unexpected end of session keeps unsaved drafts in memory for the same account only. */
+const keepDrafts: Pick<SessionStoreOptions, "onSessionEnded" | "onAccount"> = {
+  onSessionEnded: (uid) => heldDrafts.hold(uid, unsavedWork.holdAll()),
+  onAccount: (uid) => heldDrafts.keepOnly(uid),
+};
+
 /** Starts the session store with the Firebase backend, loaded on demand. */
 export function SessionProvider({ children, backend }: { children: ReactNode; backend?: SessionBackend }) {
   const queryClient = useQueryClient();
   const [store, setStore] = useState<SessionStore | null>(() =>
-    backend ? new SessionStore(backend, { onReset: () => queryClient.clear() }) : null,
+    backend ? new SessionStore(backend, { onReset: () => queryClient.clear(), ...keepDrafts }) : null,
   );
+
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (store) return store.start();
     let cancelled = false;
     let stop: (() => void) | undefined;
-    void import("@/lib/session/firebase-backend").then(({ firebaseSessionBackend }) => {
-      if (cancelled) return;
-      const created = new SessionStore(firebaseSessionBackend, { onReset: () => queryClient.clear() });
-      stop = created.start();
-      setStore(created);
-    });
+    loadChunk(() => import("@/lib/session/firebase-backend")).then(
+      ({ firebaseSessionBackend }) => {
+        if (cancelled) return;
+        const created = new SessionStore(firebaseSessionBackend, { onReset: () => queryClient.clear(), ...keepDrafts });
+        stop = created.start();
+        setStore(created);
+      },
+      () => {
+        if (!cancelled) setFailed(true);
+      },
+    );
     return () => {
       cancelled = true;
       stop?.();
@@ -43,6 +64,7 @@ export function SessionProvider({ children, backend }: { children: ReactNode; ba
     return () => window.removeEventListener("focus", onFocus);
   }, [store]);
 
+  if (failed) return <LoadFailed standalone />;
   return <SessionContext value={store}>{children}</SessionContext>;
 }
 

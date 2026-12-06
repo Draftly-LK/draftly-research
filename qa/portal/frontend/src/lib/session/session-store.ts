@@ -55,6 +55,10 @@ export interface SessionBackend {
 export interface SessionStoreOptions {
   /** Called on sign-out and account switch, e.g. queryClient.clear(). */
   onReset?: () => void;
+  /** The session of `uid` ended without the user signing out (ST-A5), before anything is reset. */
+  onSessionEnded?: (uid: string) => void;
+  /** Every sign-in (the account's uid) and every sign-out the user started (null). */
+  onAccount?: (uid: string | null) => void;
 }
 
 export class SessionStore {
@@ -98,6 +102,7 @@ export class SessionStore {
     this.signingOut = true;
     try {
       this.generation++;
+      this.options.onAccount?.(null);
       this.listeners.disposeAll();
       this.options.onReset?.();
       await this.backend.resetData();
@@ -134,6 +139,7 @@ export class SessionStore {
     }
 
     const generation = ++this.generation;
+    if (previous !== null && !user && !this.signingOut) this.options.onSessionEnded?.(previous);
     if (previous !== null) {
       // Account switch or sign-out: nothing from the previous account may survive.
       this.listeners.disposeAll();
@@ -148,6 +154,7 @@ export class SessionStore {
       return;
     }
     this.createdFor = null;
+    this.options.onAccount?.(user.uid);
     this.set({ status: "signed-in", user, isAdminClaim: event?.isAdminClaim ?? false, profile: { state: "loading" } });
     this.watch(user, generation);
   }

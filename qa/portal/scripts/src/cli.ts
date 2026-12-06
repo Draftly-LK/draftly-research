@@ -12,24 +12,31 @@ import { importDataset, verifyDataset } from './dataset/import.ts';
 import { prepareDataset } from './dataset/prepare.ts';
 import { seedDemoData } from './demo.ts';
 import { exportResearch } from './export.ts';
+import { relinkReviewer } from './relink.ts';
 import { generateKeyFile } from './lib/crypto.ts';
-import { OperatorError } from './lib/guard.ts';
+import { authorizeLive, OperatorError } from './lib/guard.ts';
+import { firebaseRcProjects } from './lib/firebaserc.ts';
 
 const USAGE = `Usage:
   draftly-portal-ops keygen  --out <key file>
-  draftly-portal-ops backup  --project <demo-id> --key <key file> --out <backup file>
+  draftly-portal-ops backup  --project <id> --key <key file> --out <backup file>
   draftly-portal-ops verify  --key <key file> --in <backup file>
-  draftly-portal-ops restore --project <demo-id> --key <key file> --in <backup file>
-  draftly-portal-ops export  --project <demo-id> --dataset <version> --out <directory> [--include-drafts]
-  draftly-portal-ops admin grant|revoke --project <demo-id> (--uid <uid> | --email <email>)
+  draftly-portal-ops restore --project <id> --key <key file> --in <backup file>
+  draftly-portal-ops export  --project <id> --dataset <version> --out <directory> [--include-drafts]
+  draftly-portal-ops admin grant|revoke --project <id> (--uid <uid> | --email <email>)
+  draftly-portal-ops relink  --project <id> (--from-uid <uid> | --from-email <email>) (--to-uid <uid> | --to-email <email>)
   draftly-portal-ops dataset prepare --out <directory>
-  draftly-portal-ops dataset import  --project <demo-id> --in <directory>
-  draftly-portal-ops dataset verify  --project <demo-id> --in <directory>
-  draftly-portal-ops demo-seed --project <demo-id> [--in <dataset directory>]
+  draftly-portal-ops dataset import  --project <id> --in <directory>
+  draftly-portal-ops dataset verify  --project <id> --in <directory>
+  draftly-portal-ops demo-seed --project <id> [--in <dataset directory>]
 
 Backups, exports, keys and dataset artifacts must be written outside any Git work tree.
 demo-seed prepares the dataset into a temporary directory unless --in is given.
-Account commands also need FIREBASE_AUTH_EMULATOR_HOST (local Auth emulator only).`;
+Emulator: set FIRESTORE_EMULATOR_HOST (and FIREBASE_AUTH_EMULATOR_HOST for account commands); the
+project must start with demo-.
+Live project: add --live --confirm-project <id>. The project must be an alias in .firebaserc, no
+emulator variable may be set, and credentials come from Application Default Credentials.
+demo-seed never runs on a live project.`;
 
 const summary = (m: ReturnType<typeof prepareDataset>) => ({
   datasetVersion: m.datasetVersion,
@@ -48,6 +55,8 @@ async function main(argv: string[]): Promise<void> {
     args: rest,
     options: {
       project: { type: 'string' },
+      live: { type: 'boolean', default: false },
+      'confirm-project': { type: 'string' },
       key: { type: 'string' },
       in: { type: 'string' },
       out: { type: 'string' },
@@ -55,6 +64,10 @@ async function main(argv: string[]): Promise<void> {
       uid: { type: 'string' },
       email: { type: 'string' },
       'include-drafts': { type: 'boolean', default: false },
+      'from-uid': { type: 'string' },
+      'from-email': { type: 'string' },
+      'to-uid': { type: 'string' },
+      'to-email': { type: 'string' },
     },
     strict: true,
   });
@@ -63,6 +76,11 @@ async function main(argv: string[]): Promise<void> {
     if (typeof v !== 'string' || !v) throw new OperatorError(`--${name} is required.\n\n${USAGE}`, 'USAGE');
     return v;
   };
+  if (values.live) {
+    if (command === 'demo-seed') throw new OperatorError('demo-seed never runs on a live project.', 'USAGE');
+    authorizeLive(need('project'), values['confirm-project'], firebaseRcProjects());
+    console.error(`LIVE PROJECT: ${values.project}. The Admin SDK bypasses security rules.`);
+  }
   switch (command) {
     case 'keygen':
       console.log(`Key written (key id ${generateKeyFile(need('out'))}). Store it in the team's secret store; without it backups cannot be read.`);
@@ -78,6 +96,19 @@ async function main(argv: string[]): Promise<void> {
       break;
     case 'export':
       console.log(JSON.stringify(await exportResearch({ projectId: need('project'), datasetVersion: need('dataset'), outDir: need('out'), includeDrafts: values['include-drafts'] === true }), null, 2));
+      break;
+    case 'relink':
+      console.log(
+        JSON.stringify(
+          await relinkReviewer({
+            projectId: need('project'),
+            from: { uid: values['from-uid'], email: values['from-email'] },
+            to: { uid: values['to-uid'], email: values['to-email'] },
+          }),
+          null,
+          2,
+        ),
+      );
       break;
     case 'admin': {
       const target = { projectId: need('project'), uid: values.uid, email: values.email };

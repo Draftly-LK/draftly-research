@@ -191,7 +191,7 @@ async function show({
     session.profile(userA.uid, ready("active", "R01"));
   });
   await screen.findByRole("heading", { level: 1, name: "Scenario" });
-  return { router, data, writer, user: userEvent.setup() };
+  return { router, data, writer, session, user: userEvent.setup() };
 }
 
 /** Viewport width for useMediaQuery: wide desktop (three panes) unless a test narrows it. */
@@ -266,6 +266,47 @@ describe("[F-C5][P06-1][FR-012][FR-013] original research content", () => {
     expect(screen.getByText(/Research notes are not shown in this study phase/)).toBeTruthy();
     expect(screen.queryByText(/agent/i)).toBeNull();
     expect(screen.queryByText(/blocker/i)).toBeNull();
+  });
+});
+
+describe("[F-C5][NFR-07] landmarks (Phase 09)", () => {
+  it("every named landmark on the page has its own name, so screen reader users can tell them apart", async () => {
+    await show();
+    const names = ["region", "complementary", "navigation"].flatMap((role) =>
+      screen
+        .getAllByRole(role)
+        .map((el) => `${role}:${el.getAttribute("aria-label") ?? el.getAttribute("aria-labelledby") ?? ""}`),
+    );
+    const resolved = names.map((n) => {
+      const [role, label] = n.split(":") as [string, string];
+      const byId = document.getElementById(label);
+      return `${role}:${byId ? byId.textContent : label}`;
+    });
+    expect(new Set(resolved).size).toBe(resolved.length);
+    expect(screen.getByRole("region", { name: "Question and review" })).toBeTruthy();
+  });
+});
+
+describe("[F-C5][NFR-12][S11] markup in research text is shown as text (Phase 09)", () => {
+  it("HTML in the scenario and in statute text never becomes elements or runs script", async () => {
+    const payload = '<img src=x onerror="window.__xss=1"><script>window.__xss=2</script>';
+    const original = QUESTION.background;
+    QUESTION.background = `Scenario ${payload}`;
+    const base = fakeCorpus();
+    const corpus: CorpusSource = {
+      ...base,
+      getSection: async (v, id) => ({ ...(await base.getSection(v, id)), body: `Section ${payload}` }),
+    };
+    try {
+      const { user } = await show({ corpus });
+      expect(screen.getByText(`Scenario ${payload}`)).toBeTruthy();
+      await user.click(within(citations()).getByRole("button", { name: "Prevention of Frauds Ordinance s. 3" }));
+      expect((await screen.findByTestId("section-body")).textContent).toContain(payload);
+      expect(document.querySelector("img[src='x'], script:not([src])")).toBeNull();
+      expect((window as unknown as { __xss?: number }).__xss).toBeUndefined();
+    } finally {
+      QUESTION.background = original;
+    }
   });
 });
 
@@ -482,6 +523,33 @@ describe("[F-C5][P07][FR-020 to FR-024] statute source viewer", () => {
     expect(screen.getByTestId("section-body").querySelector("mark")).toBeNull();
   });
 
+  it("[FR-024][U-U7] a late answer for an earlier citation never replaces the section now open (Phase 09)", async () => {
+    const base = fakeCorpus();
+    let releaseS2: () => void = () => undefined;
+    const slowS2 = new Promise<void>((resolve) => {
+      releaseS2 = resolve;
+    });
+    const corpus: CorpusSource = {
+      ...base,
+      getSection: async (v, id) => {
+        if (id === "ACT1/s2") await slowS2;
+        return base.getSection(v, id);
+      },
+    };
+    const { user } = await show({ corpus });
+    await user.click(within(citations()).getByRole("button", { name: "Prevention of Frauds Ordinance s. 2" }));
+    await user.click(await screen.findByRole("button", { name: "Back to citations" }));
+    await user.click(within(citations()).getByRole("button", { name: "Prevention of Frauds Ordinance s. 3" }));
+    expect(await screen.findByRole("heading", { name: "s. 3 · Witnesses" })).toBeTruthy();
+    await act(async () => {
+      releaseS2();
+      await slowS2;
+    });
+    expect(screen.getByRole("heading", { name: "s. 3 · Witnesses" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "s. 2 · Sale of land" })).toBeNull();
+    expect(screen.getByTestId("section-body").textContent).toContain("A witness and a witness.");
+  });
+
   it("[FR-024] a load failure offers Retry and Back", async () => {
     const { user } = await show({ corpus: fakeCorpus(true) });
     await user.click(within(citations()).getByRole("button", { name: "Prevention of Frauds Ordinance s. 2" }));
@@ -508,5 +576,104 @@ describe("[F-C5][P06-3][FR-015] narrow layouts", () => {
     expect((screen.getByLabelText("Suggestion or unresolved issue") as HTMLTextAreaElement).value).toBe(
       "Kept while drawers move.",
     );
+  });
+});
+
+describe("[F-C5][P06-3][FR-015] 1040 to 1279 px: the queue is a 56 px rail (Phase 09)", () => {
+  it("shows the rail with progress, opens the list as a drawer from it, and keeps the citations inline", async () => {
+    viewport = 1100;
+    const { user } = await show();
+    const rail = screen.getByRole("navigation", { name: "Question list" });
+    expect(screen.getByRole("complementary", { name: "Citations and sources" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Citations" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Questions" })).toHaveLength(1);
+    const open = within(rail).getByRole("button", { name: "Questions" });
+    expect(open.getAttribute("aria-expanded")).toBe("false");
+    expect(rail.textContent).toMatch(/\d+\/\d+/);
+    await user.selectOptions(screen.getByLabelText("Verdict"), "Unsure");
+    await user.type(screen.getByLabelText("Suggestion or unresolved issue"), "Kept beside the rail.");
+    await user.click(open);
+    const list = await screen.findByRole("dialog", { name: "Question list" });
+    await user.click(within(list).getByRole("button", { name: "Close" }));
+    expect((screen.getByLabelText("Suggestion or unresolved issue") as HTMLTextAreaElement).value).toBe(
+      "Kept beside the rail.",
+    );
+  });
+});
+
+// Phase 08 security review: losing access while the question is open (ST-A3, ST-A6; SECURITY.md S30).
+describe("[F-C5][ST-A6][ST-A3][S30] lost access removes research content and keeps only the reviewer's input", () => {
+  const RESTRICTED = [
+    "Can the buyer rescind the sale?",
+    "A sold land to B by a notarially executed deed.",
+    "Two witnesses are required.",
+  ];
+
+  async function withUnsavedNote() {
+    const ctx = await show();
+    await ctx.user.selectOptions(screen.getByLabelText("Verdict", { exact: true }), "Unsure");
+    await ctx.user.type(
+      screen.getByLabelText("Suggestion or unresolved issue", { exact: true }),
+      "Witness rule unclear",
+    );
+    return ctx;
+  }
+
+  it("revoked with unsaved text: question, facts, claims and citations disappear; the text can be copied", async () => {
+    const { data, writer } = await withUnsavedNote();
+    const saves = writer.save.mock.calls.length;
+    act(() => data.emitAssignments([{ ...ownAssignment(), active: false }]));
+    await screen.findByText("This question is no longer assigned to you. Your saved work is kept.");
+    for (const text of RESTRICTED) expect(screen.queryByText(text, { exact: false })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Scenario" })).toBeNull();
+    expect(screen.queryByText("Prevention of Frauds Ordinance s. 2", { exact: false })).toBeNull();
+    const copy = screen.getByLabelText("Everything you entered, as plain text");
+    expect((copy as HTMLTextAreaElement).value).toContain("Witness rule unclear");
+    expect((copy as HTMLTextAreaElement).value).toContain("Verdict: Unsure");
+    expect(
+      (screen.getByLabelText("Suggestion or unresolved issue", { exact: true }) as HTMLTextAreaElement).value,
+    ).toBe("Witness rule unclear");
+    expect((screen.getByLabelText("Verdict", { exact: true }) as HTMLSelectElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Submit review" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("link", { name: "Back to your reviews" })).toBeTruthy();
+    expect(writer.save.mock.calls.length).toBe(saves);
+    expect(writer.submit).not.toHaveBeenCalled();
+  });
+
+  it("suspended with unsaved text: the same reduced view, pointing to the account status", async () => {
+    const { session } = await withUnsavedNote();
+    act(() => session.profile(userA.uid, ready("suspended", "R01")));
+    await screen.findByText("Your access has been paused. Nothing more can be saved.");
+    for (const text of RESTRICTED) expect(screen.queryByText(text, { exact: false })).toBeNull();
+    expect(screen.getByRole("link", { name: "See your account status" })).toBeTruthy();
+    expect((screen.getByLabelText("Everything you entered, as plain text") as HTMLTextAreaElement).value).toContain(
+      "Witness rule unclear",
+    );
+  });
+
+  it("assignment listener refused, then suspended (offline suspension, F-E38): the text is kept, nothing saved", async () => {
+    const { data, session, writer } = await withUnsavedNote();
+    const saves = writer.save.mock.calls.length;
+    act(() => data.failAssignments("permission-denied"));
+    await screen.findByText("Your access to this question could not be confirmed. Nothing more can be saved here.");
+    for (const text of RESTRICTED) expect(screen.queryByText(text, { exact: false })).toBeNull();
+    expect((screen.getByLabelText("Everything you entered, as plain text") as HTMLTextAreaElement).value).toContain(
+      "Witness rule unclear",
+    );
+    act(() => session.profile(userA.uid, ready("suspended", "R01")));
+    await screen.findByText("Your access has been paused. Nothing more can be saved.");
+    expect((screen.getByLabelText("Everything you entered, as plain text") as HTMLTextAreaElement).value).toContain(
+      "Witness rule unclear",
+    );
+    expect(writer.save.mock.calls.length).toBe(saves);
+    expect(writer.submit).not.toHaveBeenCalled();
+  });
+
+  it("revoked with nothing unsaved: no copy box, and the question content is gone too", async () => {
+    const { data } = await show();
+    act(() => data.emitAssignments([{ ...ownAssignment(), active: false }]));
+    await screen.findByText("This question is no longer assigned to you. Your saved work is kept.");
+    expect(screen.queryByLabelText("Everything you entered, as plain text")).toBeNull();
+    for (const text of RESTRICTED) expect(screen.queryByText(text, { exact: false })).toBeNull();
   });
 });

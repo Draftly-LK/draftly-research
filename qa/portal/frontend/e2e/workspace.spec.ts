@@ -11,6 +11,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { ops, signIn as emulatorSignIn, signOutViaMenu } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
+// Desktop baseline: with the sidebar expanded (248 px), the evidence pane is inline from 1288 px, so
+// the 1280 px default would open it as a drawer (that layout is covered by F-E34 and F-E44).
+test.use({ viewport: { width: 1440, height: 900 } });
 
 const REPO = fileURLToPath(new URL("../../../../", import.meta.url));
 const V = "sqa1-46b358e129bd-f119236b806f-g1";

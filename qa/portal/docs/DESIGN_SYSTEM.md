@@ -25,7 +25,7 @@ time or run time.
 | Button, field and status conventions | `components/ui/button.tsx`, `field.tsx`, `status-chip.tsx`, `status-badge.tsx` | Visual rules re-implemented on shadcn/ui primitives (§6); no code copied wholesale |
 | Navy backdrop (gradient plus parcel texture) | `components/shell/navy-backdrop.tsx`, platform `CLAUDE.md` design rules | Re-created from the written rule for the sign-in panel and admin sidebar only (§7.3) |
 | UI rules (status never colour alone, icon sizes, no zinc or slate greys, allowed gradients) | Platform `CLAUDE.md`, "Design system (enforced, not advisory)" | Adopted as rules for the portal (§8) |
-| Logo marks `frontend/public/images/logo-mark-*.png` | No licence note found | **Not used until D10 is approved.** A text wordmark is used instead (§7.4). |
+| Logo marks `frontend/public/images/logo-mark-*.png` | No licence note found | Used from the UI enhancement (2026-12-06) at the project lead's direction, as re-centred web copies `brand-mark-*.png` (§7.4). **D10 owner confirmation is still outstanding.** |
 | `landing-page/` (all tokens, fonts, images, scripts) | A scraped copy of a third-party site | **Excluded entirely** (R12) |
 | Aceternity effects, Clerk, next-intl, zustand, Tiptap, Next.js | Platform runtime dependencies | Not used; the portal needs none of them |
 
@@ -240,11 +240,12 @@ A lint check in Phase 04 fails the build on any shadcn token class or bare
 
 | Component | Purpose |
 | --- | --- |
-| `PublicLayout` | Landing and sign-in. Light canvas; navy panel only on sign-in. |
+| `PublicLayout` | Landing and sign-in, split screen: law photograph under a navy overlay with the brand and headline (58%), sign-in panel on the light canvas (42%). Below 1024px the image is a band above the panel. |
 | `AccessLayout` | Pending, suspended, denied, session and error pages: centred card, no navigation into restricted areas |
-| `ReviewerShell` | 56px top bar: wordmark; links to Dashboard, History and Guide; save-status slot; account menu. Full-height content area for the workspace. |
+| `AppShell` (`app-shell.tsx`) | Every signed-in page, reviewer and admin: `Sidebar`, a sticky 56px header with breadcrumbs (`crumbsFor`), and the page. Below 1024px the header has an "Open navigation" button and the navigation is a left drawer. |
+| `Sidebar` (`sidebar.tsx`) | Navy navigation, 248px expanded and 64px collapsed. Brand row (logo and collapse button) aligned with the header; "Workspace" and "Administration" groups; account menu at the bottom; tooltips when collapsed. The choice is kept in `localStorage` (`draftly.sidebar`). `SidebarInsetContext` gives the workspace the sidebar width for its breakpoints. |
 | `WorkspaceLayout` | Three panes (queue, reading, evidence) with independent scrolling, a skip link, and drawers below the breakpoints |
-| `AdminShell` | Navy sidebar (244px; drawer below 1024px) with Dashboard, Reviewers, Assignments and Exports; page header band |
+| `AdminLayout` | Admin backend provider and the 1240px page container. Admin sections are links in the shared `Sidebar`. |
 | `PageHeader` | `bg-surface` band, serif `text-3xl` title, `max-w-3xl` description (platform `page-header.tsx`) |
 | `SaveStatus` | Autosave state (§9): icon plus text, `aria-live="polite"` |
 
@@ -276,23 +277,30 @@ A lint check in Phase 04 fails the build on any shadcn token class or bare
 
 A navy surface is a diagonal gradient (`#1B3156`, then `#0F1F38`, then
 `#0B1628`) under a faint parcel-line texture: white lines at 7%, one inline
-SVG, never tiled. It is used only for the sign-in panel and the admin
-sidebar. Text on it uses `--on-dark`, which is 11.9:1 even on the lightest
+SVG, never tiled. It is used for the signed-in sidebar and its
+drawer (a vertical gradient from `navy-800` to `navy-950`, no texture) and,
+as an overlay on the photograph, for the left side of the public pages. Text on it uses `--on-dark`, which is 11.9:1 even on the lightest
 gradient stop. The portal re-creates this from the platform's written rule
 rather than copying the component; the source is credited in a code
 comment (draftly-platform is Apache-2.0).
 
-### 7.4 Brand without logos (D10 pending)
+### 7.4 Brand marks (D10 owner confirmation outstanding)
 
-- **Wordmark:** the text "Draftly" in Source Serif 4 at weight 600, a thin
-  divider, and "Research" in Plex at 500 in `--muted-ink`. This is the same
-  structure as the legacy masthead ("D", Draftly, Research), without image
-  assets.
+- **Logo mark:** `assets/brand-mark-blue.png` on light surfaces and
+  `brand-mark-white.png` on navy. They are 256×256 copies of the supplied
+  `logo-mark-*.png`, centred on the mark's visual centre so it sits in the
+  middle of round and square slots. The originals stay out of the
+  repository. Provenance is in `frontend/src/assets/README.md`.
+- **Wordmark:** the logo mark, the text "Draftly" in Source Serif 4 at
+  weight 600, a thin divider, and "Research" in Plex at 500 in
+  `--muted-ink`.
+- **Hero photograph:** `assets/hero-law-960.webp` and `hero-law-1920.webp`
+  (served with `srcset`), web copies of an image supplied by the project
+  team. Its licence is not yet recorded.
+- **Google mark:** `assets/google-g.svg` on the sign-in button, kept as an
+  asset so brand colours stay out of component code (§8).
 - **Favicon:** a generated monogram "D" in `--navy-900` on `--canvas`,
   created for the portal rather than copied from draftly-platform.
-- **If D10 is approved,** `logo-mark-*.png` replaces the monogram in the
-  wordmark slot, and the asset is recorded in `assets/README.md` with its
-  approval.
 
 ### 7.5 Print
 

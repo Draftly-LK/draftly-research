@@ -16,6 +16,7 @@ import { SessionProvider } from "./session/session-provider";
 vi.mock("@/lib/auth", () => ({
   signInWithGoogle: vi.fn(async () => ({ ok: true })),
   completeRedirectSignIn: vi.fn(async () => ({ ok: true })),
+  redirectPending: () => false,
 }));
 
 vi.mock("@/lib/firestore/datasets-repo", () => ({
@@ -93,10 +94,10 @@ const at = (router: ReturnType<typeof createMemoryRouter>) =>
 
 describe("[F-C1] direct URL access by role", () => {
   const cases: Array<[Role, string, string, string]> = [
-    ["signed-out", "/review", "/sign-in?next=%2Freview", "Sign in"],
-    ["signed-out", "/admin", "/sign-in?next=%2Fadmin", "Sign in"],
-    ["signed-out", "/account", "/sign-in?next=%2Faccount", "Sign in"],
-    ["signed-out", "/access", "/sign-in?next=%2Faccess", "Sign in"],
+    ["signed-out", "/review", "/sign-in?next=%2Freview", "Welcome to Draftly."],
+    ["signed-out", "/admin", "/sign-in?next=%2Fadmin", "Welcome to Draftly."],
+    ["signed-out", "/account", "/sign-in?next=%2Faccount", "Welcome to Draftly."],
+    ["signed-out", "/access", "/sign-in?next=%2Faccess", "Welcome to Draftly."],
     ["pending", "/review", "/access", "Waiting for approval"],
     ["pending", "/admin", "/access", "Waiting for approval"],
     ["pending", "/account", "/access", "Waiting for approval"],
@@ -195,6 +196,16 @@ describe("[F-C1] question routes need an active assignment (ST-A4, FR-010)", () 
       await screen.findByText(/This question is no longer assigned to you. Your saved work is kept./),
     ).toBeTruthy();
     expect(at(router)).toBe(q("M001-Q01"));
+    expect((screen.getByRole("button", { name: "Submit review" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("[S30] the assignment listener refused while the question is open keeps it on screen, locked", async () => {
+    const { router, data } = await open(q("M001-Q01"), "reviewer", [assignment("M001-Q01")]);
+    await screen.findByRole("heading", { level: 1, name: "Scenario" });
+    await act(async () => data.failAssignments("permission-denied"));
+    expect(await screen.findByText(/Your access to this question could not be confirmed./)).toBeTruthy();
+    expect(at(router)).toBe(q("M001-Q01"));
+    expect(screen.queryByRole("heading", { name: "Scenario" })).toBeNull();
     expect((screen.getByRole("button", { name: "Submit review" }) as HTMLButtonElement).disabled).toBe(true);
   });
 

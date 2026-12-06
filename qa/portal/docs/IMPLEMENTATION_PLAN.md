@@ -24,9 +24,9 @@ differently; its phases map onto these.
 | 04 Frontend project initialization | `frontend` workspace, design system, routing, session lifecycle, lint, typecheck, CI | All gates pass (`PHASE_04_REPORT.md` §5) | NFR-09 | Approved 2026-12-06 |
 | 05 Landing page and Google authentication | Landing, sign-in, access states, admin claim script | T1–T3 in CI; account-switch test | FR-001–FR-006 | Approved 2026-12-06 (`PHASE_05_REPORT.md`) |
 | 06 Research dataset integration | Import script, dataset versioning, corpus delivery (D1) | Import idempotent; counts and hashes verified | FR-044, FR-045 | Approved 2026-12-06 (`PHASE_06_REPORT.md`). Corpus stays in Firestore until D1 is decided. |
-| 07 Lawyer annotation workspace | Queue, reading pane, evidence, review controls, autosave (D3), submit | T4–T11 plus UI tests | FR-010–FR-038 | Delivered 2026-12-06 (`PHASE_07_REPORT.md`); awaiting approval. Includes option B for admin revocation. |
-| 08 Administration and research exports | Approvals, assignments, progress, export UI over the POC-B scripts | Reconciliation with fixtures | FR-040–FR-047 | Not started |
-| 09 Production quality and security testing | End-to-end, accessibility, performance, CSP, secret scan | All P0 criteria evidenced | §10, NFR-05, NFR-07, NFR-12 | Not started |
+| 07 Lawyer annotation workspace | Queue, reading pane, evidence, review controls, autosave (D3), submit | T4–T11 plus UI tests | FR-010–FR-038 | Approved 2026-12-06 (`PHASE_07_REPORT.md`), including option B for admin revocation. |
+| 08 Administration and research exports | Approvals, assignments, progress, export UI over the POC-B scripts | Reconciliation with fixtures | FR-040–FR-047 | Approved 2026-12-06 (`PHASE_08_REPORT.md`). Exports CLI only (D11). `relink` built in Phase 09. |
+| 09 Production quality and security testing | End-to-end, accessibility, performance, CSP, secret scan | All P0 criteria evidenced | §10, NFR-05, NFR-07, NFR-12 | Delivered 2026-12-06 (`PHASE_09_REPORT.md`); awaiting approval. Not all P0 criteria can be evidenced without the cloud project (report §11). |
 | 10 Firebase deployment | Controlled project, rules and hosting deploy, runbooks, R10 check | Deployment test; restore drill; named owner | NFR-01, NFR-10, NFR-11 | Not approved |
 | 11 Lawyer pilot and evaluation | Controlled pilot | SRS §10 pilot exit | — | Not approved |
 
@@ -62,7 +62,7 @@ Each task maps to the page acceptance criteria (AC) in
 | 05 | Operator script `set-admin` (custom claim), emulator only until Phase 10 | Claim visible to the guard | T1 |
 | 06 | Import script from `build.py` output (DATABASE_DESIGN §6); `CorpusSource` with the Firestore fallback (and static output if D1 is approved) | Import idempotent; counts and hashes verified | FR-044, FR-045 |
 | 07 | `ReviewerDataProvider`, P05, P06, P07, P08, P09, P10; `useReviewEditor` and autosave scheduler | P05–P10 AC | U-U1–U-U7, U-E4–U-E6, U-E8–U-E10, U-R1 |
-| 08 | P12–P14 (and P15 per D11); `relink` script (ADR-012 §14.2) | P12–P15 AC | U-E11, U-E12 |
+| 08 | P12–P17 and the P09-3 own export; P15 as a CLI guide (D11). `relink` script (ADR-012 §14.2) still to do: it must also move the `reviewerIds/` registry entry. | P12–P17 AC | U-E11, U-E12 (as F-E35 to F-E41) |
 | 09 | Accessibility, browser and performance passes; CSP; secret and bundle scans | All P0 AC evidenced | U-A1–U-A5, NFR-05, NFR-12 |
 
 Phase 10 is blocked until all of these are in place:

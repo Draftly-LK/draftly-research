@@ -589,7 +589,9 @@ Dependency rules, enforced by an ESLint import-boundary rule in Phase 04:
      `/denied`.
   4. `RequireAssignment`: the question is in the live active-assignment
      set; otherwise `/denied`. A question revoked while it is open stays on
-     screen read-only (ST-A6); a fresh visit is denied.
+     screen read-only (ST-A6); a fresh visit is denied. Since Phase 08 an
+     open question also stays when the assignment listener is refused; the
+     workspace then shows the reduced lost-access view (SECURITY.md S30).
 - **Guards are only for the user experience.** Firestore rules remain the
   security boundary. A guard bypassed in the browser still meets
   `permission-denied`.
@@ -653,7 +655,7 @@ tested with a fake clock and a fake writer (F-U6).
 | `assignmentsRepo` | `watchMine(v)`; admin: `assign()` (one batch: assignment plus audit), `revoke()` | T1, T2, T11 |
 | `reviewsRepo` | `watchMine(v)` (in `reviewer-backend`, with the full stored body and the pending-write flag), `saveDraft(meta, body, revision, create)` (create: full document; update: state, revision, body fields and `updatedAt`), `submitReview(...)` (batch: review plus `audit/submit__{aid}`), `readReviewFromServer(meta)` (idempotent-submit check). Built in Phase 07 as `lib/firestore/reviews-repo.ts`. | T4–T11, F-I3 |
 | `datasetsRepo` | `getDataset(v)`, `getQuestion(v, qid)` | T2, T3 |
-| `adminRepo` | `countBy(...)` aggregations, `listUsers(status)`, `approve()`, `suspend()`, `reactivate()` (batches with audit) | T1, T2 |
+| `adminRepo` | Built in Phase 08 as `lib/firestore/admin-repo.ts` behind the `AdminBackend` interface (`lib/admin/backend.ts`): `listUsers`, `listDatasets`, `progress` and `coverage` (`count()` aggregations), `questionPage` and `auditPage` (50 per page, cursor), `preview`, `assign` and `revoke` (one batch each with the audit event; a refused write is re-read from the server and reported as skipped when it was already done), `assignmentsOf`, `changeAccount` (server re-read and stale check, pseudonym checks, then user plus registry plus audit with `detail` in one batch) | T19 (administration), F-I4 |
 | `corpusSource` | `getInstrument(v, actId)`, `getSection(v, sectionId)`: static file (D1) or Firestore documents (fallback, built in Phase 06) | T16, T17 |
 
 - Converters validate every document read with Zod schemas from
@@ -700,12 +702,39 @@ tested with a fake clock and a fake writer (F-U6).
   - **Immutable data:** never invalidated within a dataset version. A new
     active version changes the query keys.
   - **Live data:** kept current by the listeners. There is no polling.
-  - **Admin counts:** refreshed on demand only.
+  - **Admin counts:** refreshed on demand only (Refresh button,
+    `staleTime: Infinity` under `["admin", ...]` keys). Measured in F-I4:
+    an overview refresh is 5 + 4 per reviewer aggregation reads (21 for
+    the demo's 4 reviewers); coverage of 50 questions is 150 reads; an
+    approval is 3 writes, an assignment 2, a revocation 2.
+  - **Lost access (Phase 08):** `AccessCleanup` removes cached queries the
+    account may no longer read: `["admin", ...]` when admin rights end,
+    the question document when its assignment is revoked, everything when
+    the account stops being active (SECURITY.md S30).
 - **Sign-out:** unsubscribe all listeners, `queryClient.clear()`, reset
   the editor reducers, `terminate(firestore)`, then `signOut()`. An E2E test
   covers the A-then-B account switch (U-E7).
 - **Prefetch:** none at first. Adding a next-question prefetch must be
   justified by measured latency (NFR-05) against its read cost.
+
+### 13.5A Administration (Phase 08)
+
+- `/admin` is lazily loaded (a layout chunk and one chunk per page): `AdminLayout` (sidebar at 1024 px and wider,
+  a drawer below) with Overview, Reviewers, Assignments, Datasets, Audit
+  history and Exports as child routes. The chosen dataset is in
+  `?dataset=` and the chosen reviewer in `?reviewer=`.
+- Pages depend on the `AdminBackend` interface, provided by
+  `AdminBackendProvider` (which lazy-loads the Firestore implementation)
+  or replaced in tests by `test/fake-admin-backend.ts`.
+- Batch assignment is sequential, one batch per question, with progress,
+  Stop and a final summary of assigned, skipped and failed items. Each
+  write is independent, so a failure part-way leaves a consistent state
+  and the summary says what to retry. Up to 144 questions per run.
+- Exports stay the operator CLI (D11). The Exports page shows the command
+  and the counts. The reviewer self-export on `/history` builds the legacy
+  JSON and CSV in the browser from the reviewer's own submitted reviews
+  with the same `contract` functions as the CLI, so the files are equal
+  byte for byte (F-U10, F-E41).
 
 ### 13.6 Build, hosting and security headers
 
@@ -718,7 +747,10 @@ tested with a fake clock and a fake writer (F-U6).
     pop-up helper)
   - `connect-src` for the Firestore, Identity Toolkit and Secure Token
     endpoints
-  - `frame-src` for the project's auth domain and `accounts.google.com`
+  - `frame-src 'self'` and `https://*.firebaseapp.com` (the auth iframe).
+    As built in Phase 09, `accounts.google.com` is not framed: the Google
+    page opens in the sign-in pop-up window. Confirm with real Google
+    sign-in on the controlled project (§14.3).
   - `font-src 'self'`, `img-src 'self' data:`, `frame-ancestors 'none'`
 - **Auth domain:** set `authDomain` to the Hosting domain. Browsers that
   partition third-party storage break redirect sign-in otherwise. Verify on
@@ -783,7 +815,7 @@ protection:
 
 | Situation | Procedure | Who | Audit |
 | --- | --- | --- | --- |
-| Reviewer loses access to their Google account | 1. Admin suspends the old account. 2. The reviewer signs in with a new account, which arrives as pending. 3. The operator runs `relink` (Phase 08 script). `relink` copies the pseudonymous `reviewerId` to the new account, moves active assignments and drafts to new assignment keys, and leaves submitted reviews immutable under the old UID; exports group by `reviewerId`, so the work stays together. 4. Admin approves. | Admin, operator | `user` events plus a `relink` event |
+| Reviewer loses access to their Google account | 1. Admin suspends the old account. 2. The reviewer signs in with a new account, which arrives as pending. 3. The operator runs `relink` (built in Phase 09; `docs/guides/operator-guide.md`). `relink` copies the pseudonymous `reviewerId` to the new account, moves active assignments and drafts to new assignment keys, and leaves submitted reviews immutable under the old UID; exports group by `reviewerId`, so the work stays together. 4. Admin approves. | Admin, operator | `user` events plus a `relink` event |
 | Reviewer account suspected compromised | Suspend at once; it takes effect on the next request (rules read status). Revoke sessions from the Google account side. Review the audit events and that reviewer's recent drafts. | Admin | `user` event |
 | Admin account compromised | Operator removes the `admin` claim and suspends the account. Review audit events since the suspected time. Rotate operator credentials if they could be affected. | Operator | `user` event; incident note |
 | Accidental suspension | Admin reactivates (`statusRevision + 1`). Drafts and submissions are untouched. | Admin | `user` event |

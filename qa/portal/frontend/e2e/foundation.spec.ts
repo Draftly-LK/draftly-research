@@ -2,17 +2,22 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test("[F-E1][P01-1][FR-001] landing renders with no Firestore request", async ({ page }) => {
+test("[F-E1][P01-1][FR-001] landing renders with no Firestore or Google sign-in request", async ({ page }) => {
   const firestoreRequests: string[] = [];
+  const googleRequests: string[] = [];
   page.on("request", (r) => {
     const url = r.url();
     if (url.includes(":8080") || url.includes("firestore.googleapis.com")) firestoreRequests.push(url);
+    // The landing page shares the sign-in panel but must not load Google's auth iframe until asked.
+    if (url.includes("apis.google.com") || url.includes("/__/auth/iframe")) googleRequests.push(url);
   });
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Expert review of statutory answers" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Welcome to Draftly." })).toBeVisible();
+  await expect(page.getByText("Building trust in legal intelligence.")).toBeVisible();
   await expect(page.getByText(/does not give legal advice/)).toBeVisible();
   await page.waitForLoadState("networkidle");
   expect(firestoreRequests).toEqual([]);
+  expect(googleRequests).toEqual([]);
 });
 
 test("[F-E2][NFR-07] landing and 404 have no serious or critical axe violations", async ({ page }) => {

@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Draftly legal QA review portal: Firestore Security Rules.
-// Phase 02 POC-A. Provisional until the architecture decision is approved.
+// Phase 02 POC-A baseline, extended in Phases 05 to 08 (see ARCHITECTURE.md and SECURITY.md).
 // Design: qa/portal/docs/DATABASE_DESIGN.md and SECURITY.md.
 //
 // Rules cannot loop, so per-citation checks use set algebra over map keys,
@@ -97,13 +97,28 @@ service cloud.firestore {
           && idList([q.datasetVersion, q.questionId]);
       }
 
+      // Admin account changes (Phase 08, P13): approve (pending -> active), suspend, reactivate.
+      // - Never the admin's own account, and never an operator-managed admin account (adminRole):
+      //   admins cannot lock each other out, and reactivation can never restore admin rights.
+      // - The status must really change, and only to active or suspended.
+      // - An active account needs a pseudonymous reviewerId (exports refuse accounts without one).
+      // - A newly set reviewerId must be claimed in reviewerIds/{id} in the same batch, so two
+      //   concurrent approvals can never give two accounts the same pseudonym.
       function adminUpdateOk() {
         let d = request.resource.data;
-        return changed().hasOnly(['status', 'reviewerId', 'statusRevision'])
-          && d.status in ['pending', 'active', 'suspended']
-          && d.statusRevision == resource.data.statusRevision + 1
-          && (!('reviewerId' in resource.data) || d.reviewerId == resource.data.reviewerId)
+        let before = resource.data;
+        return uid != request.auth.uid
+          && before.get('adminRole', false) != true
+          && !('relinkedTo' in before)
+          && changed().hasOnly(['status', 'reviewerId', 'statusRevision'])
+          && d.status in ['active', 'suspended']
+          && d.status != before.status
+          && d.statusRevision == before.statusRevision + 1
+          && (!('reviewerId' in before) || d.reviewerId == before.reviewerId)
+          && (d.status != 'active' || 'reviewerId' in d)
           && (!('reviewerId' in d) || (d.reviewerId is string && d.reviewerId.matches('[A-Z0-9-]{1,16}')))
+          && (('reviewerId' in before) || !('reviewerId' in d)
+              || getAfter(/databases/$(database)/documents/reviewerIds/$(d.reviewerId)).data.uid == uid)
           && existsAfter(/databases/$(database)/documents/audit/$('user__' + uid + '__' + string(d.statusRevision)));
       }
 
@@ -113,6 +128,20 @@ service cloud.firestore {
       allow update: if (signedIn() && request.auth.uid == uid && ownerUpdateOk())
         || (isAdmin() && adminUpdateOk());
       allow delete: if false;
+    }
+
+    // ---------- reviewer ID registry (Phase 08) ----------
+    // One document per pseudonym, created in the same batch that first sets users/{uid}.reviewerId.
+    // A create on an existing ID is an update, which is denied: the pseudonym stays unique.
+    match /reviewerIds/{rid} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.keys().hasAll(['uid'])
+        && request.resource.data.uid is string
+        && !('reviewerId' in get(/databases/$(database)/documents/users/$(request.resource.data.uid)).data)
+        && getAfter(/databases/$(database)/documents/users/$(request.resource.data.uid)).data.get('reviewerId', '') == rid;
+      allow update, delete: if false;
     }
 
     // ---------- frozen research data (written only by the operator import) ----------
@@ -155,12 +184,16 @@ service cloud.firestore {
         let d = request.resource.data;
         let q = get(/databases/$(database)/documents/datasets/$(d.datasetVersion)/questions/$(d.questionId)).data;
         let ds = get(/databases/$(database)/documents/datasets/$(d.datasetVersion)).data;
-        return d.keys().hasOnly(['uid', 'datasetVersion', 'questionId', 'guidelineVersion', 'citationIds', 'active', 'assignedBy', 'assignedAt'])
+        // matter and order (Phase 09) are optional copies of the question's own values, so the
+        // reviewer's own export can place a review whose assignment was later revoked.
+        return d.keys().hasOnly(['uid', 'datasetVersion', 'questionId', 'guidelineVersion', 'citationIds', 'active', 'assignedBy', 'assignedAt', 'matter', 'order'])
           && d.keys().hasAll(['uid', 'datasetVersion', 'questionId', 'guidelineVersion', 'citationIds', 'active', 'assignedBy', 'assignedAt'])
           && aid == d.datasetVersion + '__' + d.questionId + '__' + d.uid
           && ds.state == 'active'
           && d.guidelineVersion == ds.guidelineVersion
           && d.citationIds == q.citationIds
+          && (!('matter' in d) || d.matter == q.matter)
+          && (!('order' in d) || d.order == q.order)
           && get(/databases/$(database)/documents/users/$(d.uid)).data.status == 'active'
           && d.active == true
           && d.assignedBy == request.auth.uid
@@ -290,11 +323,26 @@ service cloud.firestore {
     match /audit/{eventId} {
       function baseOk() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['actor', 'action', 'target', 'at'])
+        return d.keys().hasOnly(['actor', 'action', 'target', 'at', 'detail'])
           && d.keys().hasAll(['actor', 'action', 'target', 'at'])
           && d.actor == request.auth.uid
           && d.at == request.time
-          && d.target is string;
+          && d.target is string
+          && (!('detail' in d) || d.action == 'user');
+      }
+
+      // Optional detail of an account change (Phase 08): the status before and after, both checked
+      // against the users document, and the reason, which a suspension must give.
+      function userDetailOk(d) {
+        let x = d.detail;
+        return !('detail' in d)
+          || (x is map
+              && x.keys().hasOnly(['from', 'to', 'reason'])
+              && x.keys().hasAll(['from', 'to'])
+              && x.from == get(/databases/$(database)/documents/users/$(d.target)).data.status
+              && x.to == getAfter(/databases/$(database)/documents/users/$(d.target)).data.status
+              && (!('reason' in x) || (x.reason is string && x.reason.size() <= 500))
+              && (x.to != 'suspended' || ('reason' in x && nonBlank(x.reason))));
       }
 
       function submitEventOk() {
@@ -317,6 +365,7 @@ service cloud.firestore {
                 && get(/databases/$(database)/documents/assignments/$(d.target)).data.active == true
                 && getAfter(/databases/$(database)/documents/assignments/$(d.target)).data.active == false)
               || (d.action == 'user'
+                && userDetailOk(d)
                 && get(/databases/$(database)/documents/users/$(d.target)).data.statusRevision
                      != getAfter(/databases/$(database)/documents/users/$(d.target)).data.statusRevision
                 && eventId == 'user__' + d.target + '__'

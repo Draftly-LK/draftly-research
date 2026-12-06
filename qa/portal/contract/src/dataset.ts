@@ -194,6 +194,9 @@ export const assignmentDocSchema = z.object({
   active: z.boolean(),
   assignedBy: z.string(),
   assignedAt: z.unknown(),
+  /** Copies of the question's matter and dataset position (Phase 09; absent on older assignments). */
+  matter: idSchema.optional(),
+  order: z.number().int().nonnegative().optional(),
 });
 export type AssignmentDoc = z.infer<typeof assignmentDocSchema>;
 

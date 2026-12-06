@@ -53,15 +53,61 @@ Acceptance criteria (AC) are numbered per page and map to SRS IDs.
 | P13 | `/admin/reviewers` | Reviewer approval and suspension | Admin | Admin | FR-003, FR-004, FR-046 |
 | P14 | `/admin/assignments` | Assignment management | Admin | Admin | FR-040, FR-046 |
 | P15 | `/admin/exports` | Research exports | Admin | Admin | FR-042, FR-043 (D11) |
+| P16 | `/admin/datasets` | Dataset versions (Phase 08) | Admin | Admin | FR-044, FR-045 |
+| P17 | `/admin/audit` | Audit history (Phase 08) | Admin | Admin | FR-046 |
 
-Navigation by role:
+Navigation by role (UI enhancement, 2026-12-06: one sidebar for every
+signed-in page, replacing the top navigation and the separate admin
+sidebar):
 
-- **Reviewer:** Dashboard, History, Guide, then the account menu (Account,
-  Sign out).
-- **Admin:** the reviewer items, plus Admin with its sidebar sections
-  Dashboard, Reviewers, Assignments and Exports.
+- **Reviewer:** the "Workspace" group with Reviews, History and Guide, then
+  the account menu at the bottom of the sidebar (Account, Sign out).
+- **Admin:** the "Workspace" group, plus an "Administration" group with
+  Overview, Reviewers, Assignments, Datasets, Audit history and Exports.
+  Admin links keep the chosen `?dataset=`.
 - One person can hold both roles only under the conflict-of-interest
   protocol (SRS §3). Their reviewer work remains isolated.
+
+### 2.1 Signed-in shell
+
+Every signed-in page (P05 to P17) uses one layout: a navy sidebar, a 56px
+header with breadcrumbs, and the page.
+
+```text
+┌ sidebar 248px ───────┬ header 56px: Workspace › Reviews › M047-Q01 ───────┐
+│ [logo] Draftly   [‹] │                                                      │
+│ WORKSPACE            │  page content (grows when the sidebar collapses)     │
+│ ▣ Reviews            │                                                      │
+│ ▣ History            │                                                      │
+│ ▣ Guide              │                                                      │
+│ ADMINISTRATION       │                                                      │
+│ ▣ Overview …         │                                                      │
+│ ──────────────────── │                                                      │
+│ (R01) R01 Reviewer ⇕ │                                                      │
+└──────────────────────┴──────────────────────────────────────────────────────┘
+```
+
+- **Collapse:** the logo and the collapse button share the brand row,
+  which lines up with the header. Collapsed, the sidebar is 64px with icons
+  only, and the expand button sits on the sidebar edge. Each collapsed
+  link keeps its name (`aria-label`) and shows a tooltip on hover and on
+  keyboard focus. The width change takes 200ms and is off for reduced
+  motion.
+- **Preference:** the choice is kept in `localStorage` under
+  `draftly.sidebar` (`collapsed` or `expanded`). It is a display setting
+  only; no review content is stored there.
+- **Active page:** the current link has `aria-current="page"` and the
+  selected background.
+- **Below 1024px:** there is no sidebar. The header shows an "Open
+  navigation" button, the logo and the breadcrumbs, and the navigation
+  opens as a left drawer (modal dialog "Navigation") with the same groups
+  and the account menu. Esc or choosing a link closes it, and focus
+  returns to the button. The account menu renders inside the drawer,
+  because the modal dialog makes the rest of the page inert.
+- **Workspace:** P06 measures its breakpoints from the content area, not
+  the window: the queue is inline from 1280px of content and the evidence
+  pane from 1040px. With the sidebar expanded that is a 1528px and a
+  1288px window; collapsed, 1344px and 1104px (§7).
 
 ## 3. Global states
 
@@ -73,10 +119,10 @@ These states are shared by every page. Each page section says which apply.
 | --- | --- | --- |
 | ST-A1 Signed out | No Firebase session | Redirect to `/sign-in?next=<path>`; after sign-in, return to `next` only if it is a portal path |
 | ST-A2 Pending | `users/{uid}.status == 'pending'`, or no user document yet (created on first sign-in) | P03 pending view |
-| ST-A3 Suspended | `status == 'suspended'` (live listener) | P03 suspended view; any open workspace becomes read-only at once, unsaved text stays visible so it can be copied, and nothing is written |
+| ST-A3 Suspended | `status == 'suspended'` (live listener) | P03 suspended view. An open workspace with unsaved text stays, reduced (Phase 08, SECURITY.md S30): the question, facts, claims, citations, question list and statute text are removed; the reviewer's own fields stay read-only with a plain-text copy of the unsaved input and "Copy unsaved changes"; nothing is written. Banner: "Your access has been paused. Nothing more can be saved." |
 | ST-A4 Not authorised | Route needs admin; or a question without an active assignment | P04 "You don't have access to this page" with a link to the dashboard (FR-006) |
-| ST-A5 Session expired | Token refresh fails, or a write returns `unauthenticated` | Modal "Your session ended". Re-sign-in keeps the current page and any unsaved text in memory, then retries the pending save. |
-| ST-A6 Assignment revoked | The assignment's `active` becomes false while open | Workspace becomes read-only with the notice "This question is no longer assigned to you. Your saved work is kept." (SRS §6) |
+| ST-A5 Session expired | Token refresh fails, or a write returns `unauthenticated` | Modal "Your session ended". Re-sign-in keeps the current page and any unsaved text in memory, then retries the pending save. As built in Phase 09: no modal. The sign-in page opens and says the unsaved changes are kept in this tab; after signing in with the same account, reopening the question restores and saves them, or opens the conflict view if the review changed meanwhile. Another account discards them. |
+| ST-A6 Assignment revoked | The assignment's `active` becomes false while open | The same reduced view as ST-A3 with the notice "This question is no longer assigned to you. Your saved work is kept." (SRS §6). Since Phase 08 the question content is removed too. If the assignment listener is refused instead, the notice reads "Your access to this question could not be confirmed. Nothing more can be saved here." |
 
 ### 3.2 Data states (every data region)
 
@@ -194,48 +240,43 @@ Whether P15 also offers a browser export is decision D11 (§5 P15).
 
 ### P01 Landing `/` (FR-001)
 
+UI enhancement (2026-12-06): P01 and P02 share one split-screen layout.
+The left side (about 58%) is a law photograph under a navy overlay, with
+the brand and the headline. The right side (about 42%) holds the sign-in
+panel. Below 1024px the image becomes a short band above the panel.
+
 ```text
-┌────────────────────────────────────────────────────────────────────────┐
-│ Draftly | Research                                   [Sign in]          │
-├────────────────────────────────────────────────────────────────────────┤
-│  Expert review of statutory answers          (Source Serif 4, 30px)     │
-│  A research study by the Draftly team. Invited lawyers review proposed  │
-│  answers to Sri Lankan statutory questions and the provisions cited.    │
-│                                                                          │
-│  [ Sign in with Google ]  (primary)                                     │
-│                                                                          │
-│  How it works        Who can take part          Your data               │
-│  1 Sign in           Lawyers invited and        What we store, who sees │
-│  2 Approval          approved by the research   it, how long (text from │
-│  3 Review assigned   team. Signing in does not  research lead, LQ-08)   │
-│    questions         grant access by itself.    [Privacy notice]        │
-│                                                                          │
-│  This portal records expert assessments for research. It does not give  │
-│  legal advice and does not decide whether a legal claim is correct.     │
-├────────────────────────────────────────────────────────────────────────┤
-│ Contact the research team · Privacy notice · Fonts and licences         │
-└────────────────────────────────────────────────────────────────────────┘
+┌ image + navy overlay (58%) ──────────────┬ sign-in panel (42%) ─────────┐
+│ [logo] Draftly | Research                │        (logo in circle)      │
+│                                          │        RESEARCH PORTAL       │
+│                                          │     Welcome to Draftly.      │
+│                                          │  Sign in to access your      │
+│ Building trust in legal intelligence.    │  legal research workspace.   │
+│ A dedicated research workspace for legal │ [ G  Continue with Google ]  │
+│ professionals to review statutory        │ 🔒 Approved reviewers only    │
+│ answers and supporting legal evidence.   │ invitation and access note   │
+│                                          │ Your data: privacy notice    │
+│                                          │ No legal advice notice       │
+└──────────────────────────────────────────┴ Fonts and licences ──────────┘
 ```
+
+On P01 the panel is the same as on P02, except that a signed-in user sees
+"Go to your workspace" instead of the Google button and is not
+redirected.
 
 | AC | Criterion | SRS |
 | --- | --- | --- |
 | P01-1 | The page renders without sign-in and makes no Firestore request (checked in the network log) | FR-001 |
 | P01-2 | Shows research purpose, invitation and approval, privacy notice link and Google sign-in; contains no legal-advice claims | FR-001, NFR-03 |
-| P01-3 | Signed-in active users who open `/` see a "Go to your reviews" link and are not auto-redirected (so the landing stays reachable) | FR-005 |
+| P01-3 | Signed-in active users who open `/` see a "Go to your workspace" link and are not auto-redirected (so the landing stays reachable) | FR-005 |
 | P01-4 | The final wording of the privacy notice comes from the research lead. A placeholder blocks release until LQ-08 is resolved. | LQ-08 |
 
 ### P02 Sign-in `/sign-in` (FR-002, FR-006)
 
-```text
-┌──────────────────────────────┬─────────────────────────────────────────┐
-│  (navy backdrop panel)       │  Sign in                                 │
-│  Draftly | Research          │  Use the Google account the research     │
-│  Expert review of statutory  │  team invited.                           │
-│  answers                     │  [ G  Continue with Google ]             │
-│                              │  ⓘ Pop-up blocked? [Use redirect]        │
-│                              │  error region (role="alert")             │
-└──────────────────────────────┴─────────────────────────────────────────┘
-```
+The split-screen layout of P01 (above). The panel's `h1` is "Welcome to
+Draftly.", and errors appear under the Google button in a `role="alert"`
+region. The Google "G" mark is an SVG asset (`assets/google-g.svg`), so
+its brand colours stay out of component code.
 
 | AC | Criterion | SRS |
 | --- | --- | --- |
@@ -344,7 +385,8 @@ independently and its prose is at most 72 characters wide.
 Narrower layouts, using the legacy breakpoints:
 
 - **1040px to 1279px:** the queue collapses to a 56px rail. "Questions"
-  opens it as a left drawer.
+  opens it as a left drawer. Built in Phase 09; the rail also shows
+  submitted out of assigned.
 - **Below 1040px:** the evidence pane becomes a right drawer. "Citations"
   opens it, as in legacy.
 - **Below 700px:** a single column. Queue and evidence are drawers. The
@@ -488,6 +530,9 @@ cannot drift apart.
 
 The page shows:
 
+- a "Close" button (accessible name "Close account page") that returns to
+  the previous page, or to the user's home page when `/account` was opened
+  directly
 - name and email from Google, visible only to the user and admins
 - the reviewer ID, or "assigned after approval"
 - the account status
@@ -524,6 +569,14 @@ queue, drafts or notes (Playwright test U-E7).
 | P12-3 | Question coverage loads only when asked, paginated 50 at a time | NFR-11 |
 | P12-4 | Ordinary reviewers cannot load any admin route or query (rules-tested in T1 and T2; UI guard in addition) | FR-041 |
 | P12-5 | No agent assessments or research status are shown (FR-025); question selection by research status waits for LQ-02 | FR-025, LQ-02 |
+
+As built in Phase 08, the tiles are Active assignments, Submitted reviews,
+Drafts, No review yet, Revoked assignments and Pending approvals. "No
+review yet" replaces "Not started": it counts assignments, active or
+revoked, with neither a draft nor a submission, because the counts come
+from `count()` over all assignments and reviews of the version. The
+sidebar reads Overview, Reviewers, Assignments, Datasets, Audit history,
+Exports.
 
 ### P13 Reviewers `/admin/reviewers` (FR-003, FR-004, FR-046)
 
@@ -572,10 +625,32 @@ There are two options. **D11 (new decision):**
 Recommendation: **(a) for the pilot**, revisited in Phase 08. It avoids a
 second export path to test and a zip dependency.
 
+Decision (Phase 08 prompt): **(a) CLI only.** The page shows the command
+for the chosen dataset, the counts it will export and the files it writes.
+P15-1 and P15-2 are met by the CLI (T12). The reviewer's own export
+(P09-3) is on `/history`: JSON and CSV of their own submitted reviews on
+active assignments, equal to the CLI files for that reviewer.
+
 | AC | Criterion | SRS |
 | --- | --- | --- |
 | P15-1 | Default export excludes drafts; drafts only when explicitly selected and marked | FR-043 |
 | P15-2 | Output equals the tested CLI output for the same data (same contract functions) | FR-042 |
+
+### P16 Datasets `/admin/datasets` (Phase 08)
+
+Lists each imported version with state, guideline version, corpus source,
+question and citation counts, artifact hashes and import time, all as
+imported. `status: unverified` is shown as stored. Read-only: import and
+activation stay operator commands (FR-044, FR-045).
+
+### P17 Audit history `/admin/audit` (Phase 08)
+
+Newest first, 50 per page with "Load more", filtered by action (Show:
+all, submissions, assignments, revocations, account changes, admin grants
+and revocations). Each row gives the time, the action, the actor and the
+target by pseudonym and email where known, and for account changes the
+status before and after and the reason. Read-only; the rules make events
+append-only.
 
 ## 6. Keyboard and accessibility
 
@@ -585,7 +660,8 @@ second export path to test and a zip dependency.
 | `F6` / `Shift+F6` | Move focus between queue, reading and evidence panes (landmarks) | P06 |
 | `Alt+↓` / `Alt+↑` | Next or previous question (flushes save first) | P06 |
 | `Ctrl/⌘+S` | Save now | P06 |
-| `Esc` | Close dialog or drawer; from a statute source, back to citations | P06, P07 |
+| `Esc` | Close dialog or drawer; from a statute source, back to citations | P06, P07, navigation drawer |
+| `Enter` / `Space` on the sidebar toggle | Collapse or expand the sidebar | Signed-in shell (§2.1) |
 | `?` (not in text fields) | Show shortcuts | P06 |
 
 No single-character shortcuts work while a text field has focus, which
@@ -621,12 +697,22 @@ Accessibility requirements, all tested in Phase 09:
 
 ## 7. Responsive behaviour
 
-| Width | Workspace | Admin |
-| --- | --- | --- |
-| 1280px and wider | Three panes | Sidebar 244px |
-| 1040–1279px | Queue rail plus drawer; reading and evidence | Sidebar 244px |
-| 700–1039px | Reading pane only; queue and evidence drawers | Sidebar drawer |
-| Below 700px | Single column, sticky toolbar | Sidebar drawer; tables scroll inside their container |
+The workspace breakpoints apply to the content area beside the sidebar
+(§2.1). Window widths for each sidebar state:
+
+| Workspace layout | Content width | Window, sidebar expanded (248px) | Window, sidebar collapsed (64px) | Window, below 1024px (drawer) |
+| --- | --- | --- | --- | --- |
+| Three panes | 1280px and wider | 1528px and wider | 1344px and wider | n/a |
+| Queue rail, reading and evidence | 1040–1279px | 1288–1527px | 1104–1343px | n/a |
+| Reading pane only; queue and evidence drawers | below 1040px | 1024–1287px | 1024–1103px | below 1024px |
+
+Below 700px the workspace is a single column with a sticky toolbar. The
+navigation is a drawer below 1024px on every signed-in page, and admin
+tables scroll inside their container.
+
+On a 1280px laptop with the sidebar expanded, the evidence pane is a
+drawer; collapsing the sidebar brings it inline. This follows from
+measuring the content area; it is listed for the product owner to confirm.
 
 Phase 09 tests and records the supported browsers: current Chrome, Firefox
 and Edge on desktop, and the narrow mobile layout (NFR-08).
@@ -708,8 +794,8 @@ replaced deliberately:
 | --- | --- | --- |
 | D1 | Static statute files | Firestore section fallback behind the corpus interface |
 | D9 | CSV row order | Deterministic order (affects exports only) |
-| D10 | Logo reuse | Text wordmark and generated monogram |
-| D11 | Browser export (P15) | CLI only |
+| D10 | Logo reuse | Logo mark in use since the UI enhancement (2026-12-06) at the project lead's direction; owner confirmation outstanding |
+| D11 | Browser export (P15) | Decided in Phase 08: CLI only |
 | LQ-02 | Assignment by research status | Assign by ID; no status shown |
 | LQ-06 | Agent notes after submission | Not shown |
 | LQ-08 | Privacy notice wording, retention, region | Placeholder; blocks release |

@@ -11,6 +11,9 @@ export interface Assignment {
   active: boolean;
   assignedAtMs: number | null;
   citationIds: string[];
+  /** The question's matter and dataset position, copied at assignment (Phase 09; older assignments lack them). */
+  matter?: string;
+  order?: number;
 }
 
 export interface ReviewStatus {
@@ -56,6 +59,8 @@ export function toAssignment(id: string, data: unknown): Assignment | null {
     active: d.active,
     assignedAtMs: millisOf(d.assignedAt),
     citationIds: d.citationIds,
+    ...(d.matter !== undefined ? { matter: d.matter } : {}),
+    ...(d.order !== undefined ? { order: d.order } : {}),
   };
 }
 

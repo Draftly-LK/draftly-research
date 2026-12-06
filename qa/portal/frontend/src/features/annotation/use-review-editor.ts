@@ -1,6 +1,7 @@
 // Connects a ReviewEditor to the live review listener, the network, the assignment, the session
 // and the unsaved-work registry (ARCHITECTURE.md 13.3; UI_UX_SPECIFICATION.md 3.3, 3.4).
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { heldDrafts } from "@/app/held-drafts";
 import { useUnsavedWorkRegistry } from "@/app/unsaved-work";
 import {
   hasUnsavedWork,
@@ -52,9 +53,16 @@ export function useReviewEditor({ meta, server, pending, assignmentActive, sessi
   useEffect(() => {
     if (!meta) return;
     const e = new ReviewEditor(meta, writer, realClock, server);
+    // ST-A5: text kept from this account's session that ended unexpectedly.
+    const held = heldDrafts.take(meta.uid, meta.aid);
+    if (held) e.restore(held);
     const stopRegistry = registry.register({
       hasUnsaved: () => hasUnsavedWork(e.getSnapshot()),
       flush: () => e.flush(),
+      hold: () => {
+        const h = e.held();
+        return h ? { aid: meta.aid, ...h } : null;
+      },
     });
     const stopNotify = e.subscribe(() => registry.changed());
     slot.set(e);

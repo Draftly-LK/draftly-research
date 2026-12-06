@@ -1,8 +1,9 @@
 # Draftly Research — Legal QA Review Portal
+
 ## Software Requirements Specification (SRS)
 
 | Document control | Value |
-|---|---|
+| --- | --- |
 | Version | 0.1 — proposed baseline |
 | Date | 2026-12-04 |
 | Status | Draft for research-team approval; not legal-methodology approval |
@@ -38,7 +39,7 @@ The new portal shall provide a professional web interface, Google authentication
 The following baseline was inspected from the uploaded `draftly-qa-analysis.tar.gz` and `draftly-qa-dist.tar.gz`. These are snapshots, not a live verification of the latest repository commit.
 
 | Artifact | Observed responsibility |
-|---|---|
+| --- | --- |
 | `qa/application/README.md` | Local build/serve and reviewer-ID workflow |
 | `qa/application/build.py` | Builds browser data from research records and frozen corpus; validates 144 distinct questions |
 | `qa/application/index.html` | Workspace, guide and dialogs |
@@ -55,7 +56,7 @@ Build dependencies outside QA: `data/evaluvation/statutory-qa-v1/candidates/matt
 ### 2.1 Observed data inventory
 
 | Metric | Snapshot value |
-|---|---:|
+| --- | ---: |
 | Questions | 144 |
 | Distinct matters | 92 |
 | Instruments | 112 |
@@ -74,7 +75,7 @@ Snapshot provenance: corpus fingerprint `f119236b806f0ff2e3d905c120e3a7319a497e8
 ## 3. Stakeholders and authorization model
 
 | Actor | Allowed scope |
-|---|---|
+| --- | --- |
 | Visitor / signed-out | Public landing and authentication; no restricted data |
 | Authenticated, unapproved / suspended user | Own access status, sign-out; no review content or other users' data |
 | Approved reviewer | Own assignments, associated reviewer-visible data and evidence, own drafts/submissions; no other reviewer's work |
@@ -90,7 +91,7 @@ The following tables give the required behavior and a minimum verification for e
 ### 4.1 Entry, identity and access
 
 | ID | Priority | Requirement | Acceptance criterion |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | FR-001 | P0 | Public landing explains research purpose, invitation/approval, privacy notice and Google sign-in; no legal-advice claims. | Anonymous visit renders public content only; direct private routes/data denied. |
 | FR-002 | P0 | Authenticate with Google via managed auth; use immutable provider UID and server-controlled reviewer mapping. | Successful sign-in resolves correct account; cancellation/failure is recoverable; no editable identity field. |
 | FR-003 | P0 | Only team-approved active accounts may access review data. New accounts remain pending until approval. | Unapproved and suspended users cannot read restricted documents or write reviews even via direct SDK calls. |
@@ -101,7 +102,7 @@ The following tables give the required behavior and a minimum verification for e
 ### 4.2 Assignments and reviewer workspace
 
 | ID | Priority | Requirement | Acceptance criterion |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | FR-010 | P0 | Display assigned questions, ID/topic search, previous/next navigation, and pending/draft/submitted status. | Search and navigation return only permitted assignments; counts match persisted state. |
 | FR-011 | P0 | Show progress for the reviewer's assigned version/batch, not necessarily all 144 questions. | With 10 assigned and 3 submitted, progress is 3/10 after reload. |
 | FR-012 | P0 | Show source question, scenario, matter reference date (session fallback), and clearly identified added facts. | Text/IDs agree with generated bundle for representative enriched and non-enriched questions. |
@@ -113,7 +114,7 @@ The following tables give the required behavior and a minimum verification for e
 ### 4.3 Legal evidence
 
 | ID | Priority | Requirement | Acceptance criterion |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | FR-020 | P0 | List cited provisions with citation, excerpt and review controls; retain question-specific provision IDs. | Every generated citation is available, including those reached only through claims. |
 | FR-021 | P0 | Open frozen instrument/section, original source URL when available, edition/publisher and section selector. | Representative citations resolve to exact section and available source metadata. |
 | FR-022 | P0 | Preserve exact pinpoint/unique excerpt highlighting; if uncertain, show a warning rather than inventing a highlight. | Unique match highlighted; repeated or absent text produces appropriate fallback. |
@@ -124,7 +125,7 @@ The following tables give the required behavior and a minimum verification for e
 ### 4.4 Annotation capture and submission
 
 | ID | Priority | Requirement | Acceptance criterion |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | FR-030 | P0 | Capture existing verdict, statutory sufficiency, overall note, citation labels, suggestions and missing authorities as defined in §5. | All current review fields round-trip without loss. |
 | FR-031 | P0 | Provide suggestions per IRAC section and per citation; allow adding/removing missing authority entries with optional citation and reason. | Existing review fields can be entered, edited, cleared and recovered in a draft. |
 | FR-032 | P0 | Validate all six baseline rules at submission in UI and at the trusted persistence boundary; enforce enums, types and valid IDs. | Each invalid fixture fails; direct malicious writes fail as well. |
@@ -138,7 +139,7 @@ The following tables give the required behavior and a minimum verification for e
 ### 4.5 Administration and research export
 
 | ID | Priority | Requirement | Acceptance criterion |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | FR-040 | P0 | Manage reviewer approval and assign permitted questions by dataset version; retain assignment history or audit events. | Admin/operator creates assignment; duplicate key rejected; reviewer sees correct queue. |
 | FR-041 | P0 | Show progress by reviewer/batch/question and submission state; distinguish drafts from submissions. | Aggregate counts reconcile with fixture data; ordinary reviewers cannot query admin aggregates. |
 | FR-042 | P0 | Export submitted reviews in canonical JSON and CSV with provenance and pseudonymous reviewer IDs; retain compatibility with existing v1 format or documented deterministic conversion. | Fixture export round-trips; every submission, citation label, suggestion and missing authority retained; CSV formulas neutralized. |
@@ -154,7 +155,7 @@ The following tables give the required behavior and a minimum verification for e
 ### 5.1 Existing review fields
 
 | Field | Meaning / allowed values |
-|---|---|
+| --- | --- |
 | `verdict` | `Approve`, `Needs changes`, `Unsure`; empty in incomplete draft |
 | `statutesOnly` | `Yes`, `No`, `Unsure`; empty in incomplete draft |
 | `note` | Overall suggestion or unresolved issue, free text |
@@ -168,7 +169,7 @@ Guide semantics from `index.html`: Essential — removing provision leaves a req
 ### 5.2 Submission validation (exact logical baseline from `review.js`)
 
 | ID | Condition for valid submission | Negative acceptance fixture |
-|---|---|---|
+| --- | --- | --- |
 | VAL-01 | Verdict and statutes-only answer are present. New boundary additionally enforces allowed enum values. | Empty or unsupported value |
 | VAL-02 | Needs changes requires a non-whitespace overall note OR at least one non-whitespace suggestion. | Needs changes with whitespace-only note/suggestions |
 | VAL-03 | Unsure requires a non-whitespace overall note. A citation suggestion alone does not satisfy it. | Unsure with only a suggestion |
@@ -183,7 +184,7 @@ Do not invent additional substantive legal conditions, e.g. requiring `statutesO
 This section defines required information, **not a finalized Firestore schema**. Phase 02 determines physical collections, bounded representations, indexes and transactions.
 
 | Entity | Minimum logical attributes and constraints |
-|---|---|
+| --- | --- |
 | Account | UID, pseudonymous reviewer ID, approval status, authorized role, minimal contact info, trusted timestamps; immutable identity mapping |
 | Dataset version | Stable ID, corpus fingerprint, draft hash, guideline version, import time, source commit if known; immutable version after activation |
 | Question | Dataset version + question ID, matter ID, date/session, scenario/question, added facts, IRAC, claims, citation references; original data read-only |
@@ -212,7 +213,7 @@ Row types: `question`, `provision`, `suggestion`, `missing_authority`. Maintain 
 Targets below are proposed engineering acceptance targets, not measured current performance or guaranteed provider SLA. Confirm pilot workload and privacy requirements with the team.
 
 | ID | Priority | Requirement and measurable acceptance |
-|---|---|---|
+| --- | --- | --- |
 | NFR-01 | P0 | Zero recurring infrastructure spend: no linked billing account or required paid service; verify actual project plan and hosting/auth/database availability before pilot. Any change needs explicit approval. |
 | NFR-02 | P0 | Security: deny by default, UID/role/assignment scoped authorization, server-side or trusted database-boundary checks, no secrets in browser or Git; automated allow/deny tests pass. |
 | NFR-03 | P0 | Privacy: minimize PII, restricted exports, clear participation notice; document retention, data location and authorized recipients before real data is collected. |
@@ -246,22 +247,23 @@ Gate evidence required:
 6. Record an architecture decision comparing Firebase with Supabase/PostgreSQL (including free-tier inactivity risk) and, if useful, Neon with a trusted API/auth path. If Firestore cannot enforce the contract simply and safely on Spark, choose a suitable alternative and explicitly document availability/cost tradeoffs. Do not proceed until team approves ADR.
 
 Official references for Phase 02 (recheck at decision time):
-- https://firebase.google.com/pricing/
-- https://firebase.google.com/docs/firestore/quotas
-- https://firebase.google.com/docs/firestore/security/rules-fields
-- https://firebase.google.com/docs/firestore/security/rules-conditions
-- https://firebase.google.com/docs/hosting/serverless-overview
-- https://firebase.google.com/docs/app-hosting/costs
-- https://supabase.com/docs/guides/platform/free-project-pausing
-- https://supabase.com/pricing
-- https://neon.com/pricing
+
+- <https://firebase.google.com/pricing/>
+- <https://firebase.google.com/docs/firestore/quotas>
+- <https://firebase.google.com/docs/firestore/security/rules-fields>
+- <https://firebase.google.com/docs/firestore/security/rules-conditions>
+- <https://firebase.google.com/docs/hosting/serverless-overview>
+- <https://firebase.google.com/docs/app-hosting/costs>
+- <https://supabase.com/docs/guides/platform/free-project-pausing>
+- <https://supabase.com/pricing>
+- <https://neon.com/pricing>
 
 ## 9. Legal, research and operational decisions pending
 
 No coding agent shall resolve these by inventing rules. Existing semantics remain the provisional baseline; block affected production features until resolved. Other engineering work may proceed after architecture approval.
 
 | ID | Decision needed | Owner / provisional handling |
-|---|---|---|
+| --- | --- | --- |
 | LQ-01 | Are verdicts, labels, guide and validation rules final? | Himath + legal/research lead; preserve v1 |
 | LQ-02 | Which questions/status classes should be assigned? Is each reviewed by one or multiple lawyers? | Research lead; explicit assignments, no automatic gold filtering |
 | LQ-03 | Should Approve be allowed with `statutesOnly=No/Unsure`? | Legal/research lead; preserve baseline without extra restriction |
@@ -280,7 +282,7 @@ No coding agent shall resolve these by inventing rules. Existing semantics remai
 ## 10. Verification and release acceptance
 
 | Test area | Required evidence |
-|---|---|
+| --- | --- |
 | Data migration | Source manifest, counts, ID/reference checks, version hashes, representative Unicode/IRAC round-trip and idempotent import |
 | Domain logic | Unit fixtures for six rules, enums/IDs, whitespace, zero/max citations, missing-authority and export escaping |
 | Authorization | Emulator/direct API tests for anonymous, pending, active A/B, suspended, admin, forged role/identity/assignment, hidden notes, invalid submission and submitted mutation |
@@ -315,4 +317,3 @@ Suggested new location `qa/portal/`; keep `qa/application/`, frozen corpus and o
 - [ ] Research/legal team records open decisions and pilot blockers.
 - [ ] Team agrees provisional cost, performance and backup targets (or revises them).
 - [ ] Phase 02 authorized; no production deployment authorized yet.
-

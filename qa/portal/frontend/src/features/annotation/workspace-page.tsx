@@ -39,12 +39,14 @@ import {
 import { useMediaQuery } from "@/lib/use-media-query";
 import { ConflictDialog, GuideDialog, LeaveDialog, ShortcutsDialog, SubmitDialog } from "./dialogs";
 import { CitationList, SourceViewer } from "./evidence-panel";
+import { LostAccessView } from "./lost-access";
 import { hasUnsavedWork, type ServerReview } from "./model/review-editor";
 import { QuestionPanel } from "./question-panel";
 import { QueuePanel } from "./queue-panel";
 import { DecisionFields, MissingAuthorities, type FormProps } from "./review-form";
 import { failureText, SaveStatus } from "./save-status";
 import { useReviewEditor } from "./use-review-editor";
+import { useSidebarInset } from "@/components/layout/sidebar";
 
 /** Where the focus goes for each validation field key (P06-7: focus the first offending control). */
 function focusTarget(field: string): HTMLElement | null {
@@ -112,8 +114,21 @@ function Workspace({
     () => assignmentItems.filter((a) => a.active && a.datasetVersion === v),
     [assignmentItems, v],
   );
-  const questions = useQueries({ queries: activeHere.map((a) => questionQuery(a.datasetVersion, a.questionId)) });
-  const question = useQuery({ ...questionQuery(v, qid), enabled: Boolean(assignment) });
+  // Lost access (Phase 08): the assignment was revoked or the account suspended. Restricted
+  // content is no longer requested, and AccessCleanup has removed what was loaded.
+  // The assignment listener was refused (S30: e.g. suspended while offline, refused on reconnect):
+  // access can no longer be confirmed, so the open review is treated the same way.
+  const accessUnconfirmed = assignments.state === "error";
+  const accessLost = (assignment !== undefined && !assignment.active) || !sessionActive || accessUnconfirmed;
+  const lostKind = !sessionActive
+    ? "suspended"
+    : assignment !== undefined && !assignment.active
+      ? "revoked"
+      : "unconfirmed";
+  const questions = useQueries({
+    queries: activeHere.map((a) => ({ ...questionQuery(a.datasetVersion, a.questionId), enabled: sessionActive })),
+  });
+  const question = useQuery({ ...questionQuery(v, qid), enabled: Boolean(assignment) && !accessLost });
   const textOf = (id: string): QuestionText => {
     const q = questions[activeHere.findIndex((a) => a.questionId === id)];
     if (!q || q.isPending) return { state: "loading" };
@@ -126,7 +141,7 @@ function Workspace({
   const next = index >= 0 && index < rows.length - 1 ? rows[index + 1] : undefined;
 
   // ---------- editor ----------
-  const meta = useMemo(
+  const liveMeta = useMemo(
     () =>
       assignment && uid && question.data && reviews.state === "ready"
         ? {
@@ -140,6 +155,11 @@ function Workspace({
         : null,
     [assignment, uid, question.data, reviews.state, v, qid],
   );
+  // Keep the editor (and the reviewer's unsaved input) when access is lost and the question and
+  // live data go away; it is locked by then, so nothing more can be written.
+  const [heldMeta, setHeldMeta] = useState<typeof liveMeta>(null);
+  if (liveMeta && heldMeta?.aid !== liveMeta.aid) setHeldMeta(liveMeta);
+  const meta = liveMeta ?? (accessLost ? heldMeta : null);
   const server = useMemo<ServerReview | null>(
     () =>
       reviewItem
@@ -157,13 +177,16 @@ function Workspace({
     meta,
     server,
     pending: reviewItem?.pending ?? false,
-    assignmentActive: assignment?.active ?? true,
+    assignmentActive: accessUnconfirmed ? false : (assignment?.active ?? true),
     sessionActive,
   });
 
   // ---------- layout ----------
-  const queueInline = useMediaQuery("(min-width: 1280px)");
-  const evidenceInline = useMediaQuery("(min-width: 1040px)");
+  // Breakpoints apply to the space beside the app sidebar, so the panes keep their widths whether
+  // the sidebar is expanded, collapsed or a drawer (inset 0 outside the shell, e.g. in tests).
+  const inset = useSidebarInset();
+  const queueInline = useMediaQuery(`(min-width: ${1280 + inset}px)`);
+  const evidenceInline = useMediaQuery(`(min-width: ${1040 + inset}px)`);
   const [queueOpen, setQueueOpen] = useState(false);
   const [evidenceOpen, setEvidenceOpen] = useState(false);
   const queueRef = useRef<HTMLElement>(null);
@@ -333,8 +356,43 @@ function Workspace({
     return () => window.removeEventListener("keydown", onKey);
   }, [editor, goTo, next, prev, queueInline, evidenceInline, sourceTarget, backToCitations]);
 
+  // ---------- lost access with the review open (ST-A3, ST-A6; Phase 08) ----------
+  if (accessLost && editor && snapshot) {
+    return (
+      <LostAccessView
+        kind={lostKind}
+        questionId={qid}
+        snapshot={snapshot}
+        status={<SaveStatus snapshot={snapshot} onRetry={() => undefined} />}
+      >
+        <LeaveDialog
+          open={leaveOpen}
+          reason={
+            lostKind === "suspended"
+              ? "Your access has been paused, so your latest changes cannot be saved."
+              : lostKind === "revoked"
+                ? "This question is no longer assigned to you, so your latest changes cannot be saved."
+                : "Your access to this question could not be confirmed, so your latest changes cannot be saved."
+          }
+          onStay={() => {
+            setLeaveOpen(false);
+            blocker.reset?.();
+          }}
+          onLeave={() => {
+            setLeaveOpen(false);
+            blocker.proceed?.();
+          }}
+        />
+      </LostAccessView>
+    );
+  }
+
   // ---------- states before the editor ----------
-  if (assignments.state === "loading" || reviews.state === "loading" || (assignment && question.isPending)) {
+  if (
+    assignments.state === "loading" ||
+    reviews.state === "loading" ||
+    (assignment && !accessLost && question.isPending)
+  ) {
     return (
       <div role="status" className="mx-auto flex max-w-[var(--reading-measure)] flex-col gap-3 px-4 py-10">
         <span className="sr-only">Loading the question…</span>
@@ -428,7 +486,7 @@ function Workspace({
     <div className="flex flex-col bg-canvas min-[700px]:h-[calc(100dvh-3.5rem)]">
       {/* Toolbar */}
       <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-border bg-surface px-3 py-2">
-        {!queueInline ? (
+        {!queueInline && !evidenceInline ? (
           <Button size="sm" onClick={() => setQueueOpen(true)}>
             <ListOrdered aria-hidden="true" className="size-4" strokeWidth={1.5} />
             Questions
@@ -468,6 +526,28 @@ function Workspace({
       </div>
 
       <div className="flex min-h-0 flex-1">
+        {!queueInline && evidenceInline ? (
+          // 1040 to 1279 px (UI_UX P06, Phase 09): the queue collapses to a 56 px rail that opens it.
+          <nav
+            aria-label="Question list"
+            className="flex w-14 shrink-0 flex-col items-center gap-2 border-r border-border bg-surface py-3"
+          >
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label="Questions"
+              aria-haspopup="dialog"
+              aria-expanded={queueOpen}
+              onClick={() => setQueueOpen(true)}
+              className="size-10 p-0"
+            >
+              <ListOrdered aria-hidden="true" className="size-5" strokeWidth={1.5} />
+            </Button>
+            <span className="text-xs text-muted-ink tabular-nums" title="Submitted of assigned">
+              {rows.filter((r) => r.status === "submitted").length}/{rows.length}
+            </span>
+          </nav>
+        ) : null}
         {queueInline ? (
           <aside
             ref={queueRef}
@@ -482,7 +562,7 @@ function Workspace({
         <section
           ref={readingRef}
           tabIndex={-1}
-          aria-label="Question"
+          aria-label="Question and review"
           className="min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8"
         >
           <div className="mx-auto flex max-w-[var(--reading-measure)] flex-col gap-6">

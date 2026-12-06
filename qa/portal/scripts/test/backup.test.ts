@@ -22,6 +22,7 @@ import { aidOf, approveAll, createDraft, DS, dbAs, PROJECT_ID, saveDraft, seed, 
 import { buildPayload, createBackup, readBackup, restoreBackup, snapshotDocuments, type BackupPayload } from '../src/backup.ts';
 import { generateKeyFile, loadKey, seal } from '../src/lib/crypto.ts';
 import { adminDb, listAllDocuments } from '../src/lib/firestore.ts';
+import { Timestamp } from 'firebase-admin/firestore';
 import { OperatorError } from '../src/lib/guard.ts';
 import { relationshipProblems } from '../src/lib/relationships.ts';
 import { canonicalJson, docHash } from '../src/lib/serialize.ts';
@@ -107,6 +108,32 @@ describe('[T13] backup creation', () => {
     expect(new Set(p.documents.map((d) => d.path))).toEqual(new Set(before.keys()));
     expect(p.manifest.relationshipProblems).toEqual([]);
     expect(p.manifest.counts).toMatchObject({ users: Object.keys(USERS).length, datasets: 2, audit: 3, reviews: 3, assignments: 4, 'datasets/questions': 3, 'datasets/agentNotes': 3, typeprobe: 1 });
+  });
+});
+
+describe('[T13] point-in-time backup reads (ADR-012 §14.1)', () => {
+  it('[T13][NFR-10] every document is read as of one readTime: later edits and new documents are not seen', async () => {
+    const db = adminDb(PROJECT_ID);
+    await db.doc('pitprobe/a').set({ v: 1 });
+    await new Promise((r) => setTimeout(r, 1_100));
+    const readTime = Timestamp.now();
+    await new Promise((r) => setTimeout(r, 1_100));
+    await db.doc('pitprobe/a').set({ v: 2 });
+    await db.doc('pitprobe/b').set({ v: 9 });
+    try {
+      const docs = await listAllDocuments(db, { readTime });
+      const probe = docs.filter((d) => d.path.startsWith('pitprobe/'));
+      expect(probe).toEqual([{ path: 'pitprobe/a', data: { v: 1n } }]);
+      const now = (await listAllDocuments(db)).filter((d) => d.path.startsWith('pitprobe/'));
+      expect(now.map((d) => d.path)).toEqual(['pitprobe/a', 'pitprobe/b']);
+    } finally {
+      await db.recursiveDelete(db.collection('pitprobe'));
+    }
+  });
+
+  it('[T13][NFR-10] the manifest records the read time', () => {
+    const m = readBackup(backupFile, keyFile).manifest;
+    expect(Date.parse(m.readTime ?? '')).toBeLessThanOrEqual(Date.parse(m.createdAt));
   });
 });
 

@@ -56,6 +56,8 @@ export function RequireAdmin() {
  * in the live assignment set. The rules deny the question read anyway (T2).
  * ST-A6: if the assignment is revoked while the question is open, the workspace stays (read-only,
  * unsaved text visible); a direct URL to a revoked question is still denied.
+ * S30: the same holds when the assignment listener is refused while the question is open (an
+ * account suspended while offline is refused on reconnect); the workspace locks itself.
  */
 export function RequireAssignment() {
   const { datasetVersion, questionId } = useParams();
@@ -65,6 +67,7 @@ export function RequireAssignment() {
   const key = `${datasetVersion}/${questionId}`;
   if (assignments.state === "loading") return <LoadingState label="Checking your assignment…" />;
   if (assignments.state === "error") {
+    if (admitted === key) return <Outlet />; // open review: the workspace locks it and keeps the text
     return (
       <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6">
         <ErrorState
