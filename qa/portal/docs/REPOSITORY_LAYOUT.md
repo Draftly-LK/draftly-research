@@ -49,11 +49,12 @@ qa/portal/
       types/                frontend-only types
     public/                 approved public assets only
   scripts/                  POC-B: export, backup, restore CLI; import and set-admin in Phase 06
+  tools/                    audit-gate.mjs and its reviewed advisory allowlist (Phase 04)
   tests/                    Phase 09: Playwright end-to-end
 ```
 
-CI uses the repository-root `.github/workflows/`, added in Phase 04 after
-approval.
+CI uses `.github/workflows/portal-ci.yml` at the repository root (Phase 04).
+The frontend as built in Phase 04 is described in `PHASE_04_REPORT.md` §2.
 
 ## References
 

@@ -525,6 +525,7 @@ frontend/src/
       each: components/  hooks/  model/ (pure state, reducers)  api/ (calls into lib/firestore)
   lib/
     firebase.ts         app, auth, Firestore (memory cache), emulator wiring in dev/test
+    session/            session store (pure) and its Firebase adapter (Phase 04)
     firestore/          repositories + converters (Zod schemas from contract)
     corpus/             CorpusSource interface: StaticCorpus (D1) | FirestoreCorpus (fallback)
     autosave.ts         pure scheduler (D3), unit-tested without React
@@ -536,7 +537,7 @@ Dependency rules, enforced by an ESLint import-boundary rule in Phase 04:
 
 - `components/ui` imports nothing from `features` or `lib/firestore`.
 - Features never import each other, except through `app/` routes.
-- Only `lib/firestore` and `lib/corpus` import the Firebase SDK.
+- Only `lib/` (`firebase.ts`, `session/`, `firestore/`, `corpus/`) imports the Firebase SDK. ESLint enforces this from Phase 04.
 - Business rules (validation, storage shape, export, ordering) live only in
   `contract`.
 

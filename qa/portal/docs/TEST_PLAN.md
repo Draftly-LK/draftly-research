@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | POC-A and POC-B passed (131 of 131; re-run 2026-12-06 in Phase 03). Frontend tests (§7) are designed, not built. |
+| Status | POC-A and POC-B passed. Phase 04 added 49 frontend Vitest tests and 5 Playwright tests: 180 of 180 and 5 of 5 pass (`PHASE_04_REPORT.md` §5). The remaining §7 tests arrive with their pages. |
 | Date | 2026-12-04 |
 | Principle | Software is treated as not working until a test shows otherwise. Unexecuted tests are never reported as passed. |
 
