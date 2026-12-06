@@ -191,7 +191,7 @@ async function show({
     session.profile(userA.uid, ready("active", "R01"));
   });
   await screen.findByRole("heading", { level: 1, name: "Scenario" });
-  return { router, data, writer, user: userEvent.setup() };
+  return { router, data, writer, session, user: userEvent.setup() };
 }
 
 /** Viewport width for useMediaQuery: wide desktop (three panes) unless a test narrows it. */
@@ -508,5 +508,82 @@ describe("[F-C5][P06-3][FR-015] narrow layouts", () => {
     expect((screen.getByLabelText("Suggestion or unresolved issue") as HTMLTextAreaElement).value).toBe(
       "Kept while drawers move.",
     );
+  });
+});
+
+// Phase 08 security review: losing access while the question is open (ST-A3, ST-A6; SECURITY.md S30).
+describe("[F-C5][ST-A6][ST-A3][S30] lost access removes research content and keeps only the reviewer's input", () => {
+  const RESTRICTED = [
+    "Can the buyer rescind the sale?",
+    "A sold land to B by a notarially executed deed.",
+    "Two witnesses are required.",
+  ];
+
+  async function withUnsavedNote() {
+    const ctx = await show();
+    await ctx.user.selectOptions(screen.getByLabelText("Verdict", { exact: true }), "Unsure");
+    await ctx.user.type(
+      screen.getByLabelText("Suggestion or unresolved issue", { exact: true }),
+      "Witness rule unclear",
+    );
+    return ctx;
+  }
+
+  it("revoked with unsaved text: question, facts, claims and citations disappear; the text can be copied", async () => {
+    const { data, writer } = await withUnsavedNote();
+    const saves = writer.save.mock.calls.length;
+    act(() => data.emitAssignments([{ ...ownAssignment(), active: false }]));
+    await screen.findByText("This question is no longer assigned to you. Your saved work is kept.");
+    for (const text of RESTRICTED) expect(screen.queryByText(text, { exact: false })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Scenario" })).toBeNull();
+    expect(screen.queryByText("Prevention of Frauds Ordinance s. 2", { exact: false })).toBeNull();
+    const copy = screen.getByLabelText("Everything you entered, as plain text");
+    expect((copy as HTMLTextAreaElement).value).toContain("Witness rule unclear");
+    expect((copy as HTMLTextAreaElement).value).toContain("Verdict: Unsure");
+    expect(
+      (screen.getByLabelText("Suggestion or unresolved issue", { exact: true }) as HTMLTextAreaElement).value,
+    ).toBe("Witness rule unclear");
+    expect((screen.getByLabelText("Verdict", { exact: true }) as HTMLSelectElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Submit review" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("link", { name: "Back to your reviews" })).toBeTruthy();
+    expect(writer.save.mock.calls.length).toBe(saves);
+    expect(writer.submit).not.toHaveBeenCalled();
+  });
+
+  it("suspended with unsaved text: the same reduced view, pointing to the account status", async () => {
+    const { session } = await withUnsavedNote();
+    act(() => session.profile(userA.uid, ready("suspended", "R01")));
+    await screen.findByText("Your access has been paused. Nothing more can be saved.");
+    for (const text of RESTRICTED) expect(screen.queryByText(text, { exact: false })).toBeNull();
+    expect(screen.getByRole("link", { name: "See your account status" })).toBeTruthy();
+    expect((screen.getByLabelText("Everything you entered, as plain text") as HTMLTextAreaElement).value).toContain(
+      "Witness rule unclear",
+    );
+  });
+
+  it("assignment listener refused, then suspended (offline suspension, F-E38): the text is kept, nothing saved", async () => {
+    const { data, session, writer } = await withUnsavedNote();
+    const saves = writer.save.mock.calls.length;
+    act(() => data.failAssignments("permission-denied"));
+    await screen.findByText("Your access to this question could not be confirmed. Nothing more can be saved here.");
+    for (const text of RESTRICTED) expect(screen.queryByText(text, { exact: false })).toBeNull();
+    expect((screen.getByLabelText("Everything you entered, as plain text") as HTMLTextAreaElement).value).toContain(
+      "Witness rule unclear",
+    );
+    act(() => session.profile(userA.uid, ready("suspended", "R01")));
+    await screen.findByText("Your access has been paused. Nothing more can be saved.");
+    expect((screen.getByLabelText("Everything you entered, as plain text") as HTMLTextAreaElement).value).toContain(
+      "Witness rule unclear",
+    );
+    expect(writer.save.mock.calls.length).toBe(saves);
+    expect(writer.submit).not.toHaveBeenCalled();
+  });
+
+  it("revoked with nothing unsaved: no copy box, and the question content is gone too", async () => {
+    const { data } = await show();
+    act(() => data.emitAssignments([{ ...ownAssignment(), active: false }]));
+    await screen.findByText("This question is no longer assigned to you. Your saved work is kept.");
+    expect(screen.queryByLabelText("Everything you entered, as plain text")).toBeNull();
+    for (const text of RESTRICTED) expect(screen.queryByText(text, { exact: false })).toBeNull();
   });
 });

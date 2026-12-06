@@ -198,6 +198,16 @@ describe("[F-C1] question routes need an active assignment (ST-A4, FR-010)", () 
     expect((screen.getByRole("button", { name: "Submit review" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("[S30] the assignment listener refused while the question is open keeps it on screen, locked", async () => {
+    const { router, data } = await open(q("M001-Q01"), "reviewer", [assignment("M001-Q01")]);
+    await screen.findByRole("heading", { level: 1, name: "Scenario" });
+    await act(async () => data.failAssignments("permission-denied"));
+    expect(await screen.findByText(/Your access to this question could not be confirmed./)).toBeTruthy();
+    expect(at(router)).toBe(q("M001-Q01"));
+    expect(screen.queryByRole("heading", { name: "Scenario" })).toBeNull();
+    expect((screen.getByRole("button", { name: "Submit review" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("[ST-A1] signed-out users go to sign-in with the question as the return path", async () => {
     const { router } = await open(q("M001-Q01"), "signed-out");
     await waitFor(() => expect(at(router)).toBe(`/sign-in?next=${encodeURIComponent(q("M001-Q01"))}`));

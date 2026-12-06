@@ -3,18 +3,23 @@
 // read-only and labelled; their question text is not readable any more (rules), so only the
 // review itself is shown.
 import { fromStored, IRAC_KEYS } from "@draftly-portal/contract";
-import { CircleCheck, History, Lock, Pencil } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { CircleCheck, Download, History, Lock, Pencil } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useReviewerData, useReviewerDataStore } from "@/app/reviewer-data/reviewer-data-provider";
+import { useSession } from "@/app/session/session-provider";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
-import type { ReviewStatus } from "@/lib/firestore/model";
+import { errorCode } from "@/lib/errors";
+import { datasetQuery, questionQuery } from "@/lib/firestore/datasets-repo";
+import type { Assignment, ReviewStatus } from "@/lib/firestore/model";
 import { formatServerTime } from "@/lib/format";
+import { buildOwnExport } from "@/lib/reviewer-data/own-export";
 import { questionPath } from "@/lib/reviewer-data/queue";
 
 type Filter = "all" | "draft" | "submitted" | "revoked";
@@ -182,6 +187,9 @@ export function HistoryPage() {
               <p className="px-4 py-6 text-sm text-muted-ink">No reviews match this filter.</p>
             ) : null}
           </div>
+          {current ? (
+            <OwnExport key={current} datasetVersion={current} reviews={reviews.items} assignments={assignments.items} />
+          ) : null}
         </>
       )}
       {viewing ? <ReviewView review={viewing} onClose={() => setViewing(null)} /> : null}
@@ -224,5 +232,100 @@ function ReviewView({ review, onClose }: { review: ReviewStatus; onClose: () => 
         ))}
       </dl>
     </Dialog>
+  );
+}
+
+/**
+ * P09-3: download the user's own submitted reviews in the legacy JSON or CSV format. Only reviews
+ * of questions still assigned to them can be included: a revoked question's text (matter, order)
+ * is no longer readable, so those are counted and left out. Nothing is stored in the browser.
+ */
+function OwnExport({
+  datasetVersion,
+  reviews,
+  assignments,
+}: {
+  datasetVersion: string;
+  reviews: readonly ReviewStatus[];
+  assignments: readonly Assignment[];
+}) {
+  const session = useSession();
+  const client = useQueryClient();
+  const [busy, setBusy] = useState<"" | "json" | "csv">("");
+  const [message, setMessage] = useState("");
+  const reviewerId =
+    session.status === "signed-in" && session.profile.state === "ready" ? session.profile.reviewerId : null;
+  const submitted = reviews.filter((r) => r.datasetVersion === datasetVersion && r.state === "submitted");
+  if (!reviewerId || submitted.length === 0) return null;
+
+  const download = async (format: "json" | "csv") => {
+    setBusy(format);
+    setMessage("");
+    try {
+      const active = assignments.filter((a) => a.active && a.datasetVersion === datasetVersion);
+      const wanted = submitted.filter((r) => active.some((a) => a.questionId === r.questionId));
+      const [meta, ...questions] = await Promise.all([
+        client.fetchQuery(datasetQuery(datasetVersion)),
+        ...wanted.map((r) => client.fetchQuery(questionQuery(datasetVersion, r.questionId))),
+      ]);
+      const out = buildOwnExport({
+        reviewerId,
+        dataset: {
+          datasetVersion,
+          corpusFingerprint: meta.corpusFingerprint,
+          draftVersion: meta.draftVersion,
+          guidelineVersion: meta.guidelineVersion,
+        },
+        reviews,
+        assignments,
+        questions: new Map(questions.map((q) => [q.id, { matter: q.matter, order: q.order }])),
+      });
+      const file = out[format];
+      const url = URL.createObjectURL(
+        new Blob([file.text], { type: format === "json" ? "application/json" : "text/csv;charset=utf-8" }),
+      );
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = file.name;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+      setMessage(
+        `Downloaded ${file.name} with ${out.included} submitted ${out.included === 1 ? "review" : "reviews"}.` +
+          (out.leftOut
+            ? ` ${out.leftOut} submitted ${out.leftOut === 1 ? "review is" : "reviews are"} left out because the question is no longer assigned to you; the research team's export still includes ${out.leftOut === 1 ? "it" : "them"}.`
+            : ""),
+      );
+    } catch (error) {
+      setMessage(`The download could not be prepared. Reference: ${errorCode(error)}`);
+    } finally {
+      setBusy("");
+    }
+  };
+
+  return (
+    <section aria-labelledby="own-export-title" className="mt-8 flex flex-col gap-3">
+      <h2 id="own-export-title" className="text-xl font-semibold text-ink">
+        Download my submitted reviews
+      </h2>
+      <p className="max-w-[var(--reading-measure)] text-sm text-muted-ink">
+        Your own submitted reviews for this dataset version, in the same JSON and CSV formats as the earlier review
+        tool. Drafts are not included. Keep the file private: it contains unpublished research work.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => void download("json")} loading={busy === "json"} disabled={busy !== ""}>
+          <Download aria-hidden="true" className="size-4" strokeWidth={1.5} />
+          JSON
+        </Button>
+        <Button onClick={() => void download("csv")} loading={busy === "csv"} disabled={busy !== ""}>
+          <Download aria-hidden="true" className="size-4" strokeWidth={1.5} />
+          CSV
+        </Button>
+      </div>
+      <p role="status" className="text-sm text-ink">
+        {message}
+      </p>
+    </section>
   );
 }

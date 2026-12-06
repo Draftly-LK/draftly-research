@@ -150,6 +150,8 @@ export const DEMO_ACCOUNTS = [
   { uid: "demo-pending", email: "pending.reviewer@example.test", name: "Demo Pending Reviewer", status: null, reviewerId: null, admin: false },
   { uid: "demo-suspended", email: "suspended.reviewer@example.test", name: "Demo Suspended Reviewer", status: "suspended", reviewerId: "R03", admin: false },
   { uid: "demo-admin", email: "admin@example.test", name: "Demo Administrator", status: "active", reviewerId: "A01", admin: true },
+  // Phase 08: an applicant whose pending document already exists, so the approval flow can be tried at once.
+  { uid: "demo-applicant", email: "applicant@example.test", name: "Demo Applicant", status: "pending", reviewerId: null, admin: false },
 ] as const;
 
 export async function seedDemo(projectId: string): Promise<typeof DEMO_ACCOUNTS> {
@@ -168,6 +170,14 @@ export async function seedDemo(projectId: string): Promise<typeof DEMO_ACCOUNTS>
   );
   if (result.failureCount) throw new OperatorError(`Could not import ${result.failureCount} demo account(s).`, "SEED_FAILED");
   const batch = db.batch();
+  // Phase 08: drop registry claims held by demo accounts (an earlier run may have approved the
+  // applicant), then claim the seeded pseudonyms again.
+  const uids = DEMO_ACCOUNTS.map((a) => a.uid);
+  const claims = await db.collection("reviewerIds").where("uid", "in", uids).get();
+  for (const c of claims.docs) batch.delete(c.ref);
+  // Account-change events are keyed by statusRevision, which the reseed resets.
+  const events = await db.collection("audit").where("action", "==", "user").where("target", "in", uids).get();
+  for (const e of events.docs) batch.delete(e.ref);
   for (const a of DEMO_ACCOUNTS) {
     const ref = db.doc(`users/${a.uid}`);
     if (a.status === null) {
@@ -178,11 +188,12 @@ export async function seedDemo(projectId: string): Promise<typeof DEMO_ACCOUNTS>
       email: a.email,
       displayName: a.name,
       status: a.status,
-      statusRevision: 1,
-      reviewerId: a.reviewerId,
+      statusRevision: a.reviewerId ? 1 : 0,
+      ...(a.reviewerId ? { reviewerId: a.reviewerId } : {}),
       createdAt: Timestamp.now(),
       ...(a.admin ? { [ADMIN_ROLE_FIELD]: true } : {}),
     });
+    if (a.reviewerId) batch.set(db.doc(`reviewerIds/${a.reviewerId}`), { uid: a.uid });
   }
   await batch.commit();
   return DEMO_ACCOUNTS;

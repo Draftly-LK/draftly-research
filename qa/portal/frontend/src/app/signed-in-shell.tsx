@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AccessCleanup } from "./access-cleanup";
 import { useSession, useSessionStore } from "./session/session-provider";
 import { ReviewerDataProvider } from "./reviewer-data/reviewer-data-provider";
 import { useUnsavedWorkRegistry } from "./unsaved-work";
@@ -31,6 +32,7 @@ export function SignedInShell() {
 
   return (
     <ReviewerDataProvider key={session.user.uid} uid={session.user.uid}>
+      <AccessCleanup />
       <AppShell
         reviewerId={session.profile.reviewerId}
         email={session.profile.email}

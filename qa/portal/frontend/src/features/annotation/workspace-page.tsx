@@ -39,6 +39,7 @@ import {
 import { useMediaQuery } from "@/lib/use-media-query";
 import { ConflictDialog, GuideDialog, LeaveDialog, ShortcutsDialog, SubmitDialog } from "./dialogs";
 import { CitationList, SourceViewer } from "./evidence-panel";
+import { LostAccessView } from "./lost-access";
 import { hasUnsavedWork, type ServerReview } from "./model/review-editor";
 import { QuestionPanel } from "./question-panel";
 import { QueuePanel } from "./queue-panel";
@@ -112,8 +113,21 @@ function Workspace({
     () => assignmentItems.filter((a) => a.active && a.datasetVersion === v),
     [assignmentItems, v],
   );
-  const questions = useQueries({ queries: activeHere.map((a) => questionQuery(a.datasetVersion, a.questionId)) });
-  const question = useQuery({ ...questionQuery(v, qid), enabled: Boolean(assignment) });
+  // Lost access (Phase 08): the assignment was revoked or the account suspended. Restricted
+  // content is no longer requested, and AccessCleanup has removed what was loaded.
+  // The assignment listener was refused (S30: e.g. suspended while offline, refused on reconnect):
+  // access can no longer be confirmed, so the open review is treated the same way.
+  const accessUnconfirmed = assignments.state === "error";
+  const accessLost = (assignment !== undefined && !assignment.active) || !sessionActive || accessUnconfirmed;
+  const lostKind = !sessionActive
+    ? "suspended"
+    : assignment !== undefined && !assignment.active
+      ? "revoked"
+      : "unconfirmed";
+  const questions = useQueries({
+    queries: activeHere.map((a) => ({ ...questionQuery(a.datasetVersion, a.questionId), enabled: sessionActive })),
+  });
+  const question = useQuery({ ...questionQuery(v, qid), enabled: Boolean(assignment) && !accessLost });
   const textOf = (id: string): QuestionText => {
     const q = questions[activeHere.findIndex((a) => a.questionId === id)];
     if (!q || q.isPending) return { state: "loading" };
@@ -126,7 +140,7 @@ function Workspace({
   const next = index >= 0 && index < rows.length - 1 ? rows[index + 1] : undefined;
 
   // ---------- editor ----------
-  const meta = useMemo(
+  const liveMeta = useMemo(
     () =>
       assignment && uid && question.data && reviews.state === "ready"
         ? {
@@ -140,6 +154,11 @@ function Workspace({
         : null,
     [assignment, uid, question.data, reviews.state, v, qid],
   );
+  // Keep the editor (and the reviewer's unsaved input) when access is lost and the question and
+  // live data go away; it is locked by then, so nothing more can be written.
+  const [heldMeta, setHeldMeta] = useState<typeof liveMeta>(null);
+  if (liveMeta && heldMeta?.aid !== liveMeta.aid) setHeldMeta(liveMeta);
+  const meta = liveMeta ?? (accessLost ? heldMeta : null);
   const server = useMemo<ServerReview | null>(
     () =>
       reviewItem
@@ -157,7 +176,7 @@ function Workspace({
     meta,
     server,
     pending: reviewItem?.pending ?? false,
-    assignmentActive: assignment?.active ?? true,
+    assignmentActive: accessUnconfirmed ? false : (assignment?.active ?? true),
     sessionActive,
   });
 
@@ -333,8 +352,43 @@ function Workspace({
     return () => window.removeEventListener("keydown", onKey);
   }, [editor, goTo, next, prev, queueInline, evidenceInline, sourceTarget, backToCitations]);
 
+  // ---------- lost access with the review open (ST-A3, ST-A6; Phase 08) ----------
+  if (accessLost && editor && snapshot) {
+    return (
+      <LostAccessView
+        kind={lostKind}
+        questionId={qid}
+        snapshot={snapshot}
+        status={<SaveStatus snapshot={snapshot} onRetry={() => undefined} />}
+      >
+        <LeaveDialog
+          open={leaveOpen}
+          reason={
+            lostKind === "suspended"
+              ? "Your access has been paused, so your latest changes cannot be saved."
+              : lostKind === "revoked"
+                ? "This question is no longer assigned to you, so your latest changes cannot be saved."
+                : "Your access to this question could not be confirmed, so your latest changes cannot be saved."
+          }
+          onStay={() => {
+            setLeaveOpen(false);
+            blocker.reset?.();
+          }}
+          onLeave={() => {
+            setLeaveOpen(false);
+            blocker.proceed?.();
+          }}
+        />
+      </LostAccessView>
+    );
+  }
+
   // ---------- states before the editor ----------
-  if (assignments.state === "loading" || reviews.state === "loading" || (assignment && question.isPending)) {
+  if (
+    assignments.state === "loading" ||
+    reviews.state === "loading" ||
+    (assignment && !accessLost && question.isPending)
+  ) {
     return (
       <div role="status" className="mx-auto flex max-w-[var(--reading-measure)] flex-col gap-3 px-4 py-10">
         <span className="sr-only">Loading the question…</span>

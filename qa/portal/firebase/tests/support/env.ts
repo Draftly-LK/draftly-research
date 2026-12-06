@@ -62,6 +62,11 @@ export function adminRoleOf(u: (typeof USERS)[Actor]): boolean {
   return 'admin' in u && u.admin;
 }
 
+/** The fixture pseudonym of a fixture account. */
+export function reviewerIdOf(uid: string): string {
+  return uid.toUpperCase().replace(/[^A-Z0-9-]/g, '-').slice(0, 16);
+}
+
 export function dbAs(env: RulesTestEnvironment, who: Actor | 'anon' | 'unregistered'): Firestore {
   if (who === 'anon') return env.unauthenticatedContext().firestore() as unknown as Firestore;
   if (who === 'unregistered') {
@@ -102,14 +107,17 @@ export async function seed(env: RulesTestEnvironment, s: Seed): Promise<void> {
       }
     };
     for (const u of Object.values(USERS)) {
+      const reviewerId = reviewerIdOf(u.uid);
       await put(`users/${u.uid}`, {
         email: u.email,
         status: u.status,
         statusRevision: 1,
         createdAt: now,
-        reviewerId: u.uid.toUpperCase().replace(/[^A-Z0-9-]/g, '-').slice(0, 16),
+        reviewerId,
         ...(adminRoleOf(u) ? { adminRole: true } : {}),
       });
+      // Phase 08: every pseudonym in use is claimed in the registry.
+      await put(`reviewerIds/${reviewerId}`, { uid: u.uid });
     }
     for (const ds of [DS, DS2]) {
       await put(`datasets/${ds}`, {

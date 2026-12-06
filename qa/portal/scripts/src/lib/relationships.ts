@@ -35,6 +35,11 @@ export function relationshipProblems(docs: Docs): string[] {
         if (str(data, f) !== str(a, f)) problems.push(`${path}: ${f} differs from its assignment`);
       }
       if (str(data, 'state') === 'submitted' && !has(`audit/submit__${id}`)) problems.push(`${path}: submitted without audit/submit__${id}`);
+    } else if (col === 'reviewerIds') {
+      // Phase 08 registry: each claimed pseudonym belongs to an account that carries it.
+      const uid = str(data, 'uid');
+      if (!uid || !has(`users/${uid}`)) problems.push(`${path}: user users/${String(uid)} missing`);
+      else if (str(docs.get(`users/${uid}`), 'reviewerId') !== id) problems.push(`${path}: users/${uid} has a different reviewerId`);
     } else if (col === 'audit') {
       const target = str(data, 'target');
       const action = str(data, 'action');

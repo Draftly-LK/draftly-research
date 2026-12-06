@@ -1,5 +1,5 @@
-// Signed-in shell (UI_UX_SPECIFICATION.md section 6.3: ReviewerShell). Phase 05 uses one
-// role-aware shell; the admin sidebar (AdminShell) arrives with the admin pages in Phase 08.
+// Signed-in shell (UI_UX_SPECIFICATION.md section 6.3: ReviewerShell). One
+// role-aware top bar; admin pages add their own sidebar (features/admin/admin-layout.tsx).
 import { ChevronDown, LogOut, ShieldCheck, UserRound } from "lucide-react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { Wordmark } from "./wordmark";

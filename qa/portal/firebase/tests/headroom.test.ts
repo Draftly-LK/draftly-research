@@ -53,7 +53,9 @@ function paddedRules(p: number): string {
   const out = withFn
     .replace('allow create: if isActive() && createOk();', `allow create: if isActive() && createOk() && ${pad(p)};`)
     .replace('allow update: if isActive() && updateOk();', `allow update: if isActive() && updateOk() && ${pad(p)};`)
-    .replace('allow create: if isAdmin() && assignmentOk();', `allow create: if isAdmin() && assignmentOk() && ${pad(p)};`);
+    .replace('allow create: if isAdmin() && assignmentOk();', `allow create: if isAdmin() && assignmentOk() && ${pad(p)};`)
+    .replace('allow update: if isAdmin() && revokeOk();', `allow update: if isAdmin() && revokeOk() && ${pad(p)};`)
+    .replace('|| (isAdmin() && adminUpdateOk());', `|| (isAdmin() && adminUpdateOk() && ${pad(p)});`);
   if (out === withFn) throw new Error('padding hooks not found in firestore.rules');
   return out;
 }
@@ -172,6 +174,49 @@ describe('[T14] rule evaluation headroom under the 1,000-expression limit', () =
     rows.push({ scenario: 'admin assign (option B isAdmin)', maxPad: p, headroom: `${Math.round(frac * 100)}%` });
     expect(p, 'admin assign must succeed without padding').toBeGreaterThanOrEqual(0);
     expect(frac, 'admin assign headroom').toBeGreaterThanOrEqual(0.2);
+  }, 600_000);
+
+  // Phase 08: approval writes three documents (account, registry claim, audit with detail), and the
+  // account rule plus the audit rule do the most lookups of any admin path.
+  let approveN = 0;
+  it('[T14][T19][SRS-8] headroom: admin approves an account (registry claim, audit detail)', async () => {
+    const prepare = async () => {
+      await base.withSecurityRulesDisabled(async (c) => {
+        await setDoc(doc(c.firestore() as unknown as Firestore, `users/hr-new-${approveN}`), {
+          email: `hr${approveN}@example.test`, status: 'pending', statusRevision: 0, createdAt: Timestamp.now(),
+        });
+      });
+    };
+    const p = await maxPadding(prepare, (db) => {
+      const target = `hr-new-${approveN}`;
+      const rid = `H${approveN++}`;
+      const b = writeBatch(db);
+      b.update(doc(db, `users/${target}`), { status: 'active', statusRevision: 1, reviewerId: rid });
+      b.set(doc(db, `reviewerIds/${rid}`), { uid: target });
+      b.set(doc(db, `audit/user__${target}__1`), {
+        actor: USERS.admin.uid, action: 'user', target, at: serverTimestamp(), detail: { from: 'pending', to: 'active' },
+      });
+      return b.commit();
+    }, 'admin');
+    const frac = calib > 0 ? p / calib : 0;
+    rows.push({ scenario: 'admin approve (registry + audit detail)', maxPad: p, headroom: `${Math.round(frac * 100)}%` });
+    expect(p, 'admin approve must succeed without padding').toBeGreaterThanOrEqual(0);
+    expect(frac, 'admin approve headroom').toBeGreaterThanOrEqual(0.2);
+  }, 600_000);
+
+  let revokeN = 0;
+  it('[T14][T19][SRS-8] headroom: admin revokes an assignment (batch with audit)', async () => {
+    const p = await maxPadding(noPrep, (db) => {
+      const aid = aidOf(`TH${String(POOL - 1 - revokeN++).padStart(4, '0')}-Q01`, uid);
+      const b = writeBatch(db);
+      b.update(doc(db, `assignments/${aid}`), { active: false });
+      b.set(doc(db, `audit/revoke__${aid}`), { actor: USERS.admin.uid, action: 'revoke', target: aid, at: serverTimestamp() });
+      return b.commit();
+    }, 'admin');
+    const frac = calib > 0 ? p / calib : 0;
+    rows.push({ scenario: 'admin revoke (batch with audit)', maxPad: p, headroom: `${Math.round(frac * 100)}%` });
+    expect(p, 'admin revoke must succeed without padding').toBeGreaterThanOrEqual(0);
+    expect(frac, 'admin revoke headroom').toBeGreaterThanOrEqual(0.2);
   }, 600_000);
 
   for (const [name, prep, run] of scenarios) {

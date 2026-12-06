@@ -74,7 +74,43 @@ export const routes: RouteObject[] = [
                     children: [
                       {
                         path: "admin",
-                        lazy: async () => ({ Component: (await import("@/features/admin/admin-home")).AdminHome }),
+                        lazy: async () => ({ Component: (await import("@/features/admin/admin-layout")).AdminLayout }),
+                        children: [
+                          {
+                            index: true,
+                            lazy: async () => ({
+                              Component: (await import("@/features/admin/overview-page")).OverviewPage,
+                            }),
+                          },
+                          {
+                            path: "reviewers",
+                            lazy: async () => ({
+                              Component: (await import("@/features/admin/reviewers-page")).ReviewersPage,
+                            }),
+                          },
+                          {
+                            path: "assignments",
+                            lazy: async () => ({
+                              Component: (await import("@/features/admin/assignments-page")).AssignmentsPage,
+                            }),
+                          },
+                          {
+                            path: "datasets",
+                            lazy: async () => ({
+                              Component: (await import("@/features/admin/datasets-page")).DatasetsPage,
+                            }),
+                          },
+                          {
+                            path: "audit",
+                            lazy: async () => ({ Component: (await import("@/features/admin/audit-page")).AuditPage }),
+                          },
+                          {
+                            path: "exports",
+                            lazy: async () => ({
+                              Component: (await import("@/features/admin/exports-page")).ExportsPage,
+                            }),
+                          },
+                        ],
                       },
                     ],
                   },
