@@ -14,7 +14,6 @@ You are acting as a senior research-software engineer and full-stack architect f
 
 **First response:** summarize verified findings, unresolved issues, proposed Phase 02 test matrix, candidate architecture and exact proposed file changes. Stop for my approval before implementation. At completion, provide the ADR recommendation, test evidence, traceability, cost assumptions, remaining blockers and commands I can use to reproduce the POC.
 
-
 ## Repository layout review
 
 Read `qa/portal/docs/REPOSITORY_LAYOUT.md`. Treat it as a candidate, inspect existing conventions and justify any changes in the ADR. Do not scaffold the production frontend, Firebase configuration, or backend before the Phase 02 approval gates.
