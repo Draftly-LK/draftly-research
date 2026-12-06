@@ -42,7 +42,7 @@ The browser is untrusted. Any check the UI performs is repeated in rules
 | S6 | Forging `submittedAt`, ownership or revision | Server time required; immutable keys checked with `diff().affectedKeys()` | T8, T10 |
 | S7 | Editing, deleting or reverting a submitted review | No update or delete when `state == 'submitted'`; no delete at all | T9 |
 | S8 | Duplicate submission, or submission without an audit record | Deterministic audit ID plus `existsAfter` in the same batch | T8 |
-| S9 | Suspended user keeps working with a valid token | `users` status read on each protected request | T1 |
+| S9 | Suspended user keeps working with a valid token | `users` status read on each protected request; live listener in the client (Phase 05) | T1, F-E13 |
 | S10 | Oversized or deeply nested payloads (cost, denial of service) | Key allow-lists, joined-length bounds, list bounds; 1 MiB document limit | T7 |
 | S11 | XSS through legal text, notes or suggestions | React text rendering only; no `dangerouslySetInnerHTML`; highlight built from ranges; CSP | Phase 09 |
 | S12 | CSV formula injection in exports | Shared `toCsv()` guard from legacy | T12 |
@@ -54,6 +54,14 @@ The browser is untrusted. Any check the UI performs is repeated in rules
 | S18 | Backup corrupted, truncated, tampered with, replayed from another project, or built from an older data model | GCM authentication with the header as authenticated data; per-document and set hashes; counts; duplicate, version, project and relationship checks, all before any write | T13 |
 | S19 | Restore overwrites live data, or two restores interleave | Restore only into an empty database; `_restore/{backupId}` marker with resume; a second restore is refused while one is in progress; markers are unreadable by clients | T13 |
 | S20 | Operator script pointed at the wrong project | POC-B scripts refuse unless the emulator is configured and the project ID starts with `demo-`; live use needs Phase 10 approval | T13 |
+| S22 | Stale admin claim after revocation | Revoke also revokes refresh tokens; the client refreshes the token on focus and on status change; since Phase 07 the rules also require `adminRole` (S27), so a stale claim grants nothing | T15, T18, F-E14 |
+| S23 | Sign-in left behind on a shared computer | Session persistence (tab or window lifetime); account chooser on every sign-in; full reset on sign-out | F-E7, F-E12 |
+| S24 | A corrupted, edited or mismatched dataset is imported, or an imported version is silently replaced | Artifact file hashes, strict schemas, reference checks, version and format checks before any write; staged import with read-back hash verification; one-way activation; a different artifact under an existing version is refused | T17 |
+| S25 | Restricted agent assessments reach reviewers through question documents, caches or static assets | Split at preparation; strict client schemas; `agentNotes` denied to every client role; no data files in the frontend build | T17, F-E21 |
+| S26 | Statute corpus read or changed by unapproved users | Instrument and section `get` requires an active account; no list; no client writes | T16 |
+| S27 | Admin rights outlive their revocation, or a user grants them to themselves | Option B (Phase 07): `isAdmin()` needs the claim and the operator-set `adminRole` field; no client can write the field; grant rolls back on partial failure and revoke removes the field first, reporting any incomplete step | T18, accounts tests, F-E25 |
+| S28 | A review is changed after submission, overwritten by a stale session, or submitted without passing the six rules | Rules: revision must be previous + 1, owner and active assignment, VAL-01 to VAL-06 and D2 size limits on submit, review and audit event in one batch, submitted reviews immutable; client shows "Saved" or "Submitted" only after server acknowledgement | T4–T11, F-I3, F-E27 to F-E30 |
+| S29 | Unsaved review text or a queued write from one account reaches the next account on a shared computer | Sign-out flushes with a 10 s limit and asks before discarding; Firestore is terminated (queued writes dropped) before the next sign-in; editors are keyed by account and question | F-U7, F-E31 |
 | S21 | Private annotations or credentials committed to Git | Scripts refuse output, keys and backups inside any Git work tree; `qa/portal/.gitignore` covers keys, backups, exports, service accounts and `.env*`; a test runs `git check-ignore` on each pattern | T13 |
 
 ## 4. Rules (implemented in POC-A)
@@ -165,3 +173,4 @@ legacy (NFR-12).
 | §3 S5–S8, §4 | FR-032, FR-034, FR-035, FR-036, FR-046 |
 | §3 S11–S16, §7 | FR-005, FR-024, FR-042, NFR-11, NFR-12 |
 | §3 S17–S21, §6, §8 | NFR-02, NFR-03, NFR-10, NFR-13 |
+| §3 S24–S26 | FR-021, FR-025, FR-044, FR-045 |

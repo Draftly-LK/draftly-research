@@ -35,7 +35,8 @@ qa/portal/
     firestore.rules         trusted validation and access control
     firestore.indexes.json  Phase 05
     tests/                  emulator rule tests with synthetic fixtures
-  contract/                 POC-B: types, validation, storage conversion, export, CSV (Zod schemas in Phase 04)
+  contract/                 POC-B: types, validation, storage conversion, export, CSV (Zod schemas in Phase 04);
+                            Phase 07: review document schema and limits, guide v1, evidence helpers
   frontend/                 Phase 04: React + TypeScript (strict) + Vite + Tailwind CSS v4
     src/
       app/                  providers, routing, route guards
@@ -43,17 +44,26 @@ qa/portal/
       assets/               approved brand marks and fonts with licence files
       components/ui/        primitives (shadcn/ui source, Draftly-styled)
       components/layout/    shared layouts
-      features/             landing, auth, dashboard, annotation, evidence, admin
+      components/guide/     review guide content (text from contract/src/guide.ts)
+      features/             landing, auth, dashboard, annotation, history, guide, admin
+        annotation/         Phase 07 workspace: queue, question, evidence panels, dialogs
+          model/            ReviewEditor (autosave, conflicts, locks, submit), no React
       lib/                  Firebase client and utilities
+        firestore/          repositories (datasets, reviewer data, reviews-repo writes), read and write meters
+        reviewer-data/      live reviewer store and queue model (shared by dashboard and workspace)
       hooks/                shared hooks
       types/                frontend-only types
+    e2e/                    Playwright end-to-end specs (run against the emulators)
     public/                 approved public assets only
-  scripts/                  POC-B: export, backup, restore CLI; import and set-admin in Phase 06
+  scripts/                  operator CLI: export, backup, restore (POC-B); admin claim (Phase 05)
+    prepare/                legacy_bundle.py: runs qa/application/build.py unchanged into another directory
+    src/dataset/            dataset prepare (artifact), import and verify (Phase 06)
+  tools/                    audit-gate.mjs and its reviewed advisory allowlist (Phase 04)
   tests/                    Phase 09: Playwright end-to-end
 ```
 
-CI uses the repository-root `.github/workflows/`, added in Phase 04 after
-approval.
+CI uses `.github/workflows/portal-ci.yml` at the repository root (Phase 04).
+The frontend as built in Phase 04 is described in `PHASE_04_REPORT.md` §2.
 
 ## References
 

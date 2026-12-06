@@ -49,9 +49,18 @@ export const USERS = {
   suspended: { uid: 'rev-suspended', email: 's@example.test', status: 'suspended' },
   admin: { uid: 'adm-1', email: 'adm@example.test', status: 'active', admin: true },
   suspendedAdmin: { uid: 'adm-2', email: 'adm2@example.test', status: 'suspended', admin: true },
+  // ADR-006 option B: the claim alone (stale token after revocation) or the field alone is not enough.
+  staleAdmin: { uid: 'adm-stale', email: 'adm3@example.test', status: 'active', admin: true, adminRole: false },
+  roleOnly: { uid: 'adm-role-only', email: 'adm4@example.test', status: 'active', admin: false, adminRole: true },
 } as const;
 
 export type Actor = keyof typeof USERS;
+
+/** The operator-set `adminRole` field: defaults to the claim unless the fixture says otherwise. */
+export function adminRoleOf(u: (typeof USERS)[Actor]): boolean {
+  if ('adminRole' in u) return u.adminRole;
+  return 'admin' in u && u.admin;
+}
 
 export function dbAs(env: RulesTestEnvironment, who: Actor | 'anon' | 'unregistered'): Firestore {
   if (who === 'anon') return env.unauthenticatedContext().firestore() as unknown as Firestore;
@@ -99,6 +108,7 @@ export async function seed(env: RulesTestEnvironment, s: Seed): Promise<void> {
         statusRevision: 1,
         createdAt: now,
         reviewerId: u.uid.toUpperCase().replace(/[^A-Z0-9-]/g, '-').slice(0, 16),
+        ...(adminRoleOf(u) ? { adminRole: true } : {}),
       });
     }
     for (const ds of [DS, DS2]) {

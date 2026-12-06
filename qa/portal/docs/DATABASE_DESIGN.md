@@ -28,6 +28,8 @@
 | `datasets/{v}` | Operator import | Active users | Version metadata |
 | `datasets/{v}/questions/{qid}` | Operator import | Active assignee, admin | Reviewer-visible question |
 | `datasets/{v}/agentNotes/{qid}` | Operator import | Nobody (client) in MVP | Agent assessments |
+| `datasets/{v}/instruments/{actId}` | Operator import | Active users (get only) | Instrument metadata and table of contents (ADR-005 fallback, Phase 06) |
+| `datasets/{v}/instruments/{actId}/sections/{local}` | Operator import | Active users (get only) | One statutory section; `{local}` is the part of the section ID after `/` |
 | `assignments/{aid}` | Admin (audited batch) or operator | Assignee, admin | Who reviews what |
 | `reviews/{aid}` | Assignee | Assignee, admin | One review per assignment |
 | `audit/{eventId}` | Created inside the batch it records | Admin | Append-only events |
@@ -57,8 +59,12 @@ So each action can be recorded only once.
 | `reviewerId` | string, optional | Pseudonym such as `R07`, set by admin; immutable once set |
 | `createdAt` | timestamp | `== request.time` |
 | `lastQuestion` | map, optional | `{datasetVersion, questionId}`; the only field the owner may update (FR-016) |
+| `adminRole` | bool, optional | Set and cleared only by the operator script (Admin SDK). No client may create, change or remove it, admins included: it is outside `adminUpdateOk`'s allowed keys and the owner's `lastQuestion`-only update. |
 
-The admin role is a custom claim, not a field (ADR-006).
+Admin rights need both the `admin: true` custom claim and `adminRole == true`
+on an `active` document (ADR-006, option B adopted in Phase 07). Either one
+alone grants nothing, and clearing the field ends admin access on the next
+request.
 
 ### 3.2 `datasets/{v}`
 
@@ -75,6 +81,13 @@ provisional.
 | `importedAt` | Server time |
 | `state` | `staged` / `active` / `retired`; activation is one-way |
 | `corpusPath` | Static path for evidence files (D1) |
+
+As built in Phase 06, the document also holds `format`, `formatVersion`,
+`status: "unverified"`, `contentHash` (SHA-256 over every document's path
+and canonical hash), `documentCount`, `corpusSource: "firestore"`,
+`stagedAt` and `activatedAt`. `sourceCommit` is the last commit touching
+any input, or null when an input has uncommitted changes. `corpusPath` is
+not set while D1 is open.
 
 ### 3.3 `datasets/{v}/questions/{qid}`
 
@@ -97,7 +110,18 @@ the 1 MiB limit.
 | `citations` | Map from citation ID to `{label, reason, verifier}` |
 
 Client access is denied (FR-025). Release after submission is deferred to
-LQ-06 (FR-037).
+LQ-06 (FR-037). As built, the document also holds `questionId`.
+
+### 3.4A Corpus documents (Phase 06, ADR-005 fallback)
+
+- `instruments/{actId}`: `id`, `title`, `label`, `edition`, `publisher`,
+  `amends`, `source` (http or https URL, or null) and `contents`, an ordered
+  list of `{id, number, heading}`.
+- `instruments/{actId}/sections/{local}`: the legacy section unchanged:
+  `id`, `number`, `heading`, `citation`, `body`, `events` and `linked`.
+
+Instrument plus sections rebuild each legacy `acts/{actId}.json` byte for
+byte (T17).
 
 ### 3.5 `assignments/{aid}`
 
@@ -207,6 +231,21 @@ draft --update to submitted + audit (same batch)--> submitted   [terminal]
 
 ## 6. Import (FR-044, FR-045)
 
+Built in Phase 06 as `draftly-portal-ops dataset prepare|import|verify`
+(`PHASE_06_REPORT.md`). The steps below are the design; differences as
+built:
+
+- step 1 imports `build.py` and redirects `OUTPUT` instead of redirecting
+  its output
+- step 2 also recomputes the corpus fingerprint and every corpus file hash
+- step 4 writes an artifact first; the import re-verifies the artifact and
+  writes it with a transaction-guarded, one-way activation and an
+  `audit/dataset-activate__{v}` event
+- step 5 uses the Firestore fallback (§3.4A) while D1 is open
+
+Measured: 4,960 writes for a first import, 0 for a repeat, and about 9,900
+reads for read-back verification.
+
 1. Run `build.py` with its output redirected to a temporary directory.
    `qa/application/` is not modified, and the generated bundle is the
    import source.
@@ -268,7 +307,11 @@ The expected queries are:
 - admin `count()` by `datasetVersion` and `state`
 
 These may need composite indexes. They are added to `firestore.indexes.json`
-in Phase 05 when the emulator or console reports them. No index exists yet.
+when the emulator or console reports them. No index exists yet.
+
+Phase 06 listens on `assignments` and `reviews` with `uid ==` only and
+filters by dataset version in the client, which needs only the automatic
+single-field index.
 
 ## 9. Traceability
 

@@ -1,0 +1,62 @@
+# CI for the legal QA review portal (qa/portal). Phase 04: no deployment, no cloud credentials.
+name: portal-ci
+
+on:
+  pull_request:
+    paths: ["qa/portal/**", ".github/workflows/portal-ci.yml"]
+  push:
+    branches: [main]
+    paths: ["qa/portal/**", ".github/workflows/portal-ci.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portal-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: qa/portal
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      # Actions pinned to commit SHAs (releases at least two weeks old when chosen).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: qa/portal/.nvmrc
+          cache: npm
+          cache-dependency-path: qa/portal/package-lock.json
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install (lockfile only; .npmrc sets ignore-scripts=true)
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Formatting
+        run: npm run format:check
+      - name: Type check
+        run: npm run typecheck
+      - name: Dependency gate (reviewed advisories only)
+        run: npm run audit:gate
+      - name: Tests (rules, contract, scripts, frontend) against the emulators
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: Playwright browser
+        run: npx playwright install --with-deps chromium --only-shell
+        working-directory: qa/portal/frontend
+      - name: End-to-end smoke tests
+        run: npm run e2e
+      - name: Markdown lint (portal docs)
+        run: npx --yes markdownlint-cli2@0.24.1 "qa/portal/docs/*.md" "#qa/portal/docs/SRS.md" "#qa/portal/docs/CLAUDE_PHASE_02_PROMPT.md"
+        working-directory: .

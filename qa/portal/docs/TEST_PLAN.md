@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | POC-A and POC-B executed 2026-12-04: T1–T14 passed, 131 of 131 tests in one run (`POC_B_REPORT.md`). |
+| Status | POC-A and POC-B passed. Phase 04 added 49 frontend tests, and Phase 05 added 32 Vitest and 11 Playwright tests for authentication and authorisation: 212 of 212 and 16 of 16 pass (`PHASE_05_REPORT.md` §4). The remaining §7 tests arrive with their pages. |
 | Date | 2026-12-04 |
 | Principle | Software is treated as not working until a test shows otherwise. Unexecuted tests are never reported as passed. |
 
@@ -87,7 +87,7 @@ Actors in every authorization test:
 | T11 | Version binding | Review whose `datasetVersion` or `guidelineVersion` differs from the assignment; write after `active` is false | Denied | FR-034, FR-045 |
 | T12 | Export fidelity | Reviews written through the client SDK under the rules, exported by the operator script, compared with legacy `exportData()`/`toCsv()` on the same reviews; storage round trips; formula-leading cells; Unicode; blank suggestions (D4); deterministic order (D9); drafts filter; v2 exact timestamps; pseudonyms only; output refusals | JSON semantically equal with legacy key order; CSV byte-equal to legacy `toCsv` of the same data and row-equal to legacy output | FR-042, FR-043, NFR-03, NFR-14 |
 | T13 | Backup and restore | Encrypted backup of every document; restore into an empty emulator; independent hash comparison; rules checks after restore (isolation, immutability, blinding, int types); corrupted, truncated, header-modified, wrong-key, incomplete, duplicate, tampered, incompatible-version, broken-relationship and other-project backups; non-empty target; interrupted and resumed restore; guards (emulator only, demo- project, outside Git, key permissions, no overwrite); `git check-ignore` patterns; CLI | Identical documents, counts and hashes; every damaged input rejected before any write | NFR-10, NFR-02, NFR-03, FR-035, FR-045 |
-| T14 | Limits and cost | 0, 1, 28 and 56 citations; 20 missing entries; maximum lengths; count `get` calls and reads and writes per action | Allowed at 56 citations; read and write counts recorded for the `ARCHITECTURE.md` §13 model | §8 gate items 2 and 5, NFR-11 |
+| T14 | Limits and cost | 0, 1, 28 and 56 citations; 20 missing entries; maximum lengths; count `get` calls and reads and writes per action | Allowed at 56 citations; read and write counts recorded for the `ARCHITECTURE.md` §15 model | §8 gate items 2 and 5, NFR-11 |
 
 Fixtures live in `qa/portal/firebase/tests/fixtures/`. Citation IDs use a
 synthetic prefix such as `PROV-T001-001` so they cannot be confused with
@@ -123,8 +123,121 @@ Otherwise the same fixtures are run against the Supabase fallback.
 | Phase | Additional evidence | SRS §10 area |
 | --- | --- | --- |
 | 05 | Pending, active and suspended flows in the UI; account switch clears state | Authorization |
-| 06 | Import reruns idempotently; version B leaves A reproducible; count and hash checks | Data migration |
+| 06 | Import reruns idempotently; version B leaves A reproducible; count and hash checks. Done: T16, T17, F-I2, F-E17 to F-E24 (`PHASE_06_REPORT.md` §5) | Data migration |
 | 07 | Autosave: failed save not shown as saved; reload and second-device recovery; navigation during save; stale-evidence guard | Reliability |
 | 08 | Admin assignment, progress reconciliation, export manifest checksums | Domain logic |
 | 09 | Playwright flows; axe checks and manual keyboard review (WCAG 2.2 AA target, NFR-07); browsers and versions recorded (NFR-08); performance under 10 Mbps / 100 ms (NFR-05); bundle and secret scan; CSP | User flows, UI quality, Security |
 | 10 | Rules deployment test in a controlled project; real Google sign-in smoke test; restore drill | Operations |
+
+## 7. Frontend test plan (Phases 04–09)
+
+Designed in Phase 03 from `UI_UX_SPECIFICATION.md`. Nothing here exists yet.
+
+Test infrastructure:
+
+- The Firestore and Auth emulators. The Auth emulator provides fake Google
+  sign-in.
+- The same synthetic fixtures as POC-A and POC-B.
+- Playwright on Chromium, Firefox and WebKit.
+- `@axe-core/playwright` for automated accessibility checks.
+
+### 7.1 Unit tests (Vitest, no browser)
+
+| ID | Subject | Cases | AC and SRS |
+| --- | --- | --- | --- |
+| U-U1 | Autosave scheduler (`lib/autosave.ts`, fake timers) | 2s debounce; at least 15s between automatic saves; immediate flush on blur, navigation, Save and submit; no save while clean; backoff 2/4/8/16/30s | P06-5, D3, NFR-06 |
+| U-U2 | `useReviewEditor` reducer | Every SV state transition; "Saved" only on acknowledgement; failure never reported as saved | P06-5, P06-6, NFR-04 |
+| U-U3 | Conflict detection | Newer revision while dirty gives SV-5; while clean, the base updates silently; Keep mine writes latest+1; Use latest discards local edits | P06-9, FR-036 |
+| U-U4 | Validation integration | Each VAL-01 to VAL-06 message maps to the right focus target and inline marker | P06-7, FR-032 |
+| U-U5 | Submit idempotency | A retry after a lost acknowledgement is resolved as success when the stored revision matches | P06-8, FR-034 |
+| U-U6 | Error mapping (`lib/errors.ts`) | Each Firebase code gives the specified UI state | ST-A/ST-D, NFR-13 |
+| U-U7 | Evidence highlight and stale-request guard | Unique match, repeated match, absent match; a late response from an earlier citation is ignored | P07-3, P07-5, FR-022, FR-024 |
+| U-U8 | Guide text | `contract` guide v1 equals the legacy `index.html` `#guide` text | P10-1, FR-014 |
+| U-U9 | Font assets | SHA-256 of the copied WOFF2 and OFL files equal the values in `DESIGN_SYSTEM.md` §5 | DESIGN_SYSTEM §5 |
+| U-U10 | Style lint | No shadcn token classes, bare `rounded` or default palette colours in `components/` | DESIGN_SYSTEM §4, §6.2 |
+
+### 7.2 Component tests (Testing Library and axe)
+
+| ID | Subject | Cases |
+| --- | --- | --- |
+| U-C1 | Button | Variants; `loading` keeps focus and sets `aria-busy`; disabled styling |
+| U-C2 | Field controls | Label association; error with icon and `aria-describedby`; `aria-invalid` |
+| U-C3 | Dialog and Sheet | Focus trap, Escape, focus return to the opener |
+| U-C4 | Label ToggleGroup | `aria-pressed`; pressing the chosen label clears it; check icon present when selected |
+| U-C5 | SaveStatus | Each state's icon and text; polite announcement only on change |
+| U-C6 | StatusChip | All tones carry an icon and text |
+
+### 7.3 End-to-end flows (Playwright with emulators)
+
+| ID | Flow | AC and SRS |
+| --- | --- | --- |
+| U-E1 | Anonymous visitor: landing renders with no Firestore request; protected routes redirect to sign-in | P01-1, FR-001 |
+| U-E2 | Sign-in, cancel and pop-up-blocked paths; `next` restricted to portal paths | P02-1–P02-4, FR-002 |
+| U-E3 | Pending user, then admin approval: the page moves live to the dashboard; suspension makes an open workspace read-only | P03-2, ST-A3, FR-003, FR-004 |
+| U-E4 | Full review: edit all fields, reload, recover the draft; submit with each verdict path; read-only after submit | P06-4, P06-8, P08-2, FR-030–FR-035 |
+| U-E5 | Each VAL-01 to VAL-06 failure path shows the legacy message and focus | P06-7, FR-032 |
+| U-E6 | Two tabs editing one review: conflict shown and resolved both ways; no silent loss | P06-9, FR-036 |
+| U-E7 | Account A signs out, account B signs in on the same browser: none of A's queue, drafts or notes visible | P11-1, FR-005 |
+| U-E8 | Offline during editing: SV-4, recovery on reconnect, no false "Saved" | ST-D4, NFR-04 |
+| U-E9 | Navigation, sign-out and tab close with unsaved changes | P06-10, FR-038 |
+| U-E10 | Evidence: open source, amendments, principal Act, failed load and Retry, Back restores focus; `?source=` survives reload | P07-1–P07-7, FR-020–FR-024 |
+| U-E11 | Admin: approve with reviewer ID, assign by pasted IDs (duplicates skipped), revoke keeps the draft, counts reconcile | P12–P14, FR-040, FR-041 |
+| U-E12 | Reviewer cannot reach admin routes; no agent assessments anywhere in the DOM or network responses | P12-4, P06-12, FR-025 |
+
+### 7.4 Read budget
+
+U-R1 (NFR-11): the repository layer counts reads and writes in test builds.
+A scripted reviewer session (sign-in, dashboard, 5 questions with 20 saves
+each, 1 submit) must stay within the ADR-011 §13.5 estimate, plus 20%.
+Revisiting a question must cost no extra read.
+
+### 7.5 Accessibility and compatibility (Phase 09)
+
+| ID | Check |
+| --- | --- |
+| U-A1 | axe: zero serious or critical violations on every page and on states ST-A1–A6, ST-D1–D6 and SV-0–SV-6 |
+| U-A2 | Keyboard-only walkthrough of F1–F7, including F6 pane switching and shortcuts, with no keyboard traps |
+| U-A3 | Reflow at 320 CSS px and text at 200%; reduced motion honoured |
+| U-A4 | Screen reader spot checks (NVDA with Firefox, VoiceOver with Safari): workspace landmarks, label toggles, save status announcements |
+| U-A5 | Browser matrix (current Chrome, Firefox, Edge; narrow mobile) with versions recorded (NFR-08) |
+
+### 7.6 Phase 03 regression run (2026-12-06)
+
+No code changed in Phase 03. The full POC-A and POC-B suite was re-run to
+confirm the baseline:
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | Clean |
+| `npm test` (emulator) | 131 of 131 passed in 9 files |
+| T5 parity | 1,000 fixtures, 0 mismatches |
+| T14 worst-case headroom | 29% (gate: at least 20%) |
+
+### 7.7 Phase 06 run (2026-12-06)
+
+| Suite | Result |
+| --- | --- |
+| Vitest, all projects with the emulators | 280 of 280 (212 existing, 68 new) |
+| Playwright, Chromium against the production build | 24 of 24 (16 existing, 8 new) |
+| Rules headroom (T14) | Worst case 29% |
+| Legacy parity (T11) | 0 mismatches in 1,000 fixtures |
+
+U-R1 (read budget) is partly met by F-I2, which measures the dashboard
+session. The save and submit part follows in Phase 07. Test IDs and SRS
+mapping: `PHASE_06_REPORT.md` §5.
+
+### 7.8 Phase 07 run (2026-12-06)
+
+| Suite | Result |
+| --- | --- |
+| Vitest, all projects with the emulators | 362 of 362 (280 existing, 82 new; one existing ST-A6 guard test rewritten for the new read-only behaviour) |
+| Playwright, Chromium against the production build | 34 of 34 (24 existing, 10 new) |
+| Workspace specs repeated | 3 consecutive runs, 27 of 27 |
+| Rules headroom (T14), option B included | Worst case 29% (unchanged); admin assign 81% |
+| Legacy parity (T11) | 0 mismatches in 1,000 fixtures |
+
+New suites: T18 (option B), T19 (workspace contract), F-U6 (review
+editor), F-U7 (unsaved-work registry), F-C5 (workspace), F-I3 (review
+writes against the rules), F-E25 and F-E26 to F-E34. U-R1 (read budget)
+is now covered for save and submit by F-I3. Test IDs and SRS mapping:
+`PHASE_07_REPORT.md` §5.

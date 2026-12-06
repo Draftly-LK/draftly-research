@@ -20,6 +20,7 @@
 | LQ-08 | Consent and notice, retention, who may see identities, hosting region, data sensitivity, ethics and privacy obligations | Research lead and institution | No real participant signs in before this is resolved | Phase 10 |
 | LQ-09 | Is the public exposure of machine labels through Git acceptable for independent review? | Research lead | See §3; never claim full blinding | Pilot protocol |
 | LQ-10 | Do historical local exports exist, and is migrating them authorized? | Research lead | No migration; FR-047 stays optional | — |
+| LQ-11 | Claims cite 914 background-fact labels (`BG-1`, `BG-kapila-intestate-1` and similar) that no record defines (Phase 06 finding). Is showing them as plain labels acceptable, or should the research team define them? | Research lead | Open. Decided 2026-12-06: keep the original labels, show them as plain labels marked "background fact label, no separate record", and create no records for them. The research team decides later whether they become structured records. Built this way in Phase 07. | Research team |
 | OQ-01 | Reviewer count, pilot length, assignment policy, completion target | Team | 10 reviewers, 15 questions per day (estimate) | Quota sign-off |
 | OQ-02 | Who owns the cloud project, OAuth consent branding, backups, admin provisioning and incident response? Which Google account owns the project: personal, RAD or university? | Team | No project created | Phase 10 |
 | OQ-03 | Acceptable downtime; fallback if quota runs out or provider terms change | Team | Manual export and a documented recovery procedure | Phase 10 |
@@ -39,6 +40,8 @@
 | D8 | Admin actions in the browser or through the operator CLI | Browser admin writes need audited batches in rules | Browser: POC-A showed audited approval, assignment and revocation batches enforced by rules (T1). The admin claim stays CLI-only. | Engineering lead |
 | D9 | Order of label and suggestion rows in CSV exports | Legacy follows the reviewer's click order; Firestore maps do not keep insertion order | **Recommended by the Phase 02 review; implemented in POC-B, pending research lead confirmation.** Deterministic order: question citation order, then IRAC. Content is unchanged; only row order differs, and identical reviews give identical exports. | Research lead |
 | D10 | Reuse of draftly-platform brand marks and fonts | Fonts are OFL 1.1 with licence files; the logo PNGs have no licence note | **Pending owner approval.** Reuse of authorized assets approved; logo marks only after a Draftly owner confirms. `landing-page/` and assets of uncertain licence are excluded. | Draftly platform owner |
+| D11 | Browser export page for admins (P15) in addition to the operator CLI | A second export path adds testing and possibly a zip dependency; the CLI is already tested (T12) | CLI only for the pilot; revisit in Phase 08 | Engineering lead, research lead |
+| D12 | Backup key custodian and sealed second copy | Without the key all backups are unreadable; a leaked key exposes and allows forging of backups (R13) | **Blocks production data.** The research lead nominates the custodian before Phase 10 | Research lead |
 
 ## 3. Research limitation: public agent annotations (LQ-09)
 

@@ -106,7 +106,7 @@ describe('[T13] backup creation', () => {
     expect(p.manifest.total).toBe(before.size);
     expect(new Set(p.documents.map((d) => d.path))).toEqual(new Set(before.keys()));
     expect(p.manifest.relationshipProblems).toEqual([]);
-    expect(p.manifest.counts).toMatchObject({ users: 6, datasets: 2, audit: 3, reviews: 3, assignments: 4, 'datasets/questions': 3, 'datasets/agentNotes': 3, typeprobe: 1 });
+    expect(p.manifest.counts).toMatchObject({ users: Object.keys(USERS).length, datasets: 2, audit: 3, reviews: 3, assignments: 4, 'datasets/questions': 3, 'datasets/agentNotes': 3, typeprobe: 1 });
   });
 });
 

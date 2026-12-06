@@ -1,0 +1,111 @@
+/*
+ * Draftly design tokens, copied verbatim from Draftly-LK/draftly-platform
+ * frontend/src/styles/globals.css lines 6-99 (inside :root) at commit b7b7591.
+ * Do not edit these values here; re-sync deliberately and record the new commit.
+ * DESIGN_SYSTEM.md section 3. src/design/design-system.test.ts checks them.
+ */
+:root {
+  /* "Trust & authority" palette (docs/review/ui-refresh): authority navy with a
+     restrained gold accent, cool neutral canvas, neutral warning surfaces.
+     Asserted by tests/e2e/design-audit.spec.ts — change both together. */
+  --canvas: #f3f5f8;
+  --surface: #ffffff;
+  --ink: #0f1b2e;
+  --muted-ink: #566377;
+  --border: #dce2ea;
+  --border-strong: #a7b3c2;
+  /* Boundary of an input, select or textarea: 3.3-3.6:1 on surface, canvas and
+     hover fills (WCAG 1.4.11). --border-strong is 2.1:1 and stays decorative. */
+  --border-control: #7b8899;
+  /* A soft rule that marks an active row (the open command palette's search row): navy at 15%. */
+  --border-active: rgb(15 31 56 / 0.15);
+  --forest: #1b3358;
+  --soft-green: #e7eef8;
+  --teal: #176b75;
+  /* Legacy warning token names stay shared across components. Warnings use
+     neutral colors; their icons and labels continue to communicate status. */
+  --amber: var(--border-control);
+  --amber-text: var(--ink);
+  --red: #a43d45;
+  --red-hover: #8b323a;
+  --selected-bg: #eaf0f8;
+  /* Focus: navy on light surfaces, gold on navy (data-surface="inverse").
+     Navy is 11.6:1 on the canvas; gold is 5.2-6.6:1 on the navy ramp. */
+  --ring: #1b3358;
+  --ring-on-dark: #c69436;
+  --hover-bg: #eef2f7;
+  --active-bg: #e2e8f0;
+  --disabled-fg: #929dac;
+  --disabled-bg: #eef1f5;
+  --amber-bg: var(--hover-bg);
+  --teal-bg: #e0eef0;
+  --red-bg: #f5e3e5;
+  /* Brand chrome: the navigation rail and hero bands sit on navy; gold marks
+     the one primary action and the current place, never status. */
+  --navy-950: #0b1628;
+  --navy-900: #0f1f38;
+  --navy-800: #172b4b;
+  --gold: #c69436;
+  --gold-strong: #74510f;
+  --gold-soft: #f6eedc;
+  /* Gold fills carry navy text (6.6:1). White on gold is 2.7:1 and fails. */
+  --gold-hover: #b78628;
+  /* Slightly translucent white-to-amber primary action. */
+  --primary-bg: rgb(249 232 198 / 0.96);
+  --primary-end: rgb(237 205 147 / 0.96);
+  --primary-gradient: linear-gradient(135deg, var(--primary-bg), var(--primary-end));
+  --primary-hover: #f5deb0;
+  --primary-pressed: #f9edc8;
+  --primary-border: #ad7b24;
+  --primary-icon: #95651c;
+  --primary-ink: var(--navy-950);
+  /* Success was the one status hue the palette lacked. */
+  --success: #1f6b3a;
+  --success-bg: #e4f1e8;
+  /* Semantic names. They alias the values above, so each value is defined
+     once and components may use either name. */
+  --bg: var(--canvas);
+  /* The one navy for every navy surface: sidebar, drawer, dashboard header and
+     sign-in panel, so they meet without a seam. */
+  --surface-inverse: var(--navy-900);
+  --text-primary: var(--ink);
+  --text-secondary: var(--muted-ink);
+  --text-muted: var(--muted-ink);
+  --text-on-inverse: var(--on-dark);
+  --accent: var(--gold);
+  --accent-hover: var(--gold-hover);
+  --accent-subtle: var(--gold-soft);
+  --focus-ring: var(--ring);
+  --warning: var(--amber-text);
+  --warning-bg: var(--amber-bg);
+  --danger: var(--red);
+  --danger-bg: var(--red-bg);
+  --info: var(--teal);
+  --info-bg: var(--teal-bg);
+  /* Warnings on navy use the existing high-contrast light text. */
+  --amber-on-dark: var(--on-dark);
+  --sidebar-width: 244px;
+  /* On-dark surface. The first-run hero sits on a photograph, and without
+     these every dark surface reaches for literal white.
+     Composed from the tokens above rather than written as fixed hexes, so
+     retinting the palette retints this too. */
+  --on-dark: var(--canvas);
+  --on-dark-muted: color-mix(in srgb, var(--canvas) 68%, var(--muted-ink));
+  --panel-dark: color-mix(in srgb, var(--ink) 72%, transparent);
+  --border-on-dark: color-mix(in srgb, var(--canvas) 22%, transparent);
+  --scrim: color-mix(in srgb, var(--ink) 55%, transparent);
+  --shadow-popover: 0 8px 24px rgb(15 27 46 / 0.12);
+  --shadow-dialog: 0 16px 48px rgb(15 27 46 / 0.16);
+  /* The sidebar's lift over the header and the page: 6px right, soft, dark navy at 55%. */
+  --shadow-sidebar: 6px 0 16px -8px rgb(11 22 40 / 0.55);
+  --shadow-toast: 0 6px 20px rgb(15 27 46 / 0.14);
+
+  /* Portal-only tokens, derived from the Draftly tokens above (DESIGN_SYSTEM.md section 3). */
+  --type-scale: 1;
+  --lh-scale: 1;
+  --highlight-bg: var(--gold-soft);
+  --highlight-edge: var(--gold-strong);
+  --pane-queue: 280px;
+  --pane-evidence: min(440px, 34vw);
+  --reading-measure: 72ch;
+}

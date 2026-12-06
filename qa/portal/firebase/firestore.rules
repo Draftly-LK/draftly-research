@@ -23,9 +23,15 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active';
     }
 
-    // The admin claim can only be set with the Admin SDK (operator script).
+    // Admin rights need both the `admin` token claim and `users/{uid}.adminRole == true`
+    // (ADR-006 option B, Phase 07). Only the operator script (Admin SDK) sets either one:
+    // no client rule below lets any user write `adminRole`. Clearing the field revokes admin
+    // rights on the next request, even while an already-issued token still carries the claim.
+    // The users document is the one isActive() already reads, so this adds no billed read.
     function isAdmin() {
-      return isActive() && request.auth.token.get('admin', false) == true;
+      return isActive()
+        && request.auth.token.get('admin', false) == true
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('adminRole', false) == true;
     }
 
     // ---------- text helpers ----------
@@ -127,6 +133,18 @@ service cloud.firestore {
       // Agent assessments: no client access until LQ-06 is decided (FR-025, FR-037).
       match /agentNotes/{qid} {
         allow read, write: if false;
+      }
+
+      // Statute corpus, ADR-005 Firestore fallback while D1 is open (FR-021 to FR-023).
+      // Enacted law shared by every question: any active user may get a document, nobody lists.
+      match /instruments/{actId} {
+        allow get: if isActive();
+        allow list, write: if false;
+
+        match /sections/{sectionId} {
+          allow get: if isActive();
+          allow list, write: if false;
+        }
       }
     }
 

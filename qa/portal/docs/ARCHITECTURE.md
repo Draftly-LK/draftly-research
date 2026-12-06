@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | ADR-001 to ADR-010 conditionally approved on 2026-12-04 after POC-A. POC-B (export, backup, restore) passed on 2026-12-04 (`POC_B_REPORT.md`). Production release not approved. |
+| Status | Phase 02 approved as the development baseline (2026-12-06). ADR-001 to ADR-010 conditionally approved; ADR-011 and ADR-012 proposed in Phase 03. Production release not approved. |
 | Date | 2026-12-04 (revised after POC-A) |
 | Baseline | `SRS.md` v0.1, `REPOSITORY_LAYOUT.md` |
 | Related | `DATABASE_DESIGN.md`, `SECURITY.md`, `TEST_PLAN.md`, `IMPLEMENTATION_PLAN.md`, `LEGAL_OPEN_QUESTIONS.md`, `POC_A_REPORT.md` |
@@ -52,6 +52,8 @@ Facts verified in the repository on 2026-12-04:
 | 008 | Repository layout under `qa/portal/` with npm workspaces and a shared `contract` package. | Approved; `contract` and `scripts` workspaces created in POC-B | NFR-09 |
 | 009 | Frontend: React with strict TypeScript, Vite, Tailwind CSS v4, shadcn/ui primitives, lucide-react and React Router. Zod, TanStack Query and React Hook Form are added only where they solve a stated need. | Conditionally approved; implementation not started (Phase 04) | FR-015, NFR-07, NFR-09 |
 | 010 | Reuse the draftly-platform design language (tokens, fonts, brand marks, component conventions) as copied, versioned assets. No runtime dependency on draftly-platform. | Conditionally approved for authorized assets; D10 (logos) pending owner approval; `DESIGN_SYSTEM.md` due in Phase 03 | FR-015, NFR-07, NFR-09 |
+| 011 | Frontend application architecture: route guards, live listeners plus immutable query cache, repository layer, memory-only Firestore cache, autosave and conflict model | Proposed (Phase 03) | FR-005, FR-010–FR-038, NFR-04, NFR-06, NFR-11 |
+| 012 | Operations: production backup consistency, authentication recovery, controlled cloud verification gate | Proposed (Phase 03) | NFR-10, FR-002, FR-004, R10, R13, R14 |
 
 ## 3. ADR-001: hosting and data platform
 
@@ -125,7 +127,7 @@ explicit approval (NFR-01).
 - The Firestore region cannot be changed after creation, so the region and
   project owner must be decided before Phase 10 (D6, LQ-08, OQ-02).
 - Every rule `get()` is billed as a read even when the request is denied.
-  The quota model in §13 includes these reads.
+  The quota model in §15 includes these reads.
 
 ## 4. ADR-002: no custom backend
 
@@ -246,7 +248,9 @@ research lead. The portal must never claim full blinding (FR-025, §6).
 
 Status: D1 is approved only once the research lead confirms publication
 rights and privacy requirements for the corpus files. Until then, the
-Firestore fallback at the end of this section is the default.
+Firestore fallback at the end of this section is the default. Phase 06
+built the fallback behind `CorpusSource` (`lib/corpus/`); see
+`DATABASE_DESIGN.md` §3.4A.
 
 Proposal (decision D1): publish the per-instrument corpus files (the
 current `acts/*.json` shape) as static Hosting assets under a versioned
@@ -287,17 +291,50 @@ viewed.
   `status` or assign the pseudonymous `reviewerId` (FR-003, FR-004). Rules
   read this document on each protected request, so suspension takes effect
   on the next request (FR-004) instead of waiting for a token refresh.
-- **Admin role.** The `admin: true` custom claim is set only by the
-  operator script. A browser cannot grant it, and it applies only while
-  the user's document is also `active`. Revoking the claim takes effect at
-  the next token refresh, up to one hour, so suspension through `status` is
-  the immediate control.
+- **Admin role.** Admin rights need two things, both set only by the
+  operator script: the `admin: true` custom claim and `adminRole: true` on
+  the user's `active` document. A browser can set neither. Removing the
+  field ends admin access on the next request (option B, adopted in
+  Phase 07); the claim alone, such as a stale token, grants nothing.
 - **Not used:**
   - Identity Platform (DAU cap, no benefit).
   - Blocking functions (need Blaze). Unapproved sign-ups are allowed but
     see nothing.
   - App Check: optional. reCAPTCHA Enterprise is free up to 10,000
     assessments a month. Decide in Phase 09.
+- **As built in Phase 05:**
+  - **Session persistence.** `browserSessionPersistence`: a sign-in lasts
+    until its tab or window closes.
+  - **Claim refresh.** The client listens with `onIdTokenChanged` and forces
+    a token refresh on window focus (at most once a minute) and on every
+    status change.
+  - **Revoking admin rights (Phase 05).** `draftly-portal-ops admin revoke`
+    removed the claim and revoked refresh tokens; an already-issued token
+    kept admin access until refreshed (T15). Superseded by option B below.
+  - **Emulator limitation.** The Auth emulator does not enforce
+    refresh-token revocation (ADR-012 §14.3).
+  - **Immediate revocation options (Phase 06 investigation).** Compared in
+    `PHASE_06_REPORT.md` §8.
+- **As built in Phase 07 (option B, approved subject to regression
+  testing):**
+  - **Rule.** `isAdmin()` = `isActive()` and the claim and
+    `get(users/{uid}).data.adminRole == true`. The document is the one
+    `isActive()` already reads, so Firebase bills it once per request; the
+    emulator cannot show billing, so this is to be confirmed on the
+    controlled project.
+  - **Grant.** Claim first, then a transaction that re-checks the account is
+    active and writes the field and an audit event. If the transaction
+    fails, the claim is rolled back and the command fails with
+    `GRANT_INCOMPLETE`.
+  - **Revoke.** Field removal and audit in one batch first (this alone
+    ends access), then claim removal, then refresh-token revocation. Every
+    step is attempted; any failure ends with `REVOKE_INCOMPLETE` and a
+    message stating whether access has already ended at the database.
+  - **Client.** The UI shows admin pages only when both are present
+    (`hasAdminRights`); the rules remain the control.
+  - **Tests.** T18 (`firebase/tests/admin-role.test.ts`), the stale-token
+    and partial-failure cases in `scripts/test/accounts.test.ts`, guard
+    tests and F-E25. Headroom re-measured: see `PHASE_07_REPORT.md`.
 
 ## 9. ADR-007: backup and recovery on Spark
 
@@ -399,8 +436,7 @@ Directories appear only in the phase that needs them.
 
 ## 11. ADR-009: frontend stack
 
-Status: proposed. No frontend code is written until the UI/UX
-specification and this record are approved. Versions are chosen in
+Status: conditionally approved; refined by ADR-011 in Phase 03. No frontend code is written until the Phase 03 specifications are approved. Versions are chosen in
 Phase 04, pinned exactly, and must have been public for at least two weeks.
 
 | Concern | Choice | Reason, and condition for optional items |
@@ -414,8 +450,8 @@ Phase 04, pinned exactly, and must have been public for at least two weeks.
 | Routing | React Router with route guards for signed-out, pending, suspended, reviewer and admin | FR-001, FR-005, FR-006 |
 | Data | Firebase JS SDK (modular); repository functions in `lib/` and feature `api/` modules | Keeps Firestore access out of components |
 | Runtime validation | Zod, in `contract/` | Validates documents read from Firestore, import and export payloads, and form state against the same contract |
-| Server-state cache | TanStack Query, only if needed | Firestore listeners already cache and push updates. Use it for statute file fetches (retry, stale-request handling, FR-024) if it removes custom code. |
-| Forms | React Hook Form, only if needed | The annotation form autosaves per field through its own scheduler (D3). Admin forms may justify it. |
+| Server-state cache | TanStack Query, for immutable one-shot reads only (decided in Phase 03, ADR-011 §3) | Question documents, dataset metadata and statute files are immutable per dataset version. Query keys give de-duplication, retries and stale-response safety (FR-024) without custom code. Live data uses Firestore listeners, not Query. |
+| Forms | No form library (decided in Phase 03) | The annotation form is a reducer plus the D3 autosave scheduler, with validation from `contract`. Admin forms have at most 3 fields. React Hook Form would duplicate both. |
 | Quality | ESLint (flat config, typescript-eslint, jsx-a11y), Prettier with the Tailwind plugin | Matches draftly-platform conventions (semicolons, double quotes) |
 | Tests | Vitest, Testing Library, Playwright, `@axe-core/playwright` | Same toolset pattern as draftly-platform; NFR-07 |
 
@@ -506,26 +542,299 @@ deliberate, reviewed change.
 `UI_UX_SPECIFICATION.md` (pages, layouts, interactions, accessibility) are
 written in Phase 03.
 
-## 13. Quota model (estimate, not a measurement)
+## 13. ADR-011: frontend application architecture
 
-Assumptions: 10 active reviewers; 15 questions per reviewer-day, each
-opened twice; two sessions per reviewer-day; about 30 assignments per
-reviewer. Autosave follows D3 as approved: 2 s debounce and a 15 s minimum
+Status: proposed in Phase 03 for approval. It turns ADR-009 and
+`UI_UX_SPECIFICATION.md` into module, routing, state and data-access rules.
+The database design is unchanged.
+
+### 13.1 Module boundaries
+
+```text
+frontend/src/
+  app/            router, providers (Session, ReviewerData, QueryClient), guards, error boundary
+  components/ui/  primitives (no Firebase, no feature imports)
+  components/layout/  PublicLayout, AccessLayout, ReviewerShell, WorkspaceLayout, AdminShell
+  features/
+    landing/  auth/  dashboard/  annotation/  evidence/  history/  guide/  account/  admin/
+      each: components/  hooks/  model/ (pure state, reducers)  api/ (calls into lib/firestore)
+  lib/
+    firebase.ts         app, auth, Firestore (memory cache), emulator wiring in dev/test
+    session/            session store (pure) and its Firebase adapter (Phase 04)
+    firestore/          repositories + converters (Zod schemas from contract)
+    corpus/             CorpusSource interface: StaticCorpus (D1) | FirestoreCorpus (fallback)
+    autosave.ts         pure scheduler (D3), unit-tested without React
+    errors.ts           Firebase error code → UI state mapping
+contract/               (workspace) validation, storage conversion, exports, guide v1 text, Zod schemas
+```
+
+Dependency rules, enforced by an ESLint import-boundary rule in Phase 04:
+
+- `components/ui` imports nothing from `features` or `lib/firestore`.
+- Features never import each other, except through `app/` routes.
+- Only `lib/` (`firebase.ts`, `session/`, `firestore/`, `corpus/`) imports the Firebase SDK. ESLint enforces this from Phase 04.
+- Business rules (validation, storage shape, export, ordering) live only in
+  `contract`.
+
+### 13.2 Routing and guards
+
+- **Router:** React Router with `createBrowserRouter`. Admin and workspace
+  routes are lazily loaded chunks, so reviewers never download admin code.
+  Hosting rewrites every path to `index.html`.
+- **Guards** are nested route elements, evaluated in order:
+  1. `RequireSession`: Firebase Auth state; otherwise `/sign-in?next=`.
+  2. `RequireActive`: the live `users/{uid}` document; otherwise `/access`.
+  3. `RequireAdmin`: the `admin` token claim, `adminRole` on the live
+     `users` document and active status (option B, Phase 07); otherwise
+     `/denied`.
+  4. `RequireAssignment`: the question is in the live active-assignment
+     set; otherwise `/denied`. A question revoked while it is open stays on
+     screen read-only (ST-A6); a fresh visit is denied.
+- **Guards are only for the user experience.** Firestore rules remain the
+  security boundary. A guard bypassed in the browser still meets
+  `permission-denied`.
+- **Route table:** `UI_UX_SPECIFICATION.md` §2. URL state holds the question
+  ID, the `?source=` statute location and the list filters, so reload and
+  Back restore the view.
+
+### 13.3 State management
+
+| Kind | Holder | Notes |
+| --- | --- | --- |
+| Session | `SessionProvider`: Auth user, ID-token claims, live `users/{uid}` listener | Suspension or approval takes effect live (ST-A2, ST-A3) |
+| Live reviewer data | `ReviewerDataProvider`: one listener on own `assignments` (uid, dataset) and one on own `reviews` (uid, dataset), exposed through `useSyncExternalStore` selectors | The dashboard, queue, workspace and history all read from these two listeners; no per-page refetch |
+| Immutable data | TanStack Query: `['question', v, qid]`, `['dataset', v]`, `['instrument', v, actId]`; `staleTime: Infinity`, no refetch on focus or reconnect, `retry: 2` for network errors only | Dataset content never changes within a version (FR-045) |
+| Review editing | `ReviewEditor` (Phase 07) via `useReviewEditor`: `base` (stored body plus revision from the listener), `draft` (`ReviewFields`), dirty flag, save state SV-0 to SV-6, conflict snapshot, lock | Pure model, unit-tested; it holds the D3 autosave scheduler |
+| UI | Component state and URL | No global store library |
+
+Conflict detection (FR-036): when the listener delivers a revision greater
+than `base.revision` while the draft is dirty, the reducer enters SV-5. If
+the draft is clean, the new revision becomes the base silently.
+
+Saves always write `revision = base.revision + 1`. A rules rejection
+caused by a stale revision also ends in SV-5.
+
+**As built in Phase 07.** The reducer is a plain class,
+`features/annotation/model/review-editor.ts` (`ReviewEditor`), read through
+`useSyncExternalStore`. It has no React or Firebase dependency, and it is
+tested with a fake clock and a fake writer (F-U6).
+
+- **One write in flight.** Snapshots that carry the client's own pending
+  writes are ignored. Local edits made during a save are kept and saved
+  next.
+- **Autosave (D3).** 2 s after the last edit, and at least 15 s after the
+  previous automatic save. A blur, the Save button, Ctrl/Cmd+S,
+  navigation, question change and sign-out flush at once.
+- **Retries.** Transient failures (`unavailable`, `deadline-exceeded`,
+  `resource-exhausted`, `aborted`, `internal`, `unknown`, `cancelled`) are
+  retried after 2, 4, 8 and 16 s, then every 30 s. Refusals
+  (`permission-denied`, `unauthenticated`, invalid data, too large) stop
+  and explain. Offline, the save is queued and the
+  status says "Offline: not saved"; `flush()` reports false at once so
+  navigation and sign-out never wait on it.
+- **Status.** "Saved" and "Submitted" appear only after the server
+  acknowledges the write.
+- **Submission.** Waits for any save in flight, then one batch (review
+  plus audit). If the acknowledgement is lost, the editor reads the review
+  from the server, and a matching submitted revision and body count as
+  success, so a submission is never repeated.
+- **Locks.** Submitted, revoked (ST-A6) and suspended (ST-A3) make the
+  form read-only and keep unsaved text visible.
+- **Unsaved-work registry (`app/unsaved-work.tsx`).** Sign-out flushes
+  with a 10 s limit and asks before discarding. The tab warns before
+  closing, and `RequireActive` keeps the workspace on screen when a
+  suspension arrives with unsaved text.
+
+### 13.4 Data access (repositories in `lib/firestore`)
+
+| Repository | Operations | Rules path exercised (POC-A tests) |
+| --- | --- | --- |
+| `usersRepo` | `ensurePending()` (create own pending doc), `watchMe()`, `setLastQuestion()` | T1 |
+| `assignmentsRepo` | `watchMine(v)`; admin: `assign()` (one batch: assignment plus audit), `revoke()` | T1, T2, T11 |
+| `reviewsRepo` | `watchMine(v)` (in `reviewer-backend`, with the full stored body and the pending-write flag), `saveDraft(meta, body, revision, create)` (create: full document; update: state, revision, body fields and `updatedAt`), `submitReview(...)` (batch: review plus `audit/submit__{aid}`), `readReviewFromServer(meta)` (idempotent-submit check). Built in Phase 07 as `lib/firestore/reviews-repo.ts`. | T4–T11, F-I3 |
+| `datasetsRepo` | `getDataset(v)`, `getQuestion(v, qid)` | T2, T3 |
+| `adminRepo` | `countBy(...)` aggregations, `listUsers(status)`, `approve()`, `suspend()`, `reactivate()` (batches with audit) | T1, T2 |
+| `corpusSource` | `getInstrument(v, actId)`, `getSection(v, sectionId)`: static file (D1) or Firestore documents (fallback, built in Phase 06) | T16, T17 |
+
+- Converters validate every document read with Zod schemas from
+  `contract`. A malformed document gives ST-D6 for that item, never a
+  crash.
+- Writes are built only from `contract` functions, so the client writes
+  exactly the representation the rules and exports expect.
+- **Error mapping (`lib/errors.ts`):**
+
+  | Firebase error | UI state |
+  | --- | --- |
+  | `permission-denied` | Re-check access (ST-A3, ST-A4 or ST-A6), or SV-5 for a stale revision |
+  | `unauthenticated` | ST-A5 |
+  | `unavailable`, `deadline-exceeded` | SV-3 or SV-4, ST-D4 |
+  | `resource-exhausted` | ST-D5 |
+  | anything else | ST-D3 |
+
+### 13.5 Firestore client settings, reads and cache invalidation
+
+- **Cache:** `initializeFirestore(app, { localCache: memoryLocalCache() })`.
+  There is no IndexedDB persistence, so no review data stays in the browser
+  after sign-out or tab close. This meets FR-005 on shared computers. The
+  cost is that a reload re-reads the session data.
+- **Reads per reviewer session**, estimated from the rules:
+
+  | Step | Reads |
+  | --- | --- |
+  | User document | about 2, including rule lookups |
+  | Assignments listener | about 30 |
+  | Reviews listener | about 30 |
+  | Assigned question documents | about 30, plus 2 rule lookups each |
+  | **Total** | **about 150 per session** |
+
+  After that:
+  - navigating between questions costs 0 reads
+  - a draft save costs 2 rule lookups (billed as reads) and 1 write
+  - statute views cost 0 Firestore reads with D1 (HTTP cache, versioned
+    immutable URLs), or 1 read per section the first time without D1
+
+  Firestore bills a listener that reconnects after more than 30 minutes
+  offline as a new query. This is to be confirmed on the controlled
+  project (ADR-012).
+- **Invalidation:**
+  - **Immutable data:** never invalidated within a dataset version. A new
+    active version changes the query keys.
+  - **Live data:** kept current by the listeners. There is no polling.
+  - **Admin counts:** refreshed on demand only.
+- **Sign-out:** unsubscribe all listeners, `queryClient.clear()`, reset
+  the editor reducers, `terminate(firestore)`, then `signOut()`. An E2E test
+  covers the A-then-B account switch (U-E7).
+- **Prefetch:** none at first. Adding a next-question prefetch must be
+  justified by measured latency (NFR-05) against its read cost.
+
+### 13.6 Build, hosting and security headers
+
+- **Build:** Vite produces content-hashed assets in `frontend/dist/`. Hosting
+  serves `index.html` with `no-cache` and the hashed assets with
+  `immutable`.
+- **CSP (Phase 09):**
+  - `default-src 'self'`
+  - `script-src 'self' https://apis.google.com` (for the Google sign-in
+    pop-up helper)
+  - `connect-src` for the Firestore, Identity Toolkit and Secure Token
+    endpoints
+  - `frame-src` for the project's auth domain and `accounts.google.com`
+  - `font-src 'self'`, `img-src 'self' data:`, `frame-ancestors 'none'`
+- **Auth domain:** set `authDomain` to the Hosting domain. Browsers that
+  partition third-party storage break redirect sign-in otherwise. Verify on
+  the controlled project.
+
+### 13.7 `ignore-scripts=true` compatibility (Phase 04 check)
+
+The frontend toolchain gets its native binaries mostly from per-platform
+optional packages, not install scripts:
+
+- Vite (esbuild and Rollup)
+- `@tailwindcss/vite` (Oxide and Lightning CSS)
+
+Playwright browsers are installed by an explicit `npx playwright install`
+step, not by a postinstall script.
+
+Phase 04 runs `npm ci`, `build`, `typecheck` and the tests with
+`ignore-scripts=true`, and records the result. If a package truly needs
+its script, it is allowed individually and documented. The global setting
+stays on.
+
+## 14. ADR-012: operations (backup consistency, authentication recovery, cloud verification)
+
+Status: proposed in Phase 03. These procedures become runbooks in Phase 10
+and are required before production data exists.
+
+### 14.1 Production backup consistency
+
+The POC-B backup reads documents one at a time, so a backup taken while
+reviewers are working may not be a single point in time. For example, an
+audit event could be read before the submission it belongs to. Layers of
+protection:
+
+1. **Point-in-time reads.**
+   - Firestore can read data as of a recent `readTime`, using read-only
+     transactions and queries.
+   - The production backup reads every known collection at one `readTime`:
+     `users`, `datasets` and its `questions` and `agentNotes`,
+     `assignments`, `reviews` and `audit`.
+   - It also checks that no unknown collection exists, because collection
+     listing cannot use `readTime`.
+   - The retention window for past reads on Spark, and emulator support,
+     are verified on the controlled project (§14.3). Until then this layer
+     counts as unproven.
+2. **Quiet window.** The scheduled daily backup runs outside review hours
+   (proposed 02:00 Asia/Colombo, to be agreed with OQ-01).
+3. **Consistency gate.** The manifest's `relationshipProblems` must be
+   empty. Restore refuses a backup with problems unless the operator
+   explicitly accepts them, as already built. A flagged backup is re-taken.
+4. **Immediate verification.** Each backup is decrypted and validated
+   (`draftly-portal-ops verify`) straight after it is written.
+5. **Restore drill.** A weekly restore into the emulator compares hashes
+   and measures restore time against the RTO.
+6. **Retention and storage.** Proposal: 14 daily and 8 weekly encrypted
+   backups, in two team-controlled locations outside Git. This needs team
+   approval (NFR-10).
+7. **Key custody (R13).** The research lead nominates a backup key
+   custodian and a sealed second copy **before production data exists**.
+   This is a blocking item for Phase 10.
+
+### 14.2 Authentication recovery
+
+| Situation | Procedure | Who | Audit |
+| --- | --- | --- | --- |
+| Reviewer loses access to their Google account | 1. Admin suspends the old account. 2. The reviewer signs in with a new account, which arrives as pending. 3. The operator runs `relink` (Phase 08 script). `relink` copies the pseudonymous `reviewerId` to the new account, moves active assignments and drafts to new assignment keys, and leaves submitted reviews immutable under the old UID; exports group by `reviewerId`, so the work stays together. 4. Admin approves. | Admin, operator | `user` events plus a `relink` event |
+| Reviewer account suspected compromised | Suspend at once; it takes effect on the next request (rules read status). Revoke sessions from the Google account side. Review the audit events and that reviewer's recent drafts. | Admin | `user` event |
+| Admin account compromised | Operator removes the `admin` claim and suspends the account. Review audit events since the suspected time. Rotate operator credentials if they could be affected. | Operator | `user` event; incident note |
+| Accidental suspension | Admin reactivates (`statusRevision + 1`). Drafts and submissions are untouched. | Admin | `user` event |
+| Backup key lost | Old backups are unrecoverable. Generate a new key, take a new backup at once, and record the incident. | Key custodian | Incident note |
+| Project lost or migrated | Restore needs both Firestore data and Auth accounts with the same UIDs. `firebase auth:export` (encrypted, stored with the Firestore backup) and `firebase auth:import` are expected to keep UIDs. **Unverified until §14.3.** Until verified, the scripts refuse cross-project restore (R14). | Operator | Incident note |
+
+### 14.3 Controlled cloud verification (Phase 10 gate)
+
+A separate, non-production Firebase project on Spark, with synthetic data
+only. Its owner is named under OQ-02, and the region is chosen under D6
+before it is created. The project must pass:
+
+| Check | Pass criterion | Risk |
+| --- | --- | --- |
+| Deploy rules and indexes | Deploy succeeds; the rules match the tested file byte for byte | R10 |
+| Rules smoke suite with the real client SDK and test accounts | The T1–T11 representative cases behave exactly as in the emulator | R10 |
+| Expression headroom | A calibration ruleset deployed to the test project shows the same limit behaviour; worst-case headroom at least 20% | R10, R15 |
+| Backup at one `readTime` and restore drill | Point-in-time read works within the Spark retention window; restore verifies; restore time recorded against the RTO | NFR-10 |
+| Auth export and import | UIDs preserved into a second test project; Google sign-in maps to the same UID | R14 |
+| Quota measurement | A scripted reviewer session's measured reads and writes compared with §15; differences explained | NFR-11 |
+| Quota exhaustion behaviour | Confirmed from Firebase documentation or support (not by exhausting a shared project): daily reset or month-long cut-off | R1 |
+| Sign-in | Pop-up and redirect sign-in work in current Chrome, Firefox and Edge, with the CSP applied | NFR-08, NFR-12 |
+| Real Google OAuth | Consent screen, authorised domains, and a real Google account mapping to the same UID on every sign-in (the emulator's unsigned test tokens prove none of this) | FR-002 |
+| Refresh-token revocation | After `admin revoke`, the next forced refresh fails and the session ends ("Your session ended"); the Auth emulator does not enforce this | R10, ADR-006 |
+| Headers | CSP and security headers present; no CSP violations in the core flows | NFR-12 |
+
+Evidence goes into `CLOUD_VERIFICATION_REPORT.md`. A failed check blocks
+the pilot until it is resolved or a decision is recorded.
+
+## 15. Quota model (estimate, not a measurement)
+
+Assumptions: 10 active reviewers; 15 questions per reviewer-day; two
+sessions per reviewer-day; about 30 assignments per reviewer; the session
+read pattern of ADR-011 §13.5 (assigned questions read once per session,
+then cached). Autosave follows D3 as approved: 2 s debounce and a 15 s minimum
 interval. Evidence comes from Hosting if D1 is confirmed; otherwise
 section reads add about 1 read per section opened.
 
 | Action | Firestore reads | Writes |
 | --- | --- | --- |
-| Session start: user doc, assignments and reviews (30 + 30) | about 61 | 0 |
-| Open a question: question doc plus rule lookups | about 3 | 0 |
+| Session start: user doc, assignments, reviews and assigned question docs (ADR-011 §13.5) | about 150 | 0 |
+| Open a question (already cached) | 0 | 0 |
+| Record `lastQuestion` | about 1 | 1 |
 | Draft save: 2 rule lookups | 2 | 1 |
 | Submit: lookups, review and audit in one batch | about 4 | 2 |
 
 | Scenario | Saves per question | Reads per day | Writes per day |
 | --- | --- | --- | --- |
-| SRS §8 provisional | 20 | about 9,000 | about 3,300 |
-| Moderate editing | 40 | about 15,000 | about 6,300 |
-| Heavy editing | 80 | about 27,000 | about 12,300 |
+| SRS §8 provisional | 20 | about 10,000 | about 3,500 |
+| Moderate editing | 40 | about 16,000 | about 6,500 |
+| Heavy editing | 80 | about 28,000 | about 12,500 |
 
 These leave headroom under 50,000 reads and 20,000 writes per day, but
 admin dashboards, retries and backups add to them. The emulator does not
@@ -533,7 +842,14 @@ report billed reads, so these counts are derived from the rules (lookups
 per request, verified to stay within the 10 and 20 limits) and must be
 measured in a real project during the pilot (NFR-11).
 
-## 14. Risks
+Phase 06 measured the client side against the emulator with the real
+dataset (`PHASE_06_REPORT.md` §7). A session start with 10 assignments
+costs 27 document reads plus 22 rule lookups. Scaled to 30 assignments,
+that is about 154, against the 150 estimated here. The Firestore corpus
+fallback costs 2 reads, not 1, for the first view of a section. A dataset
+import costs about 4,960 writes and about 9,900 verification reads.
+
+## 16. Risks
 
 | ID | Risk | Likelihood | Impact | Mitigation |
 | --- | --- | --- | --- | --- |
@@ -552,20 +868,22 @@ measured in a real project during the pilot (NFR-11).
 | R13 | Backup key lost (backups unreadable) or leaked (backups readable and forgeable) | Low | High | Named key custodian, second sealed copy in the team secret store, `0600` files, rotation procedure (Phase 10 runbook) |
 | R14 | Firebase Auth accounts are not in the backup; restoring into a new project breaks UID mapping | Low | Medium | Restore refuses a different project; account re-linking procedure needed before any project migration (Phase 10) |
 | R15 | Rules regressions erode the 29% evaluation headroom as features grow | Medium | High | `headroom.test.ts` gate (at least 20%) runs with every rules change and in CI |
+| R16 | A dataset import or verification on Spark uses a large share of the daily quota (about 25% of writes, 20% of reads) | Medium | Medium | Import and verify outside review hours; measure `listDocuments` billing on the controlled project |
+| R17 | Corpus files fail the provenance check after a line-ending conversion (Windows `autocrlf`) | Low | Low | Clear error; runbook note in Phase 10 |
 
-## 15. Traceability
+## 17. Traceability
 
 | SRS ID | Decision(s) |
 | --- | --- |
 | FR-001 to FR-006 | 001, 006, 009 |
 | FR-010 to FR-016 | 001, 009; `DATABASE_DESIGN.md` §3 |
-| FR-015, NFR-07 | 009, 010 |
+| FR-015, NFR-07 | 009, 010, 011; `DESIGN_SYSTEM.md`, `UI_UX_SPECIFICATION.md` |
 | FR-020 to FR-024 | 005, 009 |
 | FR-025, FR-037 | 004 |
 | FR-030 to FR-036, FR-038 | 003, 009 (D3); `DATABASE_DESIGN.md` §4–5 |
 | FR-040 to FR-047 | 002, 006, 007; `DATABASE_DESIGN.md` §6–7 |
-| NFR-01, NFR-11 | 001, 005, §13 |
+| NFR-01, NFR-11 | 001, 005, 011, §15 |
 | NFR-02, NFR-12 | 003, 006; `SECURITY.md` |
-| NFR-04, NFR-06 | 003, 009, §13 |
+| NFR-04, NFR-06 | 003, 009, 011, §15 |
 | NFR-09 | 003, 008, 009, 010 |
-| NFR-10 | 007; `POC_B_REPORT.md` |
+| NFR-10 | 007, 012; `POC_B_REPORT.md` |
