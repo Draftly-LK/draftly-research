@@ -1,7 +1,7 @@
 // P01 Landing (UI_UX_SPECIFICATION.md): public, no Firestore access (P01-1).
-// Sign-in is built in Phase 05; this foundation build shows it as unavailable.
 import { LogIn } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Link } from "react-router";
+import { buttonClass } from "@/components/ui/button";
 
 const steps = [
   { title: "Sign in", body: "Use the Google account the research team invited." },
@@ -23,14 +23,11 @@ export function LandingPage() {
           A research study by the Draftly team. Invited lawyers review proposed answers to Sri Lankan statutory
           questions and the provisions cited for them.
         </p>
-        <div className="mt-8 flex flex-col items-start gap-2">
-          <Button variant="primary" disabled aria-describedby="signin-note">
+        <div className="mt-8">
+          <Link to="/sign-in" className={buttonClass("primary")}>
             <LogIn aria-hidden="true" strokeWidth={1.5} />
             Sign in with Google
-          </Button>
-          <p id="signin-note" className="text-compact text-muted-ink">
-            Sign-in is not available in this development build (Phase 05).
-          </p>
+          </Link>
         </div>
       </section>
 

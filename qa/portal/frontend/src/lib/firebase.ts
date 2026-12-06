@@ -1,7 +1,14 @@
 // The only module that creates Firebase objects (ARCHITECTURE.md ADR-011 section 13.1).
 // Firestore uses a memory-only cache: no review data is kept in browser storage (FR-005).
 import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
-import { connectAuthEmulator, getAuth, type Auth } from "firebase/auth";
+import {
+  browserPopupRedirectResolver,
+  browserSessionPersistence,
+  connectAuthEmulator,
+  inMemoryPersistence,
+  initializeAuth,
+  type Auth,
+} from "firebase/auth";
 import {
   connectFirestoreEmulator,
   initializeFirestore,
@@ -33,7 +40,16 @@ export function firebaseApp(): FirebaseApp {
 
 export function firebaseAuth(): Auth {
   if (!auth) {
-    auth = getAuth(firebaseApp());
+    // Session persistence: the sign-in survives a reload but not closing the tab or
+    // window, which suits shared office computers (Phase 05 requirement 3).
+    // Outside a browser (Node integration tests) there is no sessionStorage: use memory.
+    const browser = typeof window !== "undefined" && typeof window.sessionStorage !== "undefined";
+    auth = initializeAuth(
+      firebaseApp(),
+      browser
+        ? { persistence: browserSessionPersistence, popupRedirectResolver: browserPopupRedirectResolver }
+        : { persistence: inMemoryPersistence },
+    );
     connectAuthEmulator(auth, config().authEmulatorUrl, { disableWarnings: true });
   }
   return auth;

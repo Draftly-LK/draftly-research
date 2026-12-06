@@ -16,8 +16,7 @@ describe("[F-C2] routes", () => {
     expect(screen.getByText(/Signing in does not grant access by itself/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Your data" })).toBeTruthy();
     expect(screen.getByText(/does not give legal advice/)).toBeTruthy();
-    const signIn = screen.getByRole("button", { name: /Sign in with Google/ });
-    expect(signIn.hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("link", { name: /Sign in with Google/ }).getAttribute("href")).toBe("/sign-in");
   });
 
   it("[P04-1][FR-006] unknown paths show the not-found page with one main action", async () => {

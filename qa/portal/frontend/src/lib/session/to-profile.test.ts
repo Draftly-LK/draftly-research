@@ -1,16 +1,30 @@
+// F-U4: users document mapping through the contract schema (ST-D6).
 import { describe, expect, it } from "vitest";
 import { toProfile } from "./firebase-backend";
+
+const base = { email: "a@example.test", statusRevision: 1, createdAt: {} };
 
 describe("[F-U4][ST-D6] users document mapping", () => {
   it("maps missing, valid and malformed documents", () => {
     expect(toProfile(undefined)).toEqual({ state: "missing" });
-    expect(toProfile({ status: "active", reviewerId: "R07" })).toEqual({
+    expect(toProfile({ ...base, status: "active", reviewerId: "R07" })).toEqual({
       state: "ready",
       status: "active",
       reviewerId: "R07",
+      email: "a@example.test",
     });
-    expect(toProfile({ status: "pending" })).toEqual({ state: "ready", status: "pending", reviewerId: null });
-    expect(toProfile({ status: "admin" })).toEqual({ state: "error", code: "malformed-profile" });
-    expect(toProfile({ status: 1 })).toEqual({ state: "error", code: "malformed-profile" });
+    expect(toProfile({ ...base, status: "pending" })).toMatchObject({
+      state: "ready",
+      status: "pending",
+      reviewerId: null,
+    });
+    for (const bad of [
+      { ...base, status: "admin" },
+      { ...base, status: 1 },
+      { status: "active" },
+      { ...base, status: "active", reviewerId: "r7" },
+    ]) {
+      expect(toProfile(bad)).toEqual({ state: "error", code: "malformed-profile" });
+    }
   });
 });

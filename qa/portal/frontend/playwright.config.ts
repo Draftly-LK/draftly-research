@@ -3,7 +3,12 @@ import { defineConfig, devices } from "@playwright/test";
 // Smoke tests against the production build served by `vite preview` (Phase 04).
 export default defineConfig({
   testDir: "e2e",
-  fullyParallel: true,
+  // Tests share the emulator accounts, so they run one at a time.
+  fullyParallel: false,
+  workers: 1,
+  // Sign-in through the emulator pop-up takes a few seconds per account.
+  timeout: 60_000,
+  globalSetup: "./e2e/global-setup.ts",
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: [["list"]],

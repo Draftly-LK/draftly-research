@@ -7,6 +7,8 @@ const dbs = new Map<string, Firestore>();
 
 export function adminDb(projectId: string): Firestore {
   assertEmulatorTarget(projectId);
+  // Emulator only: never probe the Google Cloud metadata server for credentials.
+  process.env.METADATA_SERVER_DETECTION ??= "none";
   const existing = dbs.get(projectId);
   if (existing) return existing;
   const name = `ops-${projectId}`;

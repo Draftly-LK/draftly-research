@@ -37,6 +37,32 @@ afterAll(async () => {
 });
 
 describe("[F-I1][FR-005][ST-A2] session lifecycle with real emulators", () => {
+  it("[FR-002][FR-003][FR-004] a new account creates only its own pending document and cannot approve itself", async () => {
+    const { doc: docRef, getDoc, updateDoc: update, collection, getDocs } = await import("firebase/firestore");
+    await firebaseAuth().signOut();
+    const store = new SessionStore(firebaseSessionBackend);
+    const stop = store.start();
+    const c = await signInWithCredential(firebaseAuth(), googleCredential("google-sub-new", "new.person@example.test"));
+    await waitFor(store, (s) => s.status === "signed-in" && s.profile.state === "ready");
+    const me = docRef(firestore(), "users", c.user.uid);
+    expect((await getDoc(me)).data()).toMatchObject({
+      email: "new.person@example.test",
+      status: "pending",
+      statusRevision: 0,
+    });
+    for (const change of [
+      { status: "active" },
+      { status: "active", statusRevision: 1 },
+      { reviewerId: "R99" },
+      { admin: true },
+    ]) {
+      await expect(update(me, change)).rejects.toMatchObject({ code: "permission-denied" });
+    }
+    await expect(getDocs(collection(firestore(), "users"))).rejects.toMatchObject({ code: "permission-denied" });
+    stop();
+    await store.signOut();
+  });
+
   it("sign-in, live profile, sign-out cleanup, then a second account sees only its own data", async () => {
     await firebaseAuth().signOut();
     let cleared = 0;
@@ -73,16 +99,20 @@ describe("[F-I1][FR-005][ST-A2] session lifecycle with real emulators", () => {
     const dbBefore = firestore();
 
     await store.signOut();
-    expect(store.getSnapshot()).toEqual({ status: "signed-out" });
+    expect(store.getSnapshot()).toEqual({ status: "signed-out", reason: "signed-out" });
     expect(store.listeners.size).toBe(0);
     expect(cleared).toBe(1);
     expect(firebaseAuth().currentUser).toBeNull();
 
     const b = await signInWithCredential(firebaseAuth(), googleCredential("google-sub-b", "b@example.test"));
     expect(b.user.uid).not.toBe(uidA);
-    const s = await waitFor(store, (x) => x.status === "signed-in" && x.profile.state !== "loading");
-    // B has no users document yet: it sees "missing", never A's profile.
-    expect(s).toMatchObject({ user: { uid: b.user.uid }, profile: { state: "missing" } });
+    // B has no users document yet: the session creates B's own pending document (FR-002),
+    // and B never sees A's profile.
+    const s = await waitFor(store, (x) => x.status === "signed-in" && x.profile.state === "ready");
+    expect(s).toMatchObject({
+      user: { uid: b.user.uid },
+      profile: { state: "ready", status: "pending", email: "b@example.test" },
+    });
     // A fresh Firestore instance replaced the terminated one.
     expect(firestore()).not.toBe(dbBefore);
 
@@ -91,7 +121,10 @@ describe("[F-I1][FR-005][ST-A2] session lifecycle with real emulators", () => {
       await updateDoc(doc(ctx.firestore() as unknown as Firestore, "users", uidA), { status: "suspended" });
     });
     await new Promise((r) => setTimeout(r, 500));
-    expect(store.getSnapshot()).toMatchObject({ user: { uid: b.user.uid }, profile: { state: "missing" } });
+    expect(store.getSnapshot()).toMatchObject({
+      user: { uid: b.user.uid },
+      profile: { state: "ready", status: "pending" },
+    });
 
     stop();
     await store.signOut();

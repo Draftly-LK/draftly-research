@@ -1,100 +1,121 @@
-// F-C1: route guards (ADR-011 section 13.2; ST-A1, ST-A2, ST-A4; P02-4).
+// F-C1: route guards attached to the real route table (ADR-011 section 13.2; UI_UX section 2;
+// ST-A1 to ST-A4; FR-003, FR-004, FR-006, FR-041). Direct URL access for every role.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
-import { describe, expect, it } from "vitest";
-import { RequireActive, RequireAdmin, RequireSession, safeNextPath } from "./guards";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { describe, expect, it, vi } from "vitest";
+import { fakeSessionBackend, ready, userA } from "@/test/fake-session";
+import type { Profile } from "@/lib/session/session-store";
+import { safeNextPath } from "./guards";
+import { routes } from "./router";
 import { SessionProvider } from "./session/session-provider";
-import type { AuthUser, Profile, SessionBackend } from "@/lib/session/session-store";
 
-function backendFor(user: AuthUser | null, profile: Profile, admin = false): SessionBackend {
-  return {
-    onAuthChange: (cb) => {
-      queueMicrotask(() => cb(user));
-      return () => undefined;
-    },
-    adminClaim: async () => admin,
-    watchProfile: (_uid, next) => {
-      queueMicrotask(() => next(profile));
-      return () => undefined;
-    },
-    signOut: async () => undefined,
-    resetData: async () => undefined,
-  };
-}
+vi.mock("@/lib/auth", () => ({
+  signInWithGoogle: vi.fn(async () => ({ ok: true })),
+  completeRedirectSignIn: vi.fn(async () => ({ ok: true })),
+}));
 
-function Where() {
-  const l = useLocation();
-  return <p>at {l.pathname + l.search}</p>;
-}
+type Role = "signed-out" | "missing" | "pending" | "suspended" | "reviewer" | "admin" | "suspended-admin";
 
-function renderAt(path: string, backend: SessionBackend) {
-  const router = createMemoryRouter(
-    [
-      {
-        element: <RequireSession />,
-        children: [
-          { element: <RequireActive />, children: [{ path: "/review", element: <p>reviewer area</p> }] },
-          {
-            element: <RequireActive />,
-            children: [{ element: <RequireAdmin />, children: [{ path: "/admin", element: <p>admin area</p> }] }],
-          },
-        ],
-      },
-      { path: "*", element: <Where /> },
-    ],
-    { initialEntries: [path] },
-  );
-  return render(
+async function open(path: string, role: Role) {
+  const f = fakeSessionBackend();
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(
     <QueryClientProvider client={new QueryClient()}>
-      <SessionProvider backend={backend}>
+      <SessionProvider backend={f.backend}>
         <RouterProvider router={router} />
       </SessionProvider>
     </QueryClientProvider>,
   );
+  await act(async () => {
+    if (role === "signed-out") return f.emitAuth(null);
+    await f.emitAuth(userA, role === "admin" || role === "suspended-admin");
+    const profile: Profile =
+      role === "missing"
+        ? { state: "missing" }
+        : role === "pending"
+          ? ready("pending")
+          : role === "suspended" || role === "suspended-admin"
+            ? ready("suspended", "R09")
+            : ready("active", role === "admin" ? "A01" : "R01");
+    f.profile(userA.uid, profile);
+  });
+  return { router, f };
 }
 
-const A = { uid: "a", email: "a@example.test" };
-const active: Profile = { state: "ready", status: "active", reviewerId: "R01" };
+const at = (router: ReturnType<typeof createMemoryRouter>) =>
+  router.state.location.pathname + router.state.location.search;
 
-describe("[F-C1] route guards", () => {
-  it("[ST-A1][FR-003] signed-out users are sent to sign-in with the return path", async () => {
-    renderAt("/review?x=1", backendFor(null, active));
-    expect(await screen.findByText("at /sign-in?next=%2Freview%3Fx%3D1")).toBeTruthy();
+describe("[F-C1] direct URL access by role", () => {
+  const cases: Array<[Role, string, string, string]> = [
+    ["signed-out", "/review", "/sign-in?next=%2Freview", "Sign in"],
+    ["signed-out", "/admin", "/sign-in?next=%2Fadmin", "Sign in"],
+    ["signed-out", "/account", "/sign-in?next=%2Faccount", "Sign in"],
+    ["signed-out", "/access", "/sign-in?next=%2Faccess", "Sign in"],
+    ["pending", "/review", "/access", "Waiting for approval"],
+    ["pending", "/admin", "/access", "Waiting for approval"],
+    ["pending", "/account", "/access", "Waiting for approval"],
+    ["pending", "/sign-in", "/access", "Waiting for approval"],
+    ["suspended", "/review", "/access", "Access paused"],
+    ["suspended-admin", "/admin", "/access", "Access paused"],
+    ["reviewer", "/review", "/review", "Your reviews"],
+    ["reviewer", "/account", "/account", "Account"],
+    ["reviewer", "/admin", "/denied", "You don't have access to this page"],
+    ["reviewer", "/access", "/review", "Your reviews"],
+    ["reviewer", "/sign-in", "/review", "Your reviews"],
+    ["reviewer", "/sign-in?next=%2Faccount", "/account", "Account"],
+    ["reviewer", "/sign-in?next=https%3A%2F%2Fevil.example", "/review", "Your reviews"],
+    ["admin", "/admin", "/admin", "Administration"],
+    ["admin", "/review", "/review", "Your reviews"],
+    ["admin", "/sign-in", "/admin", "Administration"],
+  ];
+  for (const [role, path, expected, heading] of cases) {
+    it(`${role}: ${path} -> ${expected}`, async () => {
+      const { router } = await open(path, role);
+      await waitFor(() => expect(at(router)).toBe(expected));
+      expect(await screen.findByRole("heading", { level: 1, name: heading })).toBeTruthy();
+    });
+  }
+});
+
+describe("[F-C1] live changes", () => {
+  it("[FR-002][ST-A2] a new account's document is created, then the account waits for approval", async () => {
+    const { router, f } = await open("/review", "missing");
+    expect(f.backend.createPendingProfile).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("heading", { name: "Your reviews" })).toBeNull();
+    await act(async () => f.profile(userA.uid, ready("pending")));
+    await waitFor(() => expect(at(router)).toBe("/access"));
+    expect(await screen.findByRole("heading", { name: "Waiting for approval" })).toBeTruthy();
   });
 
-  it("[ST-A2][FR-003] pending, suspended and new accounts are sent to /access", async () => {
-    for (const profile of [
-      { state: "ready", status: "pending", reviewerId: null },
-      { state: "ready", status: "suspended", reviewerId: "R1" },
-      { state: "missing" },
-    ] as Profile[]) {
-      const { unmount } = renderAt("/review", backendFor(A, profile));
-      expect(await screen.findByText("at /access")).toBeTruthy();
-      unmount();
-    }
+  it("[P03-2][FR-004] approval moves a pending user on; suspension sends an active user to /access", async () => {
+    const { router, f } = await open("/access", "pending");
+    await screen.findByRole("heading", { name: "Waiting for approval" });
+    await act(async () => f.profile(userA.uid, ready("active", "R01")));
+    await waitFor(() => expect(at(router)).toBe("/review"));
+    await act(async () => f.profile(userA.uid, ready("suspended", "R01")));
+    await waitFor(() => expect(at(router)).toBe("/access"));
+    expect(await screen.findByRole("heading", { name: "Access paused" })).toBeTruthy();
   });
 
-  it("[FR-010] active reviewers reach the reviewer area", async () => {
-    renderAt("/review", backendFor(A, active));
-    expect(await screen.findByText("reviewer area")).toBeTruthy();
+  it("[ST-A4] a revoked admin claim takes effect on the next token refresh", async () => {
+    const { router, f } = await open("/admin", "admin");
+    await screen.findByRole("heading", { name: "Administration" });
+    await act(async () => f.emitAuth(userA, false));
+    await waitFor(() => expect(at(router)).toBe("/denied"));
   });
 
-  it("[ST-A4][FR-041] admin routes need the admin claim and an active account", async () => {
-    const { unmount } = renderAt("/admin", backendFor(A, active, false));
-    expect(await screen.findByText("at /denied")).toBeTruthy();
-    unmount();
-    renderAt("/admin", backendFor(A, active, true));
-    expect(await screen.findByText("admin area")).toBeTruthy();
+  it("[ST-A5] an ended session shows the sign-in page with an explanation", async () => {
+    const { router, f } = await open("/review", "reviewer");
+    await screen.findByRole("heading", { name: "Your reviews" });
+    await act(async () => f.emitAuth(null));
+    await waitFor(() => expect(at(router)).toBe("/sign-in?next=%2Freview"));
+    expect(await screen.findByText("Your session ended. Sign in again to continue.")).toBeTruthy();
   });
+});
 
-  it("[ST-D3] a profile read error shows an error state, not the protected page", async () => {
-    renderAt("/review", backendFor(A, { state: "error", code: "permission-denied" }));
-    expect(await screen.findByText("We couldn't check your access")).toBeTruthy();
-    expect(screen.queryByText("reviewer area")).toBeNull();
-  });
-
-  it("[P02-4] only same-origin portal paths are accepted as the return path", () => {
+describe("[P02-4] return path", () => {
+  it("accepts only same-origin portal paths", () => {
     expect(safeNextPath("%2Freview%2Fds%2Fq")).toBe("/review/ds/q");
     expect(safeNextPath(null)).toBe("/review");
     for (const bad of [

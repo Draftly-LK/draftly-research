@@ -14,13 +14,14 @@
     "test": "firebase emulators:exec --only firestore,auth --project demo-draftly-portal \"vitest run\"",
     "test:rules": "firebase emulators:exec --only firestore --project demo-draftly-portal \"vitest run --project emulator\"",
     "test:unit": "vitest run --project contract --project frontend",
-    "e2e": "npm run e2e -w frontend",
+    "e2e": "firebase emulators:exec --only firestore,auth --project demo-draftly-portal \"npm run e2e -w frontend\"",
     "lint": "eslint .",
     "format:check": "prettier --check frontend eslint.config.js .prettierrc.json",
     "format": "prettier --write frontend eslint.config.js .prettierrc.json",
     "typecheck": "tsc --noEmit && tsc -p frontend/tsconfig.json --noEmit",
     "audit:gate": "node tools/audit-gate.mjs",
-    "ops": "node scripts/src/cli.ts"
+    "ops": "node scripts/src/cli.ts",
+    "demo:seed": "FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 node scripts/src/cli.ts demo-seed --project demo-draftly-portal"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

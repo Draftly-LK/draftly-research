@@ -2,6 +2,7 @@
 // Operator CLI (POC-B). Runs with Node 24 type stripping: `node scripts/src/cli.ts <command>`.
 // Emulator only: FIRESTORE_EMULATOR_HOST must be set and the project must start with `demo-`.
 import { parseArgs } from 'node:util';
+import { grantAdmin, revokeAdmin, seedDemo } from './accounts.ts';
 import { createBackup, readBackup, restoreBackup } from './backup.ts';
 import { exportResearch } from './export.ts';
 import { generateKeyFile } from './lib/crypto.ts';
@@ -13,11 +14,16 @@ const USAGE = `Usage:
   draftly-portal-ops verify  --key <key file> --in <backup file>
   draftly-portal-ops restore --project <demo-id> --key <key file> --in <backup file>
   draftly-portal-ops export  --project <demo-id> --dataset <version> --out <directory> [--include-drafts]
+  draftly-portal-ops admin grant|revoke --project <demo-id> (--uid <uid> | --email <email>)
+  draftly-portal-ops demo-seed --project <demo-id>
 
-Backups, exports and keys must be written outside any Git work tree.`;
+Backups, exports and keys must be written outside any Git work tree.
+Account commands also need FIREBASE_AUTH_EMULATOR_HOST (local Auth emulator only).`;
 
 async function main(argv: string[]): Promise<void> {
-  const [command, ...rest] = argv;
+  const [command, ...afterCommand] = argv;
+  const sub = command === 'admin' ? afterCommand[0] : undefined;
+  const rest = command === 'admin' ? afterCommand.slice(1) : afterCommand;
   const { values } = parseArgs({
     args: rest,
     options: {
@@ -26,6 +32,8 @@ async function main(argv: string[]): Promise<void> {
       in: { type: 'string' },
       out: { type: 'string' },
       dataset: { type: 'string' },
+      uid: { type: 'string' },
+      email: { type: 'string' },
       'include-drafts': { type: 'boolean', default: false },
     },
     strict: true,
@@ -50,6 +58,18 @@ async function main(argv: string[]): Promise<void> {
       break;
     case 'export':
       console.log(JSON.stringify(await exportResearch({ projectId: need('project'), datasetVersion: need('dataset'), outDir: need('out'), includeDrafts: values['include-drafts'] === true }), null, 2));
+      break;
+    case 'admin': {
+      const target = { projectId: need('project'), uid: values.uid, email: values.email };
+      if (sub === 'grant') console.log(JSON.stringify(await grantAdmin(target), null, 2));
+      else if (sub === 'revoke') console.log(JSON.stringify(await revokeAdmin(target), null, 2));
+      else throw new OperatorError(USAGE, 'USAGE');
+      break;
+    }
+    case 'demo-seed':
+      for (const a of await seedDemo(need('project'))) {
+        console.log(`${a.email.padEnd(34)} ${a.status ?? 'no account document (first sign-in makes it pending)'}${a.admin ? ' + admin claim' : ''}`);
+      }
       break;
     default:
       throw new OperatorError(USAGE, 'USAGE');

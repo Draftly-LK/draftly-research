@@ -2,6 +2,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createContext, use, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { SessionStore, type SessionBackend, type SessionState } from "@/lib/session/session-store";
 
+/** Re-check claims at most once a minute when the window regains focus (stale admin claims). */
+const CLAIM_REFRESH_INTERVAL_MS = 60_000;
+
 const SessionContext = createContext<SessionStore | null>(null);
 
 /** Starts the session store with the Firebase backend, loaded on demand. */
@@ -26,6 +29,19 @@ export function SessionProvider({ children, backend }: { children: ReactNode; ba
       stop?.();
     };
   }, [store, queryClient]);
+
+  useEffect(() => {
+    if (!store) return;
+    let last = 0;
+    const onFocus = () => {
+      const now = Date.now();
+      if (now - last < CLAIM_REFRESH_INTERVAL_MS) return;
+      last = now;
+      void store.refreshClaims();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [store]);
 
   return <SessionContext value={store}>{children}</SessionContext>;
 }

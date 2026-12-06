@@ -1,5 +1,5 @@
-// Session state machine (ARCHITECTURE.md ADR-011 section 13.3; UI_UX_SPECIFICATION.md ST-A1 to ST-A3).
-// Pure TypeScript: the Firebase adapter is injected, so lifecycle rules are unit-tested.
+// Session state machine (ARCHITECTURE.md ADR-011 sections 13.3 and 13.5;
+// UI_UX_SPECIFICATION.md ST-A1 to ST-A5). Pure TypeScript with an injected backend.
 import { ListenerRegistry, type Unsubscribe } from "@/lib/listener-registry";
 
 export type AccountStatus = "pending" | "active" | "suspended";
@@ -7,23 +7,37 @@ export type AccountStatus = "pending" | "active" | "suspended";
 export interface AuthUser {
   uid: string;
   email: string | null;
+  displayName: string | null;
 }
 
 export type Profile =
   | { state: "loading" }
   | { state: "missing" }
-  | { state: "ready"; status: AccountStatus; reviewerId: string | null }
+  | { state: "ready"; status: AccountStatus; reviewerId: string | null; email: string }
   | { state: "error"; code: string };
+
+/** Why the user is signed out: "ended" means not by the user's own action (ST-A5). */
+export type SignedOutReason = "signed-out" | "ended";
 
 export type SessionState =
   | { status: "loading" }
-  | { status: "signed-out" }
+  | { status: "signed-out"; reason?: SignedOutReason }
   | { status: "signed-in"; user: AuthUser; isAdminClaim: boolean; profile: Profile };
 
+export interface AuthEvent {
+  user: AuthUser;
+  /** The `admin` custom claim in the current ID token. */
+  isAdminClaim: boolean;
+}
+
 export interface SessionBackend {
-  onAuthChange(callback: (user: AuthUser | null) => void): Unsubscribe;
-  adminClaim(user: AuthUser): Promise<boolean>;
+  /** Fires on sign-in, sign-out and every ID-token refresh (claims may change). */
+  onAuthChange(callback: (event: AuthEvent | null) => void): Unsubscribe;
   watchProfile(uid: string, next: (profile: Profile) => void): Unsubscribe;
+  /** Create the user's own pending `users/{uid}` document (allowed by the create rule). */
+  createPendingProfile(user: AuthUser): Promise<void>;
+  /** Force an ID-token refresh so revoked or granted claims take effect. */
+  refreshToken(): Promise<void>;
   signOut(): Promise<void>;
   /** Drop all client data state (Firestore terminate). */
   resetData(): Promise<void>;
@@ -41,7 +55,8 @@ export class SessionStore {
   readonly listeners = new ListenerRegistry();
   private generation = 0;
   private stopAuth: Unsubscribe | undefined;
-
+  private signingOut = false;
+  private createdFor: string | null = null;
   private readonly backend: SessionBackend;
   private readonly options: SessionStoreOptions;
 
@@ -58,7 +73,7 @@ export class SessionStore {
   };
 
   start(): Unsubscribe {
-    this.stopAuth ??= this.backend.onAuthChange((user) => void this.handleAuth(user));
+    this.stopAuth ??= this.backend.onAuthChange((event) => void this.handleAuth(event));
     return () => this.stop();
   }
 
@@ -71,19 +86,46 @@ export class SessionStore {
 
   /** Close every listener, clear caches, terminate Firestore, then sign out (FR-005). */
   async signOut(): Promise<void> {
-    this.generation++;
-    this.listeners.disposeAll();
-    this.options.onReset?.();
-    await this.backend.resetData();
-    // Mark signed out first so the auth callback that follows does not reset twice.
-    this.set({ status: "signed-out" });
-    await this.backend.signOut();
+    this.signingOut = true;
+    try {
+      this.generation++;
+      this.listeners.disposeAll();
+      this.options.onReset?.();
+      await this.backend.resetData();
+      // Mark signed out first so the auth callback that follows does not reset twice.
+      this.set({ status: "signed-out", reason: "signed-out" });
+      await this.backend.signOut();
+    } finally {
+      this.signingOut = false;
+    }
   }
 
-  private async handleAuth(user: AuthUser | null): Promise<void> {
+  /** Re-subscribe to the profile after an error (ST-D3 retry). */
+  retryProfile(): void {
+    if (this.state.status !== "signed-in") return;
+    const { user } = this.state;
+    this.listeners.disposeAll();
+    this.patch({ profile: { state: "loading" } });
+    this.watch(user, this.generation);
+  }
+
+  /** Refresh claims, e.g. when the window regains focus (stale admin claims). */
+  async refreshClaims(): Promise<void> {
+    if (this.state.status === "signed-in") await this.backend.refreshToken().catch(() => undefined);
+  }
+
+  private async handleAuth(event: AuthEvent | null): Promise<void> {
+    const user = event?.user ?? null;
     const previous = this.state.status === "signed-in" ? this.state.user.uid : null;
+
+    // Same account, refreshed token: only the claim can have changed.
+    if (user && previous === user.uid && this.state.status === "signed-in") {
+      this.patch({ isAdminClaim: event?.isAdminClaim ?? false });
+      return;
+    }
+
     const generation = ++this.generation;
-    if (previous !== null && previous !== user?.uid) {
+    if (previous !== null) {
       // Account switch or sign-out: nothing from the previous account may survive.
       this.listeners.disposeAll();
       this.options.onReset?.();
@@ -91,16 +133,38 @@ export class SessionStore {
     }
     if (generation !== this.generation) return;
     if (!user) {
-      this.set({ status: "signed-out" });
+      // Not initiated here (token revoked or expired): tell the user the session ended.
+      const reason: SignedOutReason = previous !== null && !this.signingOut ? "ended" : "signed-out";
+      if (this.state.status !== "signed-out") this.set({ status: "signed-out", reason });
       return;
     }
-    this.set({ status: "signed-in", user, isAdminClaim: false, profile: { state: "loading" } });
-    const isAdminClaim = await this.backend.adminClaim(user).catch(() => false);
-    if (generation !== this.generation) return;
-    this.patch({ isAdminClaim });
+    this.createdFor = null;
+    this.set({ status: "signed-in", user, isAdminClaim: event?.isAdminClaim ?? false, profile: { state: "loading" } });
+    this.watch(user, generation);
+  }
+
+  private watch(user: AuthUser, generation: number): void {
+    let lastStatus: string | null = null;
     this.listeners.add(
       this.backend.watchProfile(user.uid, (profile) => {
-        if (generation === this.generation) this.patch({ profile });
+        if (generation !== this.generation) return;
+        if (profile.state === "missing") {
+          // First sign-in: create the account's own pending document once (FR-002, FR-003),
+          // and keep showing "loading" until the new document arrives.
+          if (this.createdFor !== user.uid) {
+            this.createdFor = user.uid;
+            this.backend.createPendingProfile(user).catch((error: unknown) => {
+              if (generation === this.generation) this.patch({ profile: { state: "error", code: codeOf(error) } });
+            });
+          }
+          this.patch({ profile: { state: "loading" } });
+          return;
+        }
+        this.patch({ profile });
+        // A status change can come with a claim change: refresh the token (revoked admin).
+        const status = profile.state === "ready" ? profile.status : profile.state;
+        if (lastStatus !== null && lastStatus !== status) void this.backend.refreshToken().catch(() => undefined);
+        lastStatus = status;
       }),
     );
   }
@@ -113,4 +177,16 @@ export class SessionStore {
     this.state = next;
     for (const callback of this.subscribers) callback();
   }
+}
+
+export function codeOf(error: unknown): string {
+  return typeof error === "object" && error !== null && "code" in error ? String(error.code) : "unknown";
+}
+
+/** Where an account belongs after sign-in. */
+export function homeFor(state: SessionState): string {
+  if (state.status !== "signed-in") return "/sign-in";
+  const { profile } = state;
+  if (profile.state !== "ready" || profile.status !== "active") return "/access";
+  return state.isAdminClaim ? "/admin" : "/review";
 }

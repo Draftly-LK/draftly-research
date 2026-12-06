@@ -1,30 +1,31 @@
 // Firebase adapter for SessionStore. Loaded lazily so public pages do not pull in Firebase.
-import { onAuthStateChanged, signOut } from "firebase/auth";
-import { doc, onSnapshot } from "firebase/firestore";
+import { onIdTokenChanged, signOut } from "firebase/auth";
+import { doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
+import { newPendingProfile, userProfileSchema } from "@draftly-portal/contract";
 import { firebaseAuth, firestore, resetFirestore } from "@/lib/firebase";
-import type { AccountStatus, Profile, SessionBackend } from "./session-store";
+import type { Profile, SessionBackend } from "./session-store";
 
-const STATUSES: readonly AccountStatus[] = ["pending", "active", "suspended"];
-
+/** Validate a `users/{uid}` snapshot with the contract schema (ST-D6 on mismatch). */
 export function toProfile(data: Record<string, unknown> | undefined): Profile {
   if (!data) return { state: "missing" };
-  const status = data.status;
-  if (typeof status !== "string" || !STATUSES.includes(status as AccountStatus)) {
-    return { state: "error", code: "malformed-profile" };
-  }
-  const reviewerId = typeof data.reviewerId === "string" ? data.reviewerId : null;
-  return { state: "ready", status: status as AccountStatus, reviewerId };
+  const parsed = userProfileSchema.safeParse(data);
+  if (!parsed.success) return { state: "error", code: "malformed-profile" };
+  const { status, reviewerId, email } = parsed.data;
+  return { state: "ready", status, reviewerId: reviewerId ?? null, email };
 }
 
 export const firebaseSessionBackend: SessionBackend = {
   onAuthChange(callback) {
-    return onAuthStateChanged(firebaseAuth(), (u) => callback(u ? { uid: u.uid, email: u.email } : null));
-  },
-  async adminClaim() {
-    const user = firebaseAuth().currentUser;
-    if (!user) return false;
-    const token = await user.getIdTokenResult();
-    return token.claims.admin === true;
+    return onIdTokenChanged(firebaseAuth(), (u) => {
+      if (!u) return callback(null);
+      void u
+        .getIdTokenResult()
+        .then((token) => token.claims.admin === true)
+        .catch(() => false)
+        .then((isAdminClaim) =>
+          callback({ user: { uid: u.uid, email: u.email, displayName: u.displayName }, isAdminClaim }),
+        );
+    });
   },
   watchProfile(uid, next) {
     return onSnapshot(
@@ -32,6 +33,16 @@ export const firebaseSessionBackend: SessionBackend = {
       (snap) => next(toProfile(snap.exists() ? snap.data() : undefined)),
       (error) => next({ state: "error", code: error.code }),
     );
+  },
+  async createPendingProfile(user) {
+    if (!user.email) throw Object.assign(new Error("Google account has no email"), { code: "auth/missing-email" });
+    await setDoc(doc(firestore(), "users", user.uid), {
+      ...newPendingProfile(user.email, user.displayName),
+      createdAt: serverTimestamp(),
+    });
+  },
+  async refreshToken() {
+    await firebaseAuth().currentUser?.getIdToken(true);
   },
   async signOut() {
     await signOut(firebaseAuth());
