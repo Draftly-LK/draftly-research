@@ -128,6 +128,18 @@ service cloud.firestore {
       match /agentNotes/{qid} {
         allow read, write: if false;
       }
+
+      // Statute corpus, ADR-005 Firestore fallback while D1 is open (FR-021 to FR-023).
+      // Enacted law shared by every question: any active user may get a document, nobody lists.
+      match /instruments/{actId} {
+        allow get: if isActive();
+        allow list, write: if false;
+
+        match /sections/{sectionId} {
+          allow get: if isActive();
+          allow list, write: if false;
+        }
+      }
     }
 
     // ---------- assignments ----------

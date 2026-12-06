@@ -12,7 +12,11 @@ describe("[F-U4][ST-D6] users document mapping", () => {
       status: "active",
       reviewerId: "R07",
       email: "a@example.test",
+      lastQuestion: null,
     });
+    expect(
+      toProfile({ ...base, status: "active", lastQuestion: { datasetVersion: "sqa1-x", questionId: "M001-Q01" } }),
+    ).toMatchObject({ lastQuestion: { datasetVersion: "sqa1-x", questionId: "M001-Q01" } });
     expect(toProfile({ ...base, status: "pending" })).toMatchObject({
       state: "ready",
       status: "pending",

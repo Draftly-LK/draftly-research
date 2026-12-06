@@ -1,8 +1,10 @@
 // Route guards (ARCHITECTURE.md ADR-011 section 13.2). User experience only:
 // Firestore Security Rules remain the security boundary.
-import { Navigate, Outlet, useLocation } from "react-router";
+import { Navigate, Outlet, useLocation, useParams } from "react-router";
+import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingState } from "@/components/ui/loading-state";
+import { useReviewerData, useReviewerDataStore } from "./reviewer-data/reviewer-data-provider";
 import { useSession } from "./session/session-provider";
 
 /** ST-A1: signed-out users go to sign-in with a safe return path. */
@@ -37,6 +39,32 @@ export function RequireAdmin() {
   const active = session.profile.state === "ready" && session.profile.status === "active";
   if (!session.isAdminClaim || !active) return <Navigate to="/denied" replace />;
   return <Outlet />;
+}
+
+/**
+ * ST-A4: a question route needs an active assignment for that dataset version and question
+ * in the live assignment set. The rules deny the question read anyway (T2).
+ */
+export function RequireAssignment() {
+  const { datasetVersion, questionId } = useParams();
+  const { assignments } = useReviewerData();
+  const store = useReviewerDataStore();
+  if (assignments.state === "loading") return <LoadingState label="Checking your assignment…" />;
+  if (assignments.state === "error") {
+    return (
+      <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-6">
+        <ErrorState
+          title="We couldn't check your assignment"
+          code={assignments.code}
+          action={<Button onClick={() => store?.retry()}>Try again</Button>}
+        />
+      </div>
+    );
+  }
+  const assigned = assignments.items.some(
+    (a) => a.active && a.datasetVersion === datasetVersion && a.questionId === questionId,
+  );
+  return assigned ? <Outlet /> : <Navigate to="/denied" replace />;
 }
 
 /** Accept only same-origin portal paths as a post-sign-in destination (P02-4). */

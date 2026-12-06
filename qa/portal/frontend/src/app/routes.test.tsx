@@ -20,7 +20,7 @@ describe("[F-C2] routes", () => {
   });
 
   it("[P04-1][FR-006] unknown paths show the not-found page with one main action", async () => {
-    renderAt("/review/demo/M999-Q01");
+    renderAt("/no-such-page/M999-Q01");
     expect(await screen.findByRole("heading", { level: 1, name: "This page doesn't exist" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Go to the home page" }).getAttribute("href")).toBe("/");
   });

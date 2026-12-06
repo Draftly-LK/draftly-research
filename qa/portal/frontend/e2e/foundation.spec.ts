@@ -36,7 +36,8 @@ test("[F-E3][NFR-07] the first Tab reaches the skip link, which moves focus to t
 });
 
 test("[F-E4][P04-1][FR-006] unknown paths show the not-found page", async ({ page }) => {
-  await page.goto("/review/demo/M999-Q01");
+  // /review/:datasetVersion/:questionId is a real (guarded) route since Phase 06.
+  await page.goto("/no-such-page/M999-Q01");
   await expect(page.getByRole("heading", { level: 1, name: "This page doesn't exist" })).toBeVisible();
   await page.getByRole("link", { name: "Go to the home page" }).click();
   await expect(page).toHaveURL("http://127.0.0.1:4173/");

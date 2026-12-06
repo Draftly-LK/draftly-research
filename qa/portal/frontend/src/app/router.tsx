@@ -1,6 +1,6 @@
 import { createBrowserRouter, type RouteObject } from "react-router";
 import { PublicLayout } from "@/components/layout/public-layout";
-import { RequireActive, RequireAdmin, RequireSession } from "./guards";
+import { RequireActive, RequireAdmin, RequireAssignment, RequireSession } from "./guards";
 import { NotFoundPage } from "./not-found";
 import { RouteError } from "./route-error";
 import { SignedInShell } from "./signed-in-shell";
@@ -45,6 +45,17 @@ export const routes: RouteObject[] = [
                     lazy: async () => ({
                       Component: (await import("@/features/dashboard/reviewer-home")).ReviewerHome,
                     }),
+                  },
+                  {
+                    element: <RequireAssignment />,
+                    children: [
+                      {
+                        path: "review/:datasetVersion/:questionId",
+                        lazy: async () => ({
+                          Component: (await import("@/features/annotation/question-preview")).QuestionPreview,
+                        }),
+                      },
+                    ],
                   },
                   {
                     path: "account",

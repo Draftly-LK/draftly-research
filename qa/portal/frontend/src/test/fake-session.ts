@@ -39,7 +39,10 @@ export function fakeSessionBackend() {
 
 export const userA: AuthUser = { uid: "user-a", email: "a@example.test", displayName: "Reviewer A" };
 export const userB: AuthUser = { uid: "user-b", email: "b@example.test", displayName: null };
-export const ready = (status: "pending" | "active" | "suspended", reviewerId: string | null = null): Profile => ({
+export const ready = (
+  status: "pending" | "active" | "suspended",
+  reviewerId: string | null = null,
+): Extract<Profile, { state: "ready" }> => ({
   state: "ready",
   status,
   reviewerId,

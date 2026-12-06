@@ -13,7 +13,14 @@ export interface AuthUser {
 export type Profile =
   | { state: "loading" }
   | { state: "missing" }
-  | { state: "ready"; status: AccountStatus; reviewerId: string | null; email: string }
+  | {
+      state: "ready";
+      status: AccountStatus;
+      reviewerId: string | null;
+      email: string;
+      /** The last question the reviewer opened (FR-016), if any. */
+      lastQuestion?: { datasetVersion: string; questionId: string } | null;
+    }
   | { state: "error"; code: string };
 
 /** Why the user is signed out: "ended" means not by the user's own action (ST-A5). */

@@ -132,6 +132,8 @@ test("[F-E16][NFR-07] sign-in, access, denied, reviewer and account pages have n
   await page.getByRole("heading", { level: 1, name: "Access paused" }).waitFor();
   await scan("access");
   await page.getByRole("button", { name: "Sign out" }).click();
+  // Wait for sign-out's own navigation, or it can land after signIn() has opened /sign-in.
+  await expect(page).toHaveURL(/\/$/);
   await signIn(page, "reviewer.one@example.test");
   await page.getByRole("heading", { level: 1, name: "Your reviews" }).waitFor();
   await scan("review");

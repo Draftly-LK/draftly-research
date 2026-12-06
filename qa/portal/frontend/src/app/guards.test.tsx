@@ -4,9 +4,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vitest";
+import { assignment, fakeReviewerBackend, V } from "@/test/fake-reviewer-data";
 import { fakeSessionBackend, ready, userA } from "@/test/fake-session";
+import type { Assignment } from "@/lib/firestore/model";
 import type { Profile } from "@/lib/session/session-store";
 import { safeNextPath } from "./guards";
+import { ReviewerBackendProvider } from "./reviewer-data/reviewer-data-provider";
 import { routes } from "./router";
 import { SessionProvider } from "./session/session-provider";
 
@@ -15,15 +18,36 @@ vi.mock("@/lib/auth", () => ({
   completeRedirectSignIn: vi.fn(async () => ({ ok: true })),
 }));
 
+vi.mock("@/lib/firestore/datasets-repo", () => ({
+  questionQuery: (v: string, qid: string) => ({
+    queryKey: ["question", v, qid],
+    queryFn: async () => ({
+      id: qid,
+      matter: qid.slice(0, 4),
+      date: "2026-04",
+      session: "APRIL 2026",
+      question: `Synthetic question ${qid}`,
+      background: "Synthetic scenario.",
+      facts: [],
+    }),
+  }),
+}));
+
+const setLastQuestion = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("@/lib/firestore/reviewer-backend", () => ({ setLastQuestion }));
+
 type Role = "signed-out" | "missing" | "pending" | "suspended" | "reviewer" | "admin" | "suspended-admin";
 
-async function open(path: string, role: Role) {
+async function open(path: string, role: Role, assignments: Assignment[] = []) {
   const f = fakeSessionBackend();
+  const data = fakeReviewerBackend({ assignments });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <QueryClientProvider client={new QueryClient()}>
       <SessionProvider backend={f.backend}>
-        <RouterProvider router={router} />
+        <ReviewerBackendProvider backend={data.backend}>
+          <RouterProvider router={router} />
+        </ReviewerBackendProvider>
       </SessionProvider>
     </QueryClientProvider>,
   );
@@ -40,7 +64,7 @@ async function open(path: string, role: Role) {
             : ready("active", role === "admin" ? "A01" : "R01");
     f.profile(userA.uid, profile);
   });
-  return { router, f };
+  return { router, f, data };
 }
 
 const at = (router: ReturnType<typeof createMemoryRouter>) =>
@@ -111,6 +135,47 @@ describe("[F-C1] live changes", () => {
     await act(async () => f.emitAuth(null));
     await waitFor(() => expect(at(router)).toBe("/sign-in?next=%2Freview"));
     expect(await screen.findByText("Your session ended. Sign in again to continue.")).toBeTruthy();
+  });
+});
+
+describe("[F-C1] question routes need an active assignment (ST-A4, FR-010)", () => {
+  const q = (id: string) => `/review/${V}/${id}`;
+
+  it("[FR-010][FR-012] an assigned question opens and is remembered as the last question (FR-016)", async () => {
+    const { router } = await open(q("M001-Q01"), "reviewer", [assignment("M001-Q01")]);
+    expect(await screen.findByRole("heading", { level: 1, name: "M001-Q01" })).toBeTruthy();
+    expect(screen.getByText("Synthetic question M001-Q01")).toBeTruthy();
+    expect(at(router)).toBe(q("M001-Q01"));
+    await waitFor(() => expect(setLastQuestion).toHaveBeenCalledWith(userA.uid, V, "M001-Q01"));
+  });
+
+  for (const [name, path, assigned] of [
+    ["another reviewer's question", q("M002-Q01"), [assignment("M001-Q01")]],
+    ["a revoked assignment", q("M001-Q01"), [assignment("M001-Q01", { active: false })]],
+    ["another dataset version", "/review/sqa1-other/M001-Q01", [assignment("M001-Q01")]],
+  ] as const) {
+    it(`[ST-A4] direct URL to ${name} goes to /denied`, async () => {
+      const { router } = await open(path, "reviewer", [...assigned]);
+      await waitFor(() => expect(at(router)).toBe("/denied"));
+      expect(await screen.findByRole("heading", { name: "You don't have access to this page" })).toBeTruthy();
+    });
+  }
+
+  it("[ST-A6] revoking the assignment while the question is open sends the reviewer to /denied", async () => {
+    const { router, data } = await open(q("M001-Q01"), "reviewer", [assignment("M001-Q01")]);
+    await screen.findByRole("heading", { level: 1, name: "M001-Q01" });
+    await act(async () => data.emitAssignments([assignment("M001-Q01", { active: false })]));
+    await waitFor(() => expect(at(router)).toBe("/denied"));
+  });
+
+  it("[ST-A1] signed-out users go to sign-in with the question as the return path", async () => {
+    const { router } = await open(q("M001-Q01"), "signed-out");
+    await waitFor(() => expect(at(router)).toBe(`/sign-in?next=${encodeURIComponent(q("M001-Q01"))}`));
+  });
+
+  it("[ST-A2] pending users cannot open a question URL", async () => {
+    const { router } = await open(q("M001-Q01"), "pending", [assignment("M001-Q01")]);
+    await waitFor(() => expect(at(router)).toBe("/access"));
   });
 });
 
