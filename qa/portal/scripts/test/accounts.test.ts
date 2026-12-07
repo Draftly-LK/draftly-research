@@ -3,9 +3,17 @@
 import { execFileSync } from "node:child_process";
 import { getApp, initializeApp, type FirebaseApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, GoogleAuthProvider, signInWithCredential, type Auth } from "firebase/auth";
-import { collection, connectFirestoreEmulator, getDocs, initializeFirestore, memoryLocalCache, type Firestore } from "firebase/firestore";
+import {
+  collection,
+  connectFirestoreEmulator,
+  getDocs,
+  initializeFirestore,
+  memoryLocalCache,
+  type Firestore,
+} from "firebase/firestore";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ADMIN_ROLE_FIELD, adminAuth, DEMO_ACCOUNTS, grantAdmin, revokeAdmin, seedDemo } from "../src/accounts.ts";
+import { Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "../src/lib/firestore.ts";
 
 const PROJECT = "demo-draftly-portal";
@@ -24,7 +32,9 @@ function client(): { auth: Auth; db: Firestore } {
 const signInAs = (auth: Auth, account: (typeof DEMO_ACCOUNTS)[number]) =>
   signInWithCredential(
     auth,
-    GoogleAuthProvider.credential(JSON.stringify({ sub: `google-${account.uid}`, email: account.email, email_verified: true })),
+    GoogleAuthProvider.credential(
+      JSON.stringify({ sub: `google-${account.uid}`, email: account.email, email_verified: true }),
+    ),
   );
 
 const listUsers = (db: Firestore) => getDocs(collection(db, "users"));
@@ -58,11 +68,15 @@ describe("[T15] operator guards", () => {
   it("[FR-004] the CLI refuses to grant admin rights without the Auth emulator", () => {
     const env = { ...process.env, FIREBASE_AUTH_EMULATOR_HOST: "" };
     expect(() =>
-      execFileSync(process.execPath, ["scripts/src/cli.ts", "admin", "grant", "--project", PROJECT, "--email", "admin@example.test"], {
-        env,
-        encoding: "utf8",
-        stdio: "pipe",
-      }),
+      execFileSync(
+        process.execPath,
+        ["scripts/src/cli.ts", "admin", "grant", "--project", PROJECT, "--email", "admin@example.test"],
+        {
+          env,
+          encoding: "utf8",
+          stdio: "pipe",
+        },
+      ),
     ).toThrow(/NOT_AUTH_EMULATOR/);
   });
 });
@@ -84,13 +98,53 @@ describe("[T15] demo accounts", () => {
 
 describe("[T15] granting and revoking admin rights", () => {
   it("[FR-004] grant requires an active account and is audited", async () => {
-    await expect(grantAdmin({ projectId: PROJECT, email: "suspended.reviewer@example.test" })).rejects.toMatchObject({ code: "NOT_ACTIVE" });
+    await expect(grantAdmin({ projectId: PROJECT, email: "suspended.reviewer@example.test" })).rejects.toMatchObject({
+      code: "NOT_ACTIVE",
+    });
     const { uid, auditId } = await grantAdmin({ projectId: PROJECT, email: "reviewer.two@example.test" });
     expect((await adminAuth(PROJECT).getUser(uid)).customClaims?.admin).toBe(true);
     expect((await adminDb(PROJECT).doc(`users/${uid}`).get()).get(ADMIN_ROLE_FIELD)).toBe(true);
     const event = await adminDb(PROJECT).doc(`audit/${auditId}`).get();
     expect(event.data()).toMatchObject({ actor: "operator", action: "admin-grant", target: uid });
     await revokeAdmin({ projectId: PROJECT, uid });
+  });
+
+  it("[FR-004] --approve-pending bootstraps the first admin once, audited, and is refused afterwards", async () => {
+    // A separate demo project with no admin, as on a newly created live project (plan §6.2).
+    const P = "demo-draftly-bootstrap";
+    const auth = adminAuth(P);
+    const db = adminDb(P);
+    for (const uid of ["boot-first", "boot-second"]) {
+      await auth.createUser({ uid, email: `${uid}@example.test` }).catch(() => undefined);
+      await db
+        .doc(`users/${uid}`)
+        .set({ email: `${uid}@example.test`, status: "pending", statusRevision: 0, createdAt: Timestamp.now() });
+    }
+    await expect(grantAdmin({ projectId: P, uid: "boot-first" })).rejects.toMatchObject({ code: "NOT_ACTIVE" });
+
+    const result = await grantAdmin({ projectId: P, uid: "boot-first" }, { approvePending: true });
+    expect(result.approved).toBe(true);
+    const doc = (await db.doc("users/boot-first").get()).data();
+    expect(doc).toMatchObject({ status: "active", [ADMIN_ROLE_FIELD]: true });
+    expect(Number(doc?.statusRevision)).toBe(1);
+    expect((await auth.getUser("boot-first")).customClaims?.admin).toBe(true);
+    expect((await db.doc("audit/user__boot-first__1").get()).data()).toMatchObject({
+      actor: "operator",
+      action: "user",
+      detail: { from: "pending", to: "active" },
+    });
+    expect((await db.doc(`audit/${result.auditId}`).get()).get("action")).toBe("admin-grant");
+
+    // Once an admin exists, admins approve accounts in the portal.
+    await expect(grantAdmin({ projectId: P, uid: "boot-second" }, { approvePending: true })).rejects.toMatchObject({
+      code: "ADMIN_EXISTS",
+    });
+    expect((await auth.getUser("boot-second")).customClaims?.admin).toBeUndefined();
+    expect((await db.doc("users/boot-second").get()).get("status")).toBe("pending");
+    // And the flag never applies to an account that is not pending.
+    await expect(grantAdmin({ projectId: P, uid: "boot-first" }, { approvePending: true })).rejects.toMatchObject({
+      code: "NOT_PENDING",
+    });
   });
 
   it("[ST-A4][FR-004] a revoked admin keeps a stale token until it refreshes; after a refresh the claim is gone", async () => {
@@ -132,9 +186,13 @@ describe("[T18] option B: grant and revoke fail securely when interrupted", () =
   it("[FR-004] a grant whose adminRole write fails leaves no admin rights and rolls back the claim", async () => {
     const target = byEmail("reviewer.two@example.test");
     const db = adminDb(PROJECT);
-    const spy = vi.spyOn(db, "runTransaction").mockRejectedValueOnce(Object.assign(new Error("unavailable"), { code: 14 }));
+    const spy = vi
+      .spyOn(db, "runTransaction")
+      .mockRejectedValueOnce(Object.assign(new Error("unavailable"), { code: 14 }));
     try {
-      await expect(grantAdmin({ projectId: PROJECT, email: target.email })).rejects.toMatchObject({ code: "GRANT_INCOMPLETE" });
+      await expect(grantAdmin({ projectId: PROJECT, email: target.email })).rejects.toMatchObject({
+        code: "GRANT_INCOMPLETE",
+      });
     } finally {
       spy.mockRestore();
     }
