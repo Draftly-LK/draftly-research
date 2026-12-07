@@ -1,5 +1,5 @@
 // `dataset import` and `dataset verify` (DATABASE_DESIGN.md section 6 step 4; FR-044, FR-045).
-// Admin SDK: bypasses Security Rules, so emulator only (assertEmulatorTarget) until Phase 10.
+// Admin SDK: bypasses Security Rules. Emulator, or a live project authorised with --live (assertTarget).
 //
 // Import protocol:
 //   1. Verify the whole artifact (readArtifact): hashes, schemas, references, version support.
@@ -12,7 +12,7 @@
 import { FieldValue, type DocumentReference, type Firestore } from "firebase-admin/firestore";
 import { datasetPaths } from "@draftly-portal/contract";
 import { adminDb } from "../lib/firestore.ts";
-import { assertEmulatorTarget, OperatorError } from "../lib/guard.ts";
+import { assertTarget, OperatorError } from "../lib/guard.ts";
 import { documentHash, readArtifact, type Artifact } from "./artifact.ts";
 
 export interface ImportOptions {
@@ -127,7 +127,7 @@ function datasetFields(art: Artifact) {
 }
 
 export async function importDataset(o: ImportOptions): Promise<ImportReport> {
-  assertEmulatorTarget(o.projectId);
+  assertTarget(o.projectId);
   const art = readArtifact(o.inDir);
   const db = adminDb(o.projectId);
   const v = art.manifest.datasetVersion;
@@ -208,7 +208,7 @@ export async function importDataset(o: ImportOptions): Promise<ImportReport> {
 
 /** Read-only comparison of an imported dataset with its artifact. */
 export async function verifyDataset(o: { projectId: string; inDir: string }): Promise<VerifyReport> {
-  assertEmulatorTarget(o.projectId);
+  assertTarget(o.projectId);
   const art = readArtifact(o.inDir);
   const db = adminDb(o.projectId);
   const snap = await db.doc(datasetPaths.dataset(art.manifest.datasetVersion)).get();
