@@ -1,6 +1,7 @@
 // F-E17 to F-E23: reviewer dashboard over the imported research dataset (Phase 06), through the
 // real UI, the emulator's simulated Google sign-in and the Firestore emulator with the real rules.
 // Demo data: scripts/src/demo.ts (reviewer one: 10 active, 1 revoked, 3 submitted, 2 drafts).
+import { shortVersion } from "../src/lib/format";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,12 +36,13 @@ test("[F-E17][FR-010][FR-011][P05-1 to P05-3] reviewer one sees their own queue,
   await expect(page.getByText("3 / 10 submitted")).toBeVisible();
   await expect(page.getByText("2 drafts · 5 not started")).toBeVisible();
   await expect(rows(page)).toHaveCount(10);
-  await expect(page.getByText(V)).toBeVisible();
+  await expect(page.getByTitle(V)).toHaveText(shortVersion(V));
   // Revoked (position 130) and other reviewers' questions are not listed.
   await expect(page.getByRole("link", { name: qid(130), exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: qid(101), exact: true })).toHaveCount(0);
   const first = rows(page).filter({ has: page.getByRole("link", { name: qid(0), exact: true }) });
-  await expect(first.getByText("Submitted")).toBeVisible();
+  // Each row has a column badge (from sm) and a phone badge under the question; one is visible.
+  await expect(first.getByText("Submitted").filter({ visible: true })).toHaveCount(1);
   await expect(first.getByText(/Draw up the pedigree/)).toBeVisible();
 });
 

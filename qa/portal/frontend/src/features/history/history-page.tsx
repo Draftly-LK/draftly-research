@@ -18,14 +18,14 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { errorCode } from "@/lib/errors";
 import { datasetQuery, questionQuery } from "@/lib/firestore/datasets-repo";
 import type { Assignment, ReviewStatus } from "@/lib/firestore/model";
-import { formatServerTime } from "@/lib/format";
+import { formatServerTime, shortVersion } from "@/lib/format";
 import { buildOwnExport } from "@/lib/reviewer-data/own-export";
 import { questionPath } from "@/lib/reviewer-data/queue";
 
 type Filter = "all" | "draft" | "submitted" | "revoked";
 const FILTERS: Array<[Filter, string]> = [
   ["all", "All"],
-  ["draft", "Drafts"],
+  ["draft", "Draft"],
   ["submitted", "Submitted"],
   ["revoked", "No longer assigned"],
 ];
@@ -96,6 +96,7 @@ export function HistoryPage() {
               <legend className="mb-1 text-sm font-medium text-ink">Show</legend>
               {FILTERS.map(([f, label]) => (
                 <Button key={f} size="sm" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                  {filter === f ? <CircleCheck aria-hidden="true" className="size-4" strokeWidth={1.5} /> : null}
                   {label}
                 </Button>
               ))}
@@ -112,20 +113,22 @@ export function HistoryPage() {
                   onChange={(e) => setVersion(e.target.value)}
                 >
                   {versions.map((v) => (
-                    <option key={v}>{v}</option>
+                    <option key={v} value={v} title={v}>
+                      {shortVersion(v)}
+                    </option>
                   ))}
                 </select>
               </div>
             ) : null}
           </div>
-          <div className="mt-4 overflow-x-auto rounded-card border border-border bg-surface">
+          <div className="relative mt-4 overflow-x-auto rounded-card border border-border bg-surface">
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="text-left text-muted-ink">
                   <th scope="col" className="px-4 py-3 font-medium">
                     ID
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className="hidden px-4 py-3 font-medium sm:table-cell">
                     Verdict
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
@@ -142,10 +145,10 @@ export function HistoryPage() {
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id} className="border-t border-border">
-                    <th scope="row" className="px-4 py-3 text-left font-semibold text-ink">
+                    <th scope="row" className="px-4 py-3 text-left font-semibold whitespace-nowrap text-ink">
                       {r.questionId}
                     </th>
-                    <td className="px-4 py-3 text-ink">{r.body.verdict || "—"}</td>
+                    <td className="hidden px-4 py-3 text-ink sm:table-cell">{r.body.verdict || "—"}</td>
                     <td className="px-4 py-3">
                       {!assigned(r) ? (
                         <StatusBadge icon={Lock} tone="warning">
@@ -163,7 +166,9 @@ export function HistoryPage() {
                         </StatusBadge>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-ink tabular-nums">{formatServerTime(r.submittedAtMs)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-ink tabular-nums">
+                      {formatServerTime(r.submittedAtMs)}
+                    </td>
                     <td className="px-4 py-3 text-right">
                       {assigned(r) ? (
                         <Link

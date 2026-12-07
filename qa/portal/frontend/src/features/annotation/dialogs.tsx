@@ -111,7 +111,7 @@ export function ConflictDialog({
         {latest.state === "submitted" ? " and submitted" : ""}. Copy anything you want to keep before choosing.
       </p>
       {rows.length ? (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <thead>
               <tr className="text-left text-muted-ink">

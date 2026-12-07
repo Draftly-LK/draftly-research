@@ -1,3 +1,4 @@
+import { shortVersion } from "@/lib/format";
 // F-C3: reviewer dashboard states and behaviour (P05; FR-010, FR-011, FR-016; ST-D1 to ST-D6).
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
@@ -86,12 +87,13 @@ describe("[F-C3] reviewer dashboard", () => {
     expect(screen.getByText("2 drafts · 5 not started")).toBeTruthy();
     expect(rowsOf()).toHaveLength(10);
     const first = rowsOf()[0]!;
-    expect(within(first).getByText("Submitted")).toBeTruthy();
+    // Two badges per row: the status column (from sm) and the phone badge under the question.
+    expect(within(first).getAllByText("Submitted")).toHaveLength(2);
     expect(within(first).getByRole("link", { name: ids[0] }).getAttribute("href")).toBe(`/review/${V}/${ids[0]}`);
     expect(await within(first).findByText(`What follows for ${ids[0]}?`)).toBeTruthy();
-    expect(within(rowsOf()[1]!).getByText("Draft")).toBeTruthy();
-    expect(within(rowsOf()[4]!).getByText("Not started")).toBeTruthy();
-    expect(screen.getByText(V)).toBeTruthy();
+    expect(within(rowsOf()[1]!).getAllByText("Draft")).toHaveLength(2);
+    expect(within(rowsOf()[4]!).getAllByText("Not started")).toHaveLength(2);
+    expect(screen.getByTitle(V).textContent).toBe(shortVersion(V));
   });
 
   it("[P05-4][FR-016] Continue resumes the last opened question", async () => {

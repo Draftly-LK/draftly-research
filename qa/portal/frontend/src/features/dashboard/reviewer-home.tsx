@@ -26,7 +26,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { RowStatusBadge } from "@/components/ui/row-status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorCode, problemOf } from "@/lib/errors";
-import { formatServerTime } from "@/lib/format";
+import { formatServerTime, shortVersion } from "@/lib/format";
 import { questionQuery } from "@/lib/firestore/datasets-repo";
 import {
   buildRows,
@@ -214,7 +214,10 @@ function DatasetLabel({
   if (versions.length <= 1) {
     return (
       <p className="text-compact text-muted-ink">
-        Dataset <span className="font-medium break-all text-ink">{version}</span>
+        Dataset{" "}
+        <span className="font-medium text-ink" title={version}>
+          {shortVersion(version)}
+        </span>
       </p>
     );
   }
@@ -227,8 +230,8 @@ function DatasetLabel({
         className="min-h-10 rounded-control border border-border-control bg-surface px-3 text-sm"
       >
         {versions.map((v) => (
-          <option key={v} value={v}>
-            {v}
+          <option key={v} value={v} title={v}>
+            {shortVersion(v)}
           </option>
         ))}
       </select>
@@ -295,7 +298,7 @@ function StatusFilterGroup({ value, onChange }: { value: StatusFilter; onChange:
 
 function QueueTable({ rows }: { rows: QueueRow[] }) {
   return (
-    <div className="overflow-x-auto rounded-card border border-border bg-surface">
+    <div className="relative overflow-x-auto rounded-card border border-border bg-surface">
       <table className="w-full border-collapse text-left text-sm">
         <caption className="sr-only">Your assigned questions with review status</caption>
         <thead className="border-b border-border text-muted-ink">
@@ -306,10 +309,10 @@ function QueueTable({ rows }: { rows: QueueRow[] }) {
             <th scope="col" className="h-11 px-4 font-medium">
               Question
             </th>
-            <th scope="col" className="h-11 px-4 font-medium">
+            <th scope="col" className="hidden h-11 px-4 font-medium sm:table-cell">
               Status
             </th>
-            <th scope="col" className="h-11 px-4 font-medium">
+            <th scope="col" className="hidden h-11 px-4 font-medium md:table-cell">
               Updated
             </th>
           </tr>
@@ -322,13 +325,17 @@ function QueueTable({ rows }: { rows: QueueRow[] }) {
                   {row.questionId}
                 </Link>
               </th>
-              <td className="w-full max-w-0 min-w-56 px-4 py-2">
+              <td className="w-full max-w-0 px-4 py-2 sm:min-w-56">
                 <QuestionCell text={row.text} />
+                {/* Phone: the status sits under the question instead of in its own column. */}
+                <span className="mt-1.5 block sm:hidden">
+                  <RowStatusBadge status={row.status} />
+                </span>
               </td>
-              <td className="px-4 py-2">
+              <td className="hidden px-4 py-2 sm:table-cell">
                 <RowStatusBadge status={row.status} />
               </td>
-              <td className="px-4 py-2 whitespace-nowrap text-muted-ink tabular-nums">
+              <td className="hidden px-4 py-2 whitespace-nowrap text-muted-ink tabular-nums md:table-cell">
                 {formatServerTime(row.updatedAtMs)}
               </td>
             </tr>
@@ -351,7 +358,7 @@ function QuestionCell({ text }: { text: QuestionText }) {
   if (text.state === "error") {
     return <span className="text-muted-ink">Question text unavailable. Reference: {text.code}</span>;
   }
-  return <span className="block truncate text-ink">{text.question}</span>;
+  return <span className="line-clamp-2 text-ink sm:block sm:truncate">{text.question}</span>;
 }
 
 function DashboardSkeleton({ onRetry }: { onRetry: () => void }) {

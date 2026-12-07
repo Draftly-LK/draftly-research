@@ -12,7 +12,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AdminUser, DatasetSummary } from "@/lib/admin/model";
 import { errorCode, problemOf } from "@/lib/errors";
-import { formatServerTime } from "@/lib/format";
+import { formatServerTime, shortVersion } from "@/lib/format";
 
 export const adminKeys = {
   users: ["admin", "users"] as const,
@@ -96,8 +96,8 @@ export function DatasetSelect({
         onChange={(e) => onChange(e.target.value)}
       >
         {datasets.map((d) => (
-          <option key={d.datasetVersion} value={d.datasetVersion}>
-            {d.datasetVersion}
+          <option key={d.datasetVersion} value={d.datasetVersion} title={d.datasetVersion}>
+            {shortVersion(d.datasetVersion)}
             {d.state === "active" ? "" : ` (${d.state})`}
           </option>
         ))}

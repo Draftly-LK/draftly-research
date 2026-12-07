@@ -113,9 +113,9 @@ export function AuditPage() {
                   <th scope="row" className={`${td} font-medium whitespace-nowrap`}>
                     {d.action}
                   </th>
-                  <td className={`${td} break-all`}>{d.actor}</td>
-                  <td className={`${td} break-all`}>{d.target}</td>
-                  <td className={`${td} min-w-48`}>{d.detail || "—"}</td>
+                  <td className={`${td} min-w-44 [overflow-wrap:anywhere]`}>{d.actor}</td>
+                  <td className={`${td} min-w-56 [overflow-wrap:anywhere]`}>{d.target}</td>
+                  <td className={`${td} min-w-32`}>{d.detail || "—"}</td>
                 </tr>
               );
             })}

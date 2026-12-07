@@ -151,7 +151,7 @@ export function ReviewersPage() {
             const actions = actionsFor(u, me);
             return (
               <tr key={u.uid} className={rowClass}>
-                <th scope="row" className={`${td} font-medium break-all`}>
+                <th scope="row" className={`${td} min-w-44 font-medium [overflow-wrap:anywhere]`}>
                   {u.email}
                 </th>
                 <td className={td}>{u.displayName ?? "—"}</td>

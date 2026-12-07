@@ -1,3 +1,4 @@
+import { shortVersion } from "@/lib/format";
 // Administration view models and pure helpers (Phase 08; UI_UX_SPECIFICATION.md P12 to P17).
 // No Firebase import: the Firestore adapter (lib/firestore/admin-repo.ts) produces these types,
 // and component tests use a fake backend that produces them too.
@@ -232,7 +233,8 @@ export function describeAudit(
   let target = e.target;
   if (e.action === "submit" || e.action === "assign" || e.action === "revoke") {
     const parts = parseAssignmentId(e.target);
-    if (parts) target = `${parts.questionId} for ${personLabel(parts.uid, users)} (dataset ${parts.datasetVersion})`;
+    if (parts)
+      target = `${parts.questionId} for ${personLabel(parts.uid, users)} (dataset ${shortVersion(parts.datasetVersion)})`;
   } else {
     target = personLabel(e.target, users);
   }
@@ -246,7 +248,4 @@ export function describeAudit(
   return { actor: personLabel(e.actor, users), action: AUDIT_ACTION_LABELS[e.action], target, detail };
 }
 
-/** Short form of a dataset version for tight layouts (full value stays available as a title). */
-export function shortVersion(v: string): string {
-  return v.length > 24 ? `${v.slice(0, 12)}…${v.slice(-6)}` : v;
-}
+export { shortVersion } from "@/lib/format";

@@ -1,3 +1,4 @@
+import { shortVersion } from "@/lib/format";
 // F-C6: administration pages (Phase 08; P12 to P17) with a fake admin backend. No Firebase.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
@@ -253,7 +254,7 @@ describe("[F-C6][P15][P16][P17] exports, datasets and audit", () => {
   it("audit: names people by pseudonym and the operator as Operator; filters by action", async () => {
     const { admin, user } = await showAdmin("/admin/audit");
     expect(await screen.findByText("Question assigned")).toBeTruthy();
-    expect(screen.getByText(`M001-Q01 for R01 · rev-1@example.test (dataset ${V})`)).toBeTruthy();
+    expect(screen.getByText(`M001-Q01 for R01 · rev-1@example.test (dataset ${shortVersion(V)})`)).toBeTruthy();
     expect(screen.getByText("Operator")).toBeTruthy();
     await user.selectOptions(screen.getByLabelText("Show"), "admin-grant");
     await waitFor(() => expect(admin.backend.auditPage).toHaveBeenLastCalledWith("admin-grant", null));
