@@ -157,7 +157,7 @@ export function ReviewersPage() {
                 <td className={td}>{u.displayName ?? "—"}</td>
                 <td className={`${td} tabular-nums`}>{u.reviewerId ?? "—"}</td>
                 <td className={td}>
-                  <span className="flex flex-wrap gap-1">
+                  <span className="flex flex-wrap justify-center gap-1">
                     <StatusBadge icon={badge.icon} tone={badge.tone}>
                       {badge.label}
                     </StatusBadge>
@@ -181,7 +181,7 @@ export function ReviewersPage() {
                           : "Managed by the operator"}
                     </span>
                   ) : (
-                    <span className="flex gap-2">
+                    <span className="flex justify-center gap-2">
                       {actions.map((a) => (
                         <Button
                           key={a}

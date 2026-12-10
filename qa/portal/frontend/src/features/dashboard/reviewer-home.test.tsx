@@ -84,7 +84,9 @@ describe("[F-C3] reviewer dashboard", () => {
     ];
     await show(fakeReviewerBackend({ assignments: ids.map((id) => assignment(id)), reviews }));
     expect(await screen.findByText("3 / 10 submitted")).toBeTruthy();
-    expect(screen.getByText("2 drafts · 5 not started")).toBeTruthy();
+    expect(
+      screen.getByRole("img", { name: "3 of 10 submitted (30%), 2 drafts (20%), 5 not started (50%)" }),
+    ).toBeTruthy();
     expect(rowsOf()).toHaveLength(10);
     const first = rowsOf()[0]!;
     // Two badges per row: the status column (from sm) and the phone badge under the question.
@@ -120,10 +122,10 @@ describe("[F-C3] reviewer dashboard", () => {
       }),
     );
     await screen.findByText("1 / 10 submitted");
-    await user.click(screen.getByRole("radio", { name: "Draft" }));
+    await user.selectOptions(screen.getByLabelText("Show"), "draft");
     expect(router.state.location.search).toBe("?status=draft");
     expect(rowsOf()).toHaveLength(2);
-    await user.click(screen.getByRole("radio", { name: "All" }));
+    await user.selectOptions(screen.getByLabelText("Show"), "all");
     await user.type(screen.getByRole("searchbox", { name: "Find a question" }), "m003");
     expect(rowsOf()).toHaveLength(1);
     await user.clear(screen.getByRole("searchbox", { name: "Find a question" }));
@@ -141,7 +143,7 @@ describe("[F-C3] reviewer dashboard", () => {
     );
     await screen.findByText("1 / 10 submitted");
     expect(rowsOf()).toHaveLength(1);
-    expect((screen.getByRole("radio", { name: "Submitted" }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("Show") as HTMLSelectElement).value).toBe("submitted");
   });
 
   it("[FR-010][FR-040] new and revoked assignments appear and disappear without reloading", async () => {

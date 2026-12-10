@@ -19,6 +19,7 @@ import {
   rowClass,
   TableSkeleton,
   td,
+  tdText,
   th,
   usersById,
   useUsers,
@@ -113,9 +114,9 @@ export function AuditPage() {
                   <th scope="row" className={`${td} font-medium whitespace-nowrap`}>
                     {d.action}
                   </th>
-                  <td className={`${td} min-w-44 [overflow-wrap:anywhere]`}>{d.actor}</td>
-                  <td className={`${td} min-w-56 [overflow-wrap:anywhere]`}>{d.target}</td>
-                  <td className={`${td} min-w-32`}>{d.detail || "—"}</td>
+                  <td className={`${td} min-w-56 [overflow-wrap:anywhere]`}>{d.actor}</td>
+                  <td className={`${tdText} min-w-56 [overflow-wrap:anywhere]`}>{d.target}</td>
+                  <td className={`${tdText} min-w-32`}>{d.detail || "—"}</td>
                 </tr>
               );
             })}

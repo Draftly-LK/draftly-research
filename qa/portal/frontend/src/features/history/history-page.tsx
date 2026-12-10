@@ -92,15 +92,26 @@ export function HistoryPage() {
       ) : (
         <>
           <div className="mt-6 flex flex-wrap items-end gap-4">
-            <fieldset className="flex flex-wrap gap-2">
-              <legend className="mb-1 text-sm font-medium text-ink">Show</legend>
-              {FILTERS.map(([f, label]) => (
-                <Button key={f} size="sm" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-                  {filter === f ? <CircleCheck aria-hidden="true" className="size-4" strokeWidth={1.5} /> : null}
-                  {label}
-                </Button>
-              ))}
-            </fieldset>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="history-status" className="text-sm font-medium text-ink">
+                Show
+              </label>
+              <select
+                id="history-status"
+                className="min-h-10 rounded-control border border-border-control bg-surface px-3 text-sm text-ink"
+                value={filter}
+                onChange={(e) => {
+                  const next = FILTERS.find(([f]) => f === e.target.value);
+                  if (next) setFilter(next[0]);
+                }}
+              >
+                {FILTERS.map(([f, label]) => (
+                  <option key={f} value={f}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
             {versions.length > 1 ? (
               <div className="flex flex-col gap-1">
                 <label htmlFor="history-dataset" className="text-sm font-medium text-ink">
@@ -122,9 +133,9 @@ export function HistoryPage() {
             ) : null}
           </div>
           <div className="relative mt-4 overflow-x-auto rounded-card border border-border bg-surface">
-            <table className="w-full border-collapse text-sm">
+            <table className="w-full border-collapse text-center text-sm">
               <thead>
-                <tr className="text-left text-muted-ink">
+                <tr className="text-center text-muted-ink">
                   <th scope="col" className="px-4 py-3 font-medium">
                     ID
                   </th>
@@ -145,7 +156,7 @@ export function HistoryPage() {
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id} className="border-t border-border">
-                    <th scope="row" className="px-4 py-3 text-left font-semibold whitespace-nowrap text-ink">
+                    <th scope="row" className="px-4 py-3 text-center font-semibold whitespace-nowrap text-ink">
                       {r.questionId}
                     </th>
                     <td className="hidden px-4 py-3 text-ink sm:table-cell">{r.body.verdict || "—"}</td>
@@ -169,7 +180,7 @@ export function HistoryPage() {
                     <td className="px-4 py-3 whitespace-nowrap text-ink tabular-nums">
                       {formatServerTime(r.submittedAtMs)}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3">
                       {assigned(r) ? (
                         <Link
                           to={questionPath(r)}

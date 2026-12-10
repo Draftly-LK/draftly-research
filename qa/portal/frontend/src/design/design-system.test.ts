@@ -69,6 +69,12 @@ describe("[U-U10] styling rules (DESIGN_SYSTEM.md sections 4, 6.2, 8)", () => {
       /\b(?:bg|text|border|ring|fill|stroke)-(?:slate|zinc|gray|neutral|stone|blue|green|yellow|orange|indigo|sky|emerald)-\d{2,3}\b/,
     ],
     ["raw hex colour in a component", /#[0-9a-fA-F]{6}\b/],
+    [
+      // Absolutely positioned children (sr-only text) escape an unpositioned scroll container and make the
+      // whole page scroll. A native <dialog> (the line with backdrop:) is positioned fixed by the browser.
+      "unpositioned scroll container",
+      /^(?!.*(?<![\w-])(?:relative|absolute|fixed|sticky)(?![\w-]))(?!.*backdrop:).*(?<![\w-])overflow-(?:x-|y-)?(?:auto|scroll)(?![\w-])/,
+    ],
   ];
   it("finds the source files", () => {
     expect(files.length).toBeGreaterThan(5);

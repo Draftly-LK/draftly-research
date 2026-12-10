@@ -8,6 +8,7 @@ import logoMarkBlue from "@/assets/brand-mark-blue.png";
 import { Dialog } from "@/components/ui/dialog";
 import { useMediaQuery } from "@/lib/use-media-query";
 import {
+  Brand,
   DrawerNav,
   Sidebar,
   SIDEBAR_COLLAPSED_PX,
@@ -128,8 +129,9 @@ export function AppShell({ reviewerId, email, isAdmin, onSignOut }: AppShellProp
         </a>
         {wide ? <Sidebar account={account} collapsed={collapsed} onToggle={toggle} /> : null}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-20 border-b border-border bg-surface" data-no-print>
-            <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
+          <header className="sticky top-0 z-20 bg-surface" data-no-print>
+            {/* The border sits inside the 3.5rem row, so the header is exactly 3.5rem (pages size to 100dvh - 3.5rem). */}
+            <div className="flex h-14 items-center gap-3 border-b border-border px-4 sm:px-6">
               {!wide ? (
                 <>
                   <button
@@ -162,7 +164,13 @@ export function AppShell({ reviewerId, email, isAdmin, onSignOut }: AppShellProp
         </div>
       </div>
       {!wide ? (
-        <Dialog open={drawerOpen} onClose={() => setDrawerOpen(false)} title="Navigation" side="left">
+        <Dialog
+          open={drawerOpen}
+          onClose={() => setDrawerOpen(false)}
+          title="Navigation"
+          side="left"
+          brand={<Brand collapsed={false} home={isAdmin ? "/admin" : "/review"} />}
+        >
           <DrawerNav account={account} onPick={() => setDrawerOpen(false)} />
         </Dialog>
       ) : null}

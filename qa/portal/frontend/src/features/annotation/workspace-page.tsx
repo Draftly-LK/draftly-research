@@ -569,7 +569,7 @@ function Workspace({
             ref={queueRef}
             tabIndex={-1}
             aria-label="Question list"
-            className="w-[280px] shrink-0 overflow-y-auto border-r border-border bg-surface"
+            className="relative w-[280px] shrink-0 overflow-y-auto border-r border-border bg-surface"
           >
             {queue}
           </aside>
@@ -579,7 +579,7 @@ function Workspace({
           ref={readingRef}
           tabIndex={-1}
           aria-label="Question and review"
-          className="min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8"
+          className="relative min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8"
         >
           <div className="mx-auto flex max-w-[var(--reading-measure)] flex-col gap-6">
             {s ? (
@@ -634,7 +634,7 @@ function Workspace({
             ref={evidenceRef}
             tabIndex={-1}
             aria-label="Citations and sources"
-            className="w-[440px] shrink-0 overflow-y-auto border-l border-border bg-canvas"
+            className="relative w-[440px] shrink-0 overflow-y-auto border-l border-border bg-canvas"
           >
             {evidence}
           </aside>

@@ -226,7 +226,7 @@ function AccountMenu({
   );
 }
 
-function Brand({ collapsed, home }: { collapsed: boolean; home: string }) {
+export function Brand({ collapsed, home }: { collapsed: boolean; home: string }) {
   return (
     <Link
       to={home}
@@ -323,8 +323,8 @@ export function DrawerNav({ account, onPick }: { account: SidebarAccount; onPick
   const [menuHost, setMenuHost] = useState<HTMLDivElement | null>(null);
   return (
     <>
-      {/* Fills the drawer below its title bar, with the account menu at the bottom as on desktop. */}
-      <div data-surface="inverse" className="-mx-5 -my-4 flex min-h-[calc(100dvh-4.25rem)] flex-col bg-navy-900">
+      {/* Fills the drawer below its header, with the account menu at the bottom as on desktop. */}
+      <div data-surface="inverse" className="flex flex-1 flex-col bg-navy-900">
         <SidebarNav account={account} collapsed={false} onPick={onPick} />
         <div className="border-t border-border-on-dark p-3">
           <AccountMenu account={account} collapsed={false} container={menuHost} />
