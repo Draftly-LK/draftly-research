@@ -61,6 +61,8 @@ reviewed change, not an automatic one.
 | Status | `--teal #176b75` / `--teal-bg #e0eef0` (info); `--red #a43d45` / `--red-bg #f5e3e5` / `--red-hover #8b323a` (danger); `--success #1f6b3a` / `--success-bg #e4f1e8`; `--amber var(--border-control)` / `--amber-bg var(--hover-bg)` / `--amber-text var(--ink)` (warning) |
 | On dark | `--on-dark var(--canvas)`, `--on-dark-muted`, `--border-on-dark`, `--panel-dark`, `--scrim` (all `color-mix` as in the source) |
 | Shadows | `--shadow-popover 0 8px 24px rgb(15 27 46 / 0.12)`, `--shadow-dialog 0 16px 48px rgb(15 27 46 / 0.16)`, `--shadow-toast 0 6px 20px rgb(15 27 46 / 0.14)`, `--shadow-sidebar 6px 0 16px -8px rgb(11 22 40 / 0.55)` |
+| Chart (portal) | `--chart-submitted var(--success)`, `--chart-draft` (`--teal` 55% with white), `--chart-not-started var(--border)`: the review-status hues; draft is lightened so it stays distinct from submitted (OKLab ΔE 19.6 normal vision, 17.5 protan/deutan) |
+| Scrollbars (portal) | `--scrollbar-thumb` (`--muted-ink` at 45%), `--scrollbar-thumb-hover` (70%); on `data-surface="inverse"`, `--on-dark` at 28% / 45%. Applied in `globals.css`: 10 px, rounded thumb, clear track, no arrow buttons; mouse and trackpad only, never in forced colours |
 | Scale controls | `--type-scale 1`, `--lh-scale 1` |
 
 Two tokens differ between draftly-platform's documentation and its code:
@@ -205,9 +207,10 @@ Rules for the port:
 | `Alert`, `InlineNotice` | `div role="status"` or `role="alert"` | info, warning, danger, success | `alert.tsx` |
 | `Skeleton` | div | Respects reduced motion | `skeleton.tsx` |
 | `EmptyState`, `ErrorState` | composite | 24px icon, title, guidance, optional action | `empty-state.tsx`, `error-state.tsx` |
-| `Progress` | native `<progress>` with a visible text label | "3 / 10 submitted" | legacy queue |
+| `Progress` | native `<progress>` with a visible text label | Bulk assignment progress | legacy queue |
+| `DonutChart` | SVG `role="img"` plus a legend list | Reviewer progress: submitted, draft, not started in the review-status hues (`--chart-*`), 2px surface gaps, the share in the centre (the pointed-at part on hover), every count in the legend and every name, count and share in the accessible name | `donut-chart.tsx` |
 | `Toast` | `role="status"` live region | Non-blocking confirmations only; nothing important appears only in a toast | `--shadow-toast` |
-| `Table` | native `<table>` | 40–44px rows, tabular numerals, sortable headers as buttons | platform table rule |
+| `Table` | native `<table>` | 40–44px rows, tabular numerals, sortable headers as buttons. Headers are centred; short values (IDs, statuses, dates, counts, names, actions) are centred; running text of several words is left-aligned (`tdText` in `features/admin/common.tsx`) | platform table rule |
 | `Kbd` | `<kbd>` | Keyboard shortcut hints | — |
 
 ### 6.2 Converting shadcn/ui source

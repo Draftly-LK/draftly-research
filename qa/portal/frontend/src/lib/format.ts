@@ -17,3 +17,8 @@ export function formatServerTime(ms: number | null): string {
 export function formatTimeOfDay(ms: number): string {
   return time.format(ms);
 }
+
+/** Short form of a dataset version for tight layouts (the full value stays available as a title). */
+export function shortVersion(v: string): string {
+  return v.length > 24 ? `${v.slice(0, 12)}…${v.slice(-6)}` : v;
+}

@@ -18,14 +18,14 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { errorCode } from "@/lib/errors";
 import { datasetQuery, questionQuery } from "@/lib/firestore/datasets-repo";
 import type { Assignment, ReviewStatus } from "@/lib/firestore/model";
-import { formatServerTime } from "@/lib/format";
+import { formatServerTime, shortVersion } from "@/lib/format";
 import { buildOwnExport } from "@/lib/reviewer-data/own-export";
 import { questionPath } from "@/lib/reviewer-data/queue";
 
 type Filter = "all" | "draft" | "submitted" | "revoked";
 const FILTERS: Array<[Filter, string]> = [
   ["all", "All"],
-  ["draft", "Drafts"],
+  ["draft", "Draft"],
   ["submitted", "Submitted"],
   ["revoked", "No longer assigned"],
 ];
@@ -92,14 +92,26 @@ export function HistoryPage() {
       ) : (
         <>
           <div className="mt-6 flex flex-wrap items-end gap-4">
-            <fieldset className="flex flex-wrap gap-2">
-              <legend className="mb-1 text-sm font-medium text-ink">Show</legend>
-              {FILTERS.map(([f, label]) => (
-                <Button key={f} size="sm" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-                  {label}
-                </Button>
-              ))}
-            </fieldset>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="history-status" className="text-sm font-medium text-ink">
+                Show
+              </label>
+              <select
+                id="history-status"
+                className="min-h-10 rounded-control border border-border-control bg-surface px-3 text-sm text-ink"
+                value={filter}
+                onChange={(e) => {
+                  const next = FILTERS.find(([f]) => f === e.target.value);
+                  if (next) setFilter(next[0]);
+                }}
+              >
+                {FILTERS.map(([f, label]) => (
+                  <option key={f} value={f}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
             {versions.length > 1 ? (
               <div className="flex flex-col gap-1">
                 <label htmlFor="history-dataset" className="text-sm font-medium text-ink">
@@ -112,20 +124,22 @@ export function HistoryPage() {
                   onChange={(e) => setVersion(e.target.value)}
                 >
                   {versions.map((v) => (
-                    <option key={v}>{v}</option>
+                    <option key={v} value={v} title={v}>
+                      {shortVersion(v)}
+                    </option>
                   ))}
                 </select>
               </div>
             ) : null}
           </div>
-          <div className="mt-4 overflow-x-auto rounded-card border border-border bg-surface">
-            <table className="w-full border-collapse text-sm">
+          <div className="relative mt-4 overflow-x-auto rounded-card border border-border bg-surface">
+            <table className="w-full border-collapse text-center text-sm">
               <thead>
-                <tr className="text-left text-muted-ink">
+                <tr className="text-center text-muted-ink">
                   <th scope="col" className="px-4 py-3 font-medium">
                     ID
                   </th>
-                  <th scope="col" className="px-4 py-3 font-medium">
+                  <th scope="col" className="hidden px-4 py-3 font-medium sm:table-cell">
                     Verdict
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
@@ -142,10 +156,10 @@ export function HistoryPage() {
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id} className="border-t border-border">
-                    <th scope="row" className="px-4 py-3 text-left font-semibold text-ink">
+                    <th scope="row" className="px-4 py-3 text-center font-semibold whitespace-nowrap text-ink">
                       {r.questionId}
                     </th>
-                    <td className="px-4 py-3 text-ink">{r.body.verdict || "—"}</td>
+                    <td className="hidden px-4 py-3 text-ink sm:table-cell">{r.body.verdict || "—"}</td>
                     <td className="px-4 py-3">
                       {!assigned(r) ? (
                         <StatusBadge icon={Lock} tone="warning">
@@ -163,8 +177,10 @@ export function HistoryPage() {
                         </StatusBadge>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-ink tabular-nums">{formatServerTime(r.submittedAtMs)}</td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 whitespace-nowrap text-ink tabular-nums">
+                      {formatServerTime(r.submittedAtMs)}
+                    </td>
+                    <td className="px-4 py-3">
                       {assigned(r) ? (
                         <Link
                           to={questionPath(r)}

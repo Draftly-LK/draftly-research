@@ -44,6 +44,9 @@
   --color-red-bg: var(--red-bg);
   --color-success: var(--success);
   --color-success-bg: var(--success-bg);
+  --color-chart-submitted: var(--chart-submitted);
+  --color-chart-draft: var(--chart-draft);
+  --color-chart-not-started: var(--chart-not-started);
   --color-selected-bg: var(--selected-bg);
   --color-hover-bg: var(--hover-bg);
   --color-active-bg: var(--active-bg);
@@ -148,6 +151,40 @@
   [data-surface="inverse"] :focus-visible,
   [data-surface="inverse"]:focus-visible {
     outline-color: var(--ring-on-dark);
+  }
+  [data-surface="inverse"] {
+    --scrollbar-thumb: color-mix(in srgb, var(--on-dark) 28%, transparent);
+    --scrollbar-thumb-hover: color-mix(in srgb, var(--on-dark) 45%, transparent);
+  }
+
+  /* Scrollbars (DESIGN_SYSTEM.md section 3): thin, rounded, no arrow buttons, clear track.
+     Mouse and trackpad only: touch screens keep their native overlay scrollbars, and forced
+     colours keep the system scrollbar. Chromium and Safari use ::-webkit-scrollbar; engines
+     without it (Firefox) use the standard properties. */
+  @media (pointer: fine) and (forced-colors: none) {
+    @supports not selector(::-webkit-scrollbar) {
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--scrollbar-thumb) transparent;
+      }
+    }
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: 9999px;
+      background-clip: content-box;
+      background-color: var(--scrollbar-thumb);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background-color: var(--scrollbar-thumb-hover);
+    }
   }
   table,
   time {

@@ -284,7 +284,7 @@ function AddQuestions({ dataset, uid }: { dataset: DatasetSummary; uid: string }
                 <th scope="col" className={th}>
                   Matter
                 </th>
-                <th scope="col" className={`${th} text-right`}>
+                <th scope="col" className={th}>
                   Citations
                 </th>
                 <th scope="col" className={th}>
@@ -299,7 +299,7 @@ function AddQuestions({ dataset, uid }: { dataset: DatasetSummary; uid: string }
                   {p.questionId}
                 </th>
                 <td className={td}>{p.question?.matter ?? "—"}</td>
-                <td className={`${td} text-right tabular-nums`}>{p.question?.citationIds.length ?? "—"}</td>
+                <td className={`${td} tabular-nums`}>{p.question?.citationIds.length ?? "—"}</td>
                 <td className={td}>{KIND_TEXT[p.kind]}</td>
               </tr>
             ))}

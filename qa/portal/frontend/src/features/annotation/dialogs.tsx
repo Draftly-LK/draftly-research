@@ -111,10 +111,10 @@ export function ConflictDialog({
         {latest.state === "submitted" ? " and submitted" : ""}. Copy anything you want to keep before choosing.
       </p>
       {rows.length ? (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
+        <div className="relative overflow-x-auto">
+          <table className="w-full border-collapse text-center text-sm">
             <thead>
-              <tr className="text-left text-muted-ink">
+              <tr className="text-center text-muted-ink">
                 <th scope="col" className="border-b border-border py-2 pr-3">
                   Field
                 </th>
@@ -129,11 +129,15 @@ export function ConflictDialog({
             <tbody>
               {rows.map((r) => (
                 <tr key={r.field} className="align-top">
-                  <th scope="row" className="border-b border-border py-2 pr-3 text-left font-medium text-ink">
+                  <th scope="row" className="border-b border-border py-2 pr-3 text-center font-medium text-ink">
                     {r.field}
                   </th>
-                  <td className="border-b border-border py-2 pr-3 whitespace-pre-wrap text-ink">{r.mine || "—"}</td>
-                  <td className="border-b border-border py-2 whitespace-pre-wrap text-ink">{r.latest || "—"}</td>
+                  <td className="border-b border-border py-2 pr-3 text-left whitespace-pre-wrap text-ink">
+                    {r.mine || "—"}
+                  </td>
+                  <td className="border-b border-border py-2 text-left whitespace-pre-wrap text-ink">
+                    {r.latest || "—"}
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -1,6 +1,7 @@
 // F-E35 to F-E41: administration (Phase 08) through the real UI, the emulator's simulated Google
 // sign-in and the Firestore emulator with the real rules. Demo data: scripts/src/demo.ts.
 // These tests change accounts and assignments, so the demo data is reseeded afterwards.
+import { shortVersion } from "../src/lib/format";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -96,7 +97,7 @@ test("[F-E37][FR-040][FR-046][F7][P14] assign with a preview, revoke with confir
   await expect(page.getByText("M001-Q01 revoked for R02. Their saved work is kept.")).toBeVisible();
 
   await adminNav(page, "Audit history").click();
-  const target = `M001-Q01 for R02 · reviewer.two@example.test (dataset ${V})`;
+  const target = `M001-Q01 for R02 · reviewer.two@example.test (dataset ${shortVersion(V)})`;
   await expect(page.getByRole("row").filter({ hasText: "Question assigned" }).filter({ hasText: target })).toHaveCount(
     1,
   );

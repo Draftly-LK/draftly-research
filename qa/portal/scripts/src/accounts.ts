@@ -3,6 +3,7 @@
 import { getApp } from "firebase-admin/app";
 import { getAuth, type Auth } from "firebase-admin/auth";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
+import { auditIds } from "@draftly-portal/contract";
 import { adminDb } from "./lib/firestore.ts";
 import { assertTarget, OperatorError } from "./lib/guard.ts";
 
@@ -57,12 +58,28 @@ const auditEvent = (action: string, uid: string) => ({
  * account is active. If that transaction fails, the claim is rolled back (best effort) and the
  * error says what state the account is in.
  */
-export async function grantAdmin(t: AccountTarget): Promise<{ uid: string; auditId: string }> {
+export async function grantAdmin(
+  t: AccountTarget,
+  opts: { approvePending?: boolean } = {},
+): Promise<{ uid: string; auditId: string; approved?: boolean }> {
   const auth = adminAuth(t.projectId);
   const db = adminDb(t.projectId);
   const uid = await resolveUid(auth, t);
   const profile = await db.doc(`users/${uid}`).get();
-  if (profile.get("status") !== "active") {
+  // First-admin bootstrap (plan §6.2): on a new project no admin exists to approve anyone, so the
+  // operator may approve one pending account while granting. Refused once any admin exists;
+  // after that, admins approve accounts in the portal.
+  const bootstrap = opts.approvePending === true && profile.get("status") === "pending";
+  if (opts.approvePending && !bootstrap) {
+    throw new OperatorError(
+      `--approve-pending applies only to a pending account; ${uid} is not pending.`,
+      "NOT_PENDING",
+    );
+  }
+  if (bootstrap && !(await db.collection("users").where(ADMIN_ROLE_FIELD, "==", true).limit(1).get()).empty) {
+    throw new OperatorError("An admin already exists; that admin approves the account in the portal.", "ADMIN_EXISTS");
+  }
+  if (!bootstrap && profile.get("status") !== "active") {
     throw new OperatorError(`Account ${uid} is not active; approve it before granting admin rights.`, "NOT_ACTIVE");
   }
   const user = await auth.getUser(uid);
@@ -72,10 +89,25 @@ export async function grantAdmin(t: AccountTarget): Promise<{ uid: string; audit
     await db.runTransaction(async (tx) => {
       const ref = db.doc(`users/${uid}`);
       const current = await tx.get(ref);
-      if (current.get("status") !== "active") {
-        throw new OperatorError(`Account ${uid} stopped being active during the grant.`, "NOT_ACTIVE");
+      if (bootstrap) {
+        const admins = await tx.get(db.collection("users").where(ADMIN_ROLE_FIELD, "==", true).limit(1));
+        if (!admins.empty) throw new OperatorError("An admin already exists.", "ADMIN_EXISTS");
+        if (current.get("status") !== "pending") {
+          throw new OperatorError(`Account ${uid} stopped being pending during the grant.`, "NOT_PENDING");
+        }
+        // Same shape as a portal approval (pending -> active, revision + 1, audited), by the operator.
+        const revision = Number(current.get("statusRevision") ?? 0) + 1;
+        tx.update(ref, { status: "active", statusRevision: revision, [ADMIN_ROLE_FIELD]: true });
+        tx.set(db.doc(`audit/${auditIds.user(uid, revision)}`), {
+          ...auditEvent("user", uid),
+          detail: { from: "pending", to: "active", reason: "first admin (operator bootstrap)" },
+        });
+      } else {
+        if (current.get("status") !== "active") {
+          throw new OperatorError(`Account ${uid} stopped being active during the grant.`, "NOT_ACTIVE");
+        }
+        tx.update(ref, { [ADMIN_ROLE_FIELD]: true });
       }
-      tx.update(ref, { [ADMIN_ROLE_FIELD]: true });
       tx.set(db.doc(`audit/${id}`), auditEvent("admin-grant", uid));
     });
   } catch (error) {
@@ -90,11 +122,13 @@ export async function grantAdmin(t: AccountTarget): Promise<{ uid: string; audit
     if (error instanceof OperatorError) throw error;
     throw new OperatorError(
       `Grant incomplete for ${uid}: the adminRole field was not written, so the account has no admin rights. ` +
-        (rolledBack ? "The claim was rolled back." : "The claim could not be rolled back; run 'admin revoke' to clean up."),
+        (rolledBack
+          ? "The claim was rolled back."
+          : "The claim could not be rolled back; run 'admin revoke' to clean up."),
       "GRANT_INCOMPLETE",
     );
   }
-  return { uid, auditId: id };
+  return { uid, auditId: id, ...(bootstrap ? { approved: true } : {}) };
 }
 
 /**
@@ -145,13 +179,55 @@ export async function revokeAdmin(t: AccountTarget): Promise<{ uid: string; audi
 
 /** Synthetic demo accounts (never real people). Google identities are simulated by the emulator. */
 export const DEMO_ACCOUNTS = [
-  { uid: "demo-reviewer-1", email: "reviewer.one@example.test", name: "Demo Reviewer One", status: "active", reviewerId: "R01", admin: false },
-  { uid: "demo-reviewer-2", email: "reviewer.two@example.test", name: "Demo Reviewer Two", status: "active", reviewerId: "R02", admin: false },
-  { uid: "demo-pending", email: "pending.reviewer@example.test", name: "Demo Pending Reviewer", status: null, reviewerId: null, admin: false },
-  { uid: "demo-suspended", email: "suspended.reviewer@example.test", name: "Demo Suspended Reviewer", status: "suspended", reviewerId: "R03", admin: false },
-  { uid: "demo-admin", email: "admin@example.test", name: "Demo Administrator", status: "active", reviewerId: "A01", admin: true },
+  {
+    uid: "demo-reviewer-1",
+    email: "reviewer.one@example.test",
+    name: "Demo Reviewer One",
+    status: "active",
+    reviewerId: "R01",
+    admin: false,
+  },
+  {
+    uid: "demo-reviewer-2",
+    email: "reviewer.two@example.test",
+    name: "Demo Reviewer Two",
+    status: "active",
+    reviewerId: "R02",
+    admin: false,
+  },
+  {
+    uid: "demo-pending",
+    email: "pending.reviewer@example.test",
+    name: "Demo Pending Reviewer",
+    status: null,
+    reviewerId: null,
+    admin: false,
+  },
+  {
+    uid: "demo-suspended",
+    email: "suspended.reviewer@example.test",
+    name: "Demo Suspended Reviewer",
+    status: "suspended",
+    reviewerId: "R03",
+    admin: false,
+  },
+  {
+    uid: "demo-admin",
+    email: "admin@example.test",
+    name: "Demo Administrator",
+    status: "active",
+    reviewerId: "A01",
+    admin: true,
+  },
   // Phase 08: an applicant whose pending document already exists, so the approval flow can be tried at once.
-  { uid: "demo-applicant", email: "applicant@example.test", name: "Demo Applicant", status: "pending", reviewerId: null, admin: false },
+  {
+    uid: "demo-applicant",
+    email: "applicant@example.test",
+    name: "Demo Applicant",
+    status: "pending",
+    reviewerId: null,
+    admin: false,
+  },
 ] as const;
 
 export async function seedDemo(projectId: string): Promise<typeof DEMO_ACCOUNTS> {
@@ -168,7 +244,8 @@ export async function seedDemo(projectId: string): Promise<typeof DEMO_ACCOUNTS>
       ...(a.admin ? { customClaims: { admin: true } } : {}),
     })),
   );
-  if (result.failureCount) throw new OperatorError(`Could not import ${result.failureCount} demo account(s).`, "SEED_FAILED");
+  if (result.failureCount)
+    throw new OperatorError(`Could not import ${result.failureCount} demo account(s).`, "SEED_FAILED");
   const batch = db.batch();
   // Phase 08: drop registry claims held by demo accounts (an earlier run may have approved the
   // applicant), then claim the seeded pseudonyms again.
@@ -176,7 +253,11 @@ export async function seedDemo(projectId: string): Promise<typeof DEMO_ACCOUNTS>
   const claims = await db.collection("reviewerIds").where("uid", "in", uids).get();
   for (const c of claims.docs) batch.delete(c.ref);
   // Account-change events are keyed by statusRevision, which the reseed resets.
-  const events = await db.collection("audit").where("action", "in", ["user", "relink"]).where("target", "in", uids).get();
+  const events = await db
+    .collection("audit")
+    .where("action", "in", ["user", "relink"])
+    .where("target", "in", uids)
+    .get();
   for (const e of events.docs) batch.delete(e.ref);
   for (const a of DEMO_ACCOUNTS) {
     const ref = db.doc(`users/${a.uid}`);

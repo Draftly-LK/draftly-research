@@ -1,6 +1,7 @@
 // F-E17 to F-E23: reviewer dashboard over the imported research dataset (Phase 06), through the
 // real UI, the emulator's simulated Google sign-in and the Firestore emulator with the real rules.
 // Demo data: scripts/src/demo.ts (reviewer one: 10 active, 1 revoked, 3 submitted, 2 drafts).
+import { shortVersion } from "../src/lib/format";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,8 +21,8 @@ const drafts = readFileSync(join(REPO, "qa/data/qa/proposed-gold.jsonl"), "utf8"
 /** Question ID at a legacy position (the order build.py writes). */
 const qid = (position: number) => drafts[position]!.benchmark_question_id;
 
-/** A status filter option ("Show" group); the same words also appear in row badges. */
-const filter = (page: Page, name: string) => page.getByRole("group", { name: "Show" }).getByText(name, { exact: true });
+/** Choose a status in the "Show" filter (a select; the same words also appear in row badges). */
+const showStatus = (page: Page, name: string) => page.getByLabel("Show", { exact: true }).selectOption({ label: name });
 const rows = (page: Page) =>
   page
     .getByRole("table")
@@ -33,26 +34,29 @@ test("[F-E17][FR-010][FR-011][P05-1 to P05-3] reviewer one sees their own queue,
 }) => {
   await signIn(page, "reviewer.one@example.test");
   await expect(page.getByText("3 / 10 submitted")).toBeVisible();
-  await expect(page.getByText("2 drafts · 5 not started")).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "3 of 10 submitted (30%), 2 drafts (20%), 5 not started (50%)" }),
+  ).toBeVisible();
   await expect(rows(page)).toHaveCount(10);
-  await expect(page.getByText(V)).toBeVisible();
+  await expect(page.getByTitle(V)).toHaveText(shortVersion(V));
   // Revoked (position 130) and other reviewers' questions are not listed.
   await expect(page.getByRole("link", { name: qid(130), exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: qid(101), exact: true })).toHaveCount(0);
   const first = rows(page).filter({ has: page.getByRole("link", { name: qid(0), exact: true }) });
-  await expect(first.getByText("Submitted")).toBeVisible();
+  // Each row has a column badge (from sm) and a phone badge under the question; one is visible.
+  await expect(first.getByText("Submitted").filter({ visible: true })).toHaveCount(1);
   await expect(first.getByText(/Draw up the pedigree/)).toBeVisible();
 });
 
 test("[F-E18][P05-5][FR-010] filter and search are kept in the URL and survive a reload", async ({ page }) => {
   await signIn(page, "reviewer.one@example.test");
   await expect(rows(page)).toHaveCount(10);
-  await filter(page, "Draft").click();
+  await showStatus(page, "Draft");
   await expect(page).toHaveURL(/status=draft/);
   await expect(rows(page)).toHaveCount(2);
   await page.reload();
   await expect(rows(page)).toHaveCount(2);
-  await filter(page, "All").click();
+  await showStatus(page, "All");
   await page.getByRole("searchbox", { name: "Find a question" }).fill(qid(20).toLowerCase());
   await expect(rows(page)).toHaveCount(1);
   await page.getByRole("searchbox", { name: "Find a question" }).fill("pedigree");
@@ -176,7 +180,7 @@ test("[F-E24][NFR-07] the populated dashboard and the question page have no seri
   await expect(rows(page)).toHaveCount(10);
   await expect(page.getByText(/Draw up the pedigree/)).toBeVisible();
   await scan("dashboard");
-  await filter(page, "Submitted").click();
+  await showStatus(page, "Submitted");
   await scan("dashboard filtered");
   await page.goto(`/review/${V}/${qid(5)}`);
   await expect(page.getByRole("heading", { level: 1, name: "Scenario" })).toBeVisible();

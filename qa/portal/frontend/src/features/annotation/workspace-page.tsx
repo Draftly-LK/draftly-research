@@ -485,24 +485,31 @@ function Workspace({
   return (
     <div className="flex flex-col bg-canvas min-[700px]:h-[calc(100dvh-3.5rem)]">
       {/* Toolbar */}
-      <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b border-border bg-surface px-3 py-2">
+      {/* Toolbar. Sticky from 700 px; on a phone it scrolls away so it does not cover the form. */}
+      <div className="z-20 flex flex-wrap items-center gap-2 border-b border-border bg-surface px-3 py-2 min-[700px]:sticky min-[700px]:top-0">
         {!queueInline && !evidenceInline ? (
           <Button size="sm" onClick={() => setQueueOpen(true)}>
             <ListOrdered aria-hidden="true" className="size-4" strokeWidth={1.5} />
             Questions
           </Button>
         ) : null}
-        <Button size="sm" variant="ghost" disabled={!prev} onClick={() => goTo(prev)}>
-          <ChevronLeft aria-hidden="true" className="size-4" strokeWidth={1.5} />
-          Previous
-        </Button>
-        <span className="text-sm text-muted-ink tabular-nums">
-          {index >= 0 ? `Question ${index + 1} of ${rows.length}` : qid}
-        </span>
-        <Button size="sm" variant="ghost" disabled={!next} onClick={() => goTo(next)}>
-          Next
-          <ChevronRight aria-hidden="true" className="size-4" strokeWidth={1.5} />
-        </Button>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button size="sm" variant="ghost" disabled={!prev} onClick={() => goTo(prev)} aria-label="Previous question">
+            <ChevronLeft aria-hidden="true" className="size-4" strokeWidth={1.5} />
+            <span aria-hidden="true" className="max-[479px]:hidden">
+              Previous
+            </span>
+          </Button>
+          <span className="text-sm whitespace-nowrap text-muted-ink tabular-nums">
+            {index >= 0 ? `Question ${index + 1} of ${rows.length}` : qid}
+          </span>
+          <Button size="sm" variant="ghost" disabled={!next} onClick={() => goTo(next)} aria-label="Next question">
+            <span aria-hidden="true" className="max-[479px]:hidden">
+              Next
+            </span>
+            <ChevronRight aria-hidden="true" className="size-4" strokeWidth={1.5} />
+          </Button>
+        </div>
         {!evidenceInline ? (
           <Button size="sm" onClick={() => setEvidenceOpen(true)}>
             <Quote aria-hidden="true" className="size-4" strokeWidth={1.5} />
@@ -515,11 +522,20 @@ function Workspace({
             <Save aria-hidden="true" className="size-4" strokeWidth={1.5} />
             Save
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => setGuideOpen(true)}>
+          <Button size="sm" variant="ghost" onClick={() => setGuideOpen(true)} aria-label="How to review">
             <BookOpen aria-hidden="true" className="size-4" strokeWidth={1.5} />
-            How to review
+            <span aria-hidden="true" className="max-[699px]:hidden">
+              How to review
+            </span>
           </Button>
-          <Button size="sm" variant="ghost" aria-label="Keyboard shortcuts" onClick={() => setShortcutsOpen(true)}>
+          {/* Shortcuts need a physical keyboard, so the button is hidden on phone widths. */}
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label="Keyboard shortcuts"
+            className="max-[699px]:hidden"
+            onClick={() => setShortcutsOpen(true)}
+          >
             <Keyboard aria-hidden="true" className="size-4" strokeWidth={1.5} />
           </Button>
         </div>
@@ -553,7 +569,7 @@ function Workspace({
             ref={queueRef}
             tabIndex={-1}
             aria-label="Question list"
-            className="w-[280px] shrink-0 overflow-y-auto border-r border-border bg-surface"
+            className="relative w-[280px] shrink-0 overflow-y-auto border-r border-border bg-surface"
           >
             {queue}
           </aside>
@@ -563,7 +579,7 @@ function Workspace({
           ref={readingRef}
           tabIndex={-1}
           aria-label="Question and review"
-          className="min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8"
+          className="relative min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8"
         >
           <div className="mx-auto flex max-w-[var(--reading-measure)] flex-col gap-6">
             {s ? (
@@ -618,7 +634,7 @@ function Workspace({
             ref={evidenceRef}
             tabIndex={-1}
             aria-label="Citations and sources"
-            className="w-[440px] shrink-0 overflow-y-auto border-l border-border bg-canvas"
+            className="relative w-[440px] shrink-0 overflow-y-auto border-l border-border bg-canvas"
           >
             {evidence}
           </aside>

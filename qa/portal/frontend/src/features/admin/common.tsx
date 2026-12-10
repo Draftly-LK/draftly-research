@@ -12,7 +12,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AdminUser, DatasetSummary } from "@/lib/admin/model";
 import { errorCode, problemOf } from "@/lib/errors";
-import { formatServerTime } from "@/lib/format";
+import { formatServerTime, shortVersion } from "@/lib/format";
 
 export const adminKeys = {
   users: ["admin", "users"] as const,
@@ -96,8 +96,8 @@ export function DatasetSelect({
         onChange={(e) => onChange(e.target.value)}
       >
         {datasets.map((d) => (
-          <option key={d.datasetVersion} value={d.datasetVersion}>
-            {d.datasetVersion}
+          <option key={d.datasetVersion} value={d.datasetVersion} title={d.datasetVersion}>
+            {shortVersion(d.datasetVersion)}
             {d.state === "active" ? "" : ` (${d.state})`}
           </option>
         ))}
@@ -162,15 +162,18 @@ export function TableSkeleton({ label }: { label: string }) {
   );
 }
 
-export const th = "h-11 px-4 text-left font-medium whitespace-nowrap";
-export const td = "px-4 py-2";
+// Tables: headers and short values (IDs, statuses, dates, counts, names, actions) are centred;
+// running text of several words uses tdText and stays left-aligned so it reads as prose.
+export const th = "h-11 px-4 text-center font-medium whitespace-nowrap";
+export const td = "px-4 py-2 text-center";
+export const tdText = "px-4 py-2 text-left";
 
 export function DataTable({ caption, head, children }: { caption: string; head: ReactNode; children: ReactNode }) {
   return (
     // `relative` makes this scroller the containing block of the sr-only (absolutely positioned)
     // header text, so a wide table scrolls here instead of widening the whole page (Phase 09, F-E44).
     <div className="relative overflow-x-auto rounded-card border border-border bg-surface">
-      <table className="w-full border-collapse text-left text-sm">
+      <table className="w-full border-collapse text-center text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="border-b border-border text-muted-ink">
           <tr>{head}</tr>

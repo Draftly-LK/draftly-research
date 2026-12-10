@@ -1,3 +1,4 @@
+import { shortVersion } from "@/lib/format";
 // F-C3: reviewer dashboard states and behaviour (P05; FR-010, FR-011, FR-016; ST-D1 to ST-D6).
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
@@ -83,15 +84,18 @@ describe("[F-C3] reviewer dashboard", () => {
     ];
     await show(fakeReviewerBackend({ assignments: ids.map((id) => assignment(id)), reviews }));
     expect(await screen.findByText("3 / 10 submitted")).toBeTruthy();
-    expect(screen.getByText("2 drafts · 5 not started")).toBeTruthy();
+    expect(
+      screen.getByRole("img", { name: "3 of 10 submitted (30%), 2 drafts (20%), 5 not started (50%)" }),
+    ).toBeTruthy();
     expect(rowsOf()).toHaveLength(10);
     const first = rowsOf()[0]!;
-    expect(within(first).getByText("Submitted")).toBeTruthy();
+    // Two badges per row: the status column (from sm) and the phone badge under the question.
+    expect(within(first).getAllByText("Submitted")).toHaveLength(2);
     expect(within(first).getByRole("link", { name: ids[0] }).getAttribute("href")).toBe(`/review/${V}/${ids[0]}`);
     expect(await within(first).findByText(`What follows for ${ids[0]}?`)).toBeTruthy();
-    expect(within(rowsOf()[1]!).getByText("Draft")).toBeTruthy();
-    expect(within(rowsOf()[4]!).getByText("Not started")).toBeTruthy();
-    expect(screen.getByText(V)).toBeTruthy();
+    expect(within(rowsOf()[1]!).getAllByText("Draft")).toHaveLength(2);
+    expect(within(rowsOf()[4]!).getAllByText("Not started")).toHaveLength(2);
+    expect(screen.getByTitle(V).textContent).toBe(shortVersion(V));
   });
 
   it("[P05-4][FR-016] Continue resumes the last opened question", async () => {
@@ -118,10 +122,10 @@ describe("[F-C3] reviewer dashboard", () => {
       }),
     );
     await screen.findByText("1 / 10 submitted");
-    await user.click(screen.getByRole("radio", { name: "Draft" }));
+    await user.selectOptions(screen.getByLabelText("Show"), "draft");
     expect(router.state.location.search).toBe("?status=draft");
     expect(rowsOf()).toHaveLength(2);
-    await user.click(screen.getByRole("radio", { name: "All" }));
+    await user.selectOptions(screen.getByLabelText("Show"), "all");
     await user.type(screen.getByRole("searchbox", { name: "Find a question" }), "m003");
     expect(rowsOf()).toHaveLength(1);
     await user.clear(screen.getByRole("searchbox", { name: "Find a question" }));
@@ -139,7 +143,7 @@ describe("[F-C3] reviewer dashboard", () => {
     );
     await screen.findByText("1 / 10 submitted");
     expect(rowsOf()).toHaveLength(1);
-    expect((screen.getByRole("radio", { name: "Submitted" }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("Show") as HTMLSelectElement).value).toBe("submitted");
   });
 
   it("[FR-010][FR-040] new and revoked assignments appear and disappear without reloading", async () => {

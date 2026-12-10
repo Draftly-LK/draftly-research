@@ -99,6 +99,15 @@
   /* The sidebar's lift over the header and the page: 6px right, soft, dark navy at 55%. */
   --shadow-sidebar: 6px 0 16px -8px rgb(11 22 40 / 0.55);
   --shadow-toast: 0 6px 20px rgb(15 27 46 / 0.14);
+  /* Scrollbars: a thin rounded thumb on a clear track. Navy surfaces lighten it (globals.css). */
+  --scrollbar-thumb: color-mix(in srgb, var(--muted-ink) 45%, transparent);
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--muted-ink) 70%, transparent);
+  /* Review-progress chart: the hues of the review status badges. Draft is a lighter step of teal so it
+     stays distinct from submitted green (OKLab deltaE 19.6 normal vision, 17.5 protan/deutan, checked
+     with the dataviz palette validator); not started is the neutral remainder. */
+  --chart-submitted: var(--success);
+  --chart-draft: color-mix(in srgb, var(--teal) 55%, #ffffff);
+  --chart-not-started: var(--border);
 
   /* Portal-only tokens, derived from the Draftly tokens above (DESIGN_SYSTEM.md section 3). */
   --type-scale: 1;

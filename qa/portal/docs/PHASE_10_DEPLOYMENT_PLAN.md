@@ -187,8 +187,14 @@ of the same version is refused if the artifact differs.
 
 1. The person signs in to the portal once with Google, which creates a
    pending account.
-2. The operator runs `npm run ops -- admin grant --project production --email <email>`.
-   This sets the custom claim and `adminRole`.
+2. The operator runs
+   `npm run ops -- admin grant --project <alias> --email <email> --approve-pending --live --confirm-project <id>`.
+   On a new project no admin exists to approve the pending account, so
+   `--approve-pending` approves it (pending to active, audited as an
+   operator approval) and sets the custom claim and `adminRole` in the same
+   transaction. The flag is refused once any admin exists; later admins are
+   approved in the portal first, then granted without the flag. Used on
+   staging on 2026-12-07.
 3. The person signs out and in again, or waits for the token refresh, so
    the claim reaches the client. New claims arrive on the next sign-in,
    the next token refresh or a forced refresh.

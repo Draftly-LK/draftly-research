@@ -21,12 +21,12 @@ import { useSession } from "@/app/session/session-provider";
 import { Button, buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { Progress } from "@/components/ui/progress";
+import { DonutChart } from "@/components/ui/donut-chart";
 import { SearchInput } from "@/components/ui/search-input";
 import { RowStatusBadge } from "@/components/ui/row-status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorCode, problemOf } from "@/lib/errors";
-import { formatServerTime } from "@/lib/format";
+import { formatServerTime, shortVersion } from "@/lib/format";
 import { questionQuery } from "@/lib/firestore/datasets-repo";
 import {
   buildRows,
@@ -129,16 +129,29 @@ export function ReviewerHome() {
                 <h2 id="progress-title" className="text-sm font-medium text-muted-ink">
                   Progress
                 </h2>
-                <div className="mt-2">
-                  <Progress
-                    value={progress.submitted}
-                    max={progress.total}
-                    label={`${progress.submitted} / ${progress.total} submitted`}
-                  />
-                </div>
-                <p className="mt-3 text-sm text-muted-ink tabular-nums">
-                  {progress.drafts} {progress.drafts === 1 ? "draft" : "drafts"} · {progress.notStarted} not started
-                </p>
+                <DonutChart
+                  className="mt-4"
+                  label={progressDescription(progress)}
+                  segments={[
+                    {
+                      key: "submitted",
+                      label: "Submitted",
+                      value: progress.submitted,
+                      colorClass: "text-chart-submitted",
+                    },
+                    { key: "draft", label: "Draft", value: progress.drafts, colorClass: "text-chart-draft" },
+                    {
+                      key: "not-started",
+                      label: "Not started",
+                      value: progress.notStarted,
+                      colorClass: "text-chart-not-started",
+                    },
+                  ]}
+                >
+                  <p className="text-2xl font-semibold text-ink">
+                    {progress.submitted} / {progress.total} submitted
+                  </p>
+                </DonutChart>
               </section>
               <ContinueCard target={target} />
             </div>
@@ -166,7 +179,7 @@ export function ReviewerHome() {
                   value={search}
                   onChange={(e) => setParam("q", e.target.value || null)}
                 />
-                <StatusFilterGroup value={status} onChange={(v) => setParam("status", v === "all" ? null : v)} />
+                <StatusFilterSelect value={status} onChange={(v) => setParam("status", v === "all" ? null : v)} />
               </div>
               <p role="status" className="sr-only">
                 {visible.length} of {rows.length} questions shown
@@ -214,7 +227,10 @@ function DatasetLabel({
   if (versions.length <= 1) {
     return (
       <p className="text-compact text-muted-ink">
-        Dataset <span className="font-medium break-all text-ink">{version}</span>
+        Dataset{" "}
+        <span className="font-medium text-ink" title={version}>
+          {shortVersion(version)}
+        </span>
       </p>
     );
   }
@@ -227,8 +243,8 @@ function DatasetLabel({
         className="min-h-10 rounded-control border border-border-control bg-surface px-3 text-sm"
       >
         {versions.map((v) => (
-          <option key={v} value={v}>
-            {v}
+          <option key={v} value={v} title={v}>
+            {shortVersion(v)}
           </option>
         ))}
       </select>
@@ -266,50 +282,59 @@ function ContinueCard({ target }: { target: QueueRow | null }) {
   );
 }
 
-function StatusFilterGroup({ value, onChange }: { value: StatusFilter; onChange: (v: StatusFilter) => void }) {
+/** The progress chart's accessible name: every part's name, count and share of the assigned questions. */
+function progressDescription(p: { total: number; submitted: number; drafts: number; notStarted: number }): string {
+  const pct = (n: number) => `${p.total > 0 ? Math.round((n / p.total) * 100) : 0}%`;
   return (
-    <fieldset className="flex flex-col gap-1">
-      <legend className="mb-1 text-sm font-medium text-ink">Show</legend>
-      <div className="flex flex-wrap gap-1">
+    `${p.submitted} of ${p.total} submitted (${pct(p.submitted)}), ` +
+    `${p.drafts} ${p.drafts === 1 ? "draft" : "drafts"} (${pct(p.drafts)}), ` +
+    `${p.notStarted} not started (${pct(p.notStarted)})`
+  );
+}
+
+/** The "Show" filter: a select, as in the question list panel. */
+function StatusFilterSelect({ value, onChange }: { value: StatusFilter; onChange: (v: StatusFilter) => void }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor="home-status" className="text-sm font-medium text-ink">
+        Show
+      </label>
+      <select
+        id="home-status"
+        className="min-h-10 rounded-control border border-border-control bg-surface px-3 text-sm text-ink"
+        value={value}
+        onChange={(e) => {
+          const next = STATUS_FILTERS.find((f) => f === e.target.value);
+          if (next) onChange(next);
+        }}
+      >
         {STATUS_FILTERS.map((f) => (
-          <label
-            key={f}
-            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-control border border-border-control bg-surface px-3 text-sm font-medium text-ink select-none hover:bg-hover-bg has-checked:border-2 has-checked:border-forest has-checked:bg-selected-bg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring pointer-coarse:min-h-11"
-          >
-            <input
-              type="radio"
-              name="status-filter"
-              value={f}
-              checked={value === f}
-              onChange={() => onChange(f)}
-              className="sr-only"
-            />
-            {value === f ? <CircleCheck aria-hidden="true" className="size-4" strokeWidth={1.5} /> : null}
+          <option key={f} value={f}>
             {FILTER_LABELS[f]}
-          </label>
+          </option>
         ))}
-      </div>
-    </fieldset>
+      </select>
+    </div>
   );
 }
 
 function QueueTable({ rows }: { rows: QueueRow[] }) {
   return (
-    <div className="overflow-x-auto rounded-card border border-border bg-surface">
-      <table className="w-full border-collapse text-left text-sm">
+    <div className="relative overflow-x-auto rounded-card border border-border bg-surface">
+      <table className="w-full border-collapse text-center text-sm">
         <caption className="sr-only">Your assigned questions with review status</caption>
         <thead className="border-b border-border text-muted-ink">
           <tr>
-            <th scope="col" className="h-11 px-4 font-medium">
+            <th scope="col" className="h-11 px-4 text-center font-medium">
               ID
             </th>
-            <th scope="col" className="h-11 px-4 font-medium">
+            <th scope="col" className="h-11 px-4 text-center font-medium">
               Question
             </th>
-            <th scope="col" className="h-11 px-4 font-medium">
+            <th scope="col" className="hidden h-11 px-4 text-center font-medium sm:table-cell">
               Status
             </th>
-            <th scope="col" className="h-11 px-4 font-medium">
+            <th scope="col" className="hidden h-11 px-4 text-center font-medium md:table-cell">
               Updated
             </th>
           </tr>
@@ -317,18 +342,22 @@ function QueueTable({ rows }: { rows: QueueRow[] }) {
         <tbody>
           {rows.map((row) => (
             <tr key={row.assignmentId} className="border-b border-border last:border-b-0 hover:bg-hover-bg">
-              <th scope="row" className="h-11 px-4 font-medium whitespace-nowrap">
+              <th scope="row" className="h-11 px-4 text-center font-medium whitespace-nowrap">
                 <Link to={questionPath(row)} className="rounded-ui text-ink underline-offset-4 hover:underline">
                   {row.questionId}
                 </Link>
               </th>
-              <td className="w-full max-w-0 min-w-56 px-4 py-2">
+              <td className="w-full max-w-0 px-4 py-2 text-left sm:min-w-56">
                 <QuestionCell text={row.text} />
+                {/* Phone: the status sits under the question instead of in its own column. */}
+                <span className="mt-1.5 block sm:hidden">
+                  <RowStatusBadge status={row.status} />
+                </span>
               </td>
-              <td className="px-4 py-2">
+              <td className="hidden px-4 py-2 sm:table-cell">
                 <RowStatusBadge status={row.status} />
               </td>
-              <td className="px-4 py-2 whitespace-nowrap text-muted-ink tabular-nums">
+              <td className="hidden px-4 py-2 whitespace-nowrap text-muted-ink tabular-nums md:table-cell">
                 {formatServerTime(row.updatedAtMs)}
               </td>
             </tr>
@@ -351,7 +380,7 @@ function QuestionCell({ text }: { text: QuestionText }) {
   if (text.state === "error") {
     return <span className="text-muted-ink">Question text unavailable. Reference: {text.code}</span>;
   }
-  return <span className="block truncate text-ink">{text.question}</span>;
+  return <span className="line-clamp-2 text-ink sm:block sm:truncate">{text.question}</span>;
 }
 
 function DashboardSkeleton({ onRetry }: { onRetry: () => void }) {

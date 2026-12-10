@@ -117,7 +117,8 @@ describe("[F-I4][FR-041][P12-1][P12-2] progress reconciles with the fixture", ()
     expect(row("R01")?.lastActivityMs).not.toBeNull();
     expect(row("R02")).toMatchObject({ activeAssignments: 6, submitted: 0, drafts: 1 });
     expect(row("R03")).toMatchObject({ status: "suspended", activeAssignments: 3, submitted: 0, drafts: 0 });
-    expect(row("A01")).toMatchObject({ activeAssignments: 0, lastActivityMs: null });
+    // Admin accounts are not reviewers (they cannot be assigned), so the table leaves them out.
+    expect(row("A01")).toBeUndefined();
     // 5 totals + 4 per reviewer (3 counts and the last-activity query) for 4 reviewers.
     expect(reads.total).toBe(5 + 4 * report.reviewers.length);
     console.log(`[F-I4] overview refresh: ${reads.total} reads for ${report.reviewers.length} reviewers`, reads.byKind);

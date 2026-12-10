@@ -170,7 +170,7 @@ export const firebaseAdminBackend: AdminBackend = {
       count("admin-count", query(collection(db(), "users"), where("status", "==", "pending"))),
     ]);
     // Reviewers with a pseudonym (active or suspended); pending accounts cannot hold assignments.
-    const reviewers = users.filter((u) => u.status !== "pending" && u.reviewerId !== null);
+    const reviewers = users.filter((u) => u.status !== "pending" && u.reviewerId !== null && !u.adminRole);
     const rows = await Promise.all(reviewers.map((u) => reviewerProgress(v, u)));
     return {
       datasetVersion: v,

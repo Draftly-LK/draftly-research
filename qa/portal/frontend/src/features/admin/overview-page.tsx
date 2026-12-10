@@ -174,13 +174,13 @@ export function OverviewPage() {
                 <th scope="col" className={th}>
                   Account
                 </th>
-                <th scope="col" className={`${th} text-right`}>
+                <th scope="col" className={th}>
                   Active assignments
                 </th>
-                <th scope="col" className={`${th} text-right`}>
+                <th scope="col" className={th}>
                   Submitted
                 </th>
-                <th scope="col" className={`${th} text-right`}>
+                <th scope="col" className={th}>
                   Drafts
                 </th>
                 <th scope="col" className={th}>
@@ -198,9 +198,9 @@ export function OverviewPage() {
                   {r.reviewerId}
                 </th>
                 <td className={td}>{r.status === "active" ? "Active" : "Suspended"}</td>
-                <td className={`${td} text-right tabular-nums`}>{r.activeAssignments}</td>
-                <td className={`${td} text-right tabular-nums`}>{r.submitted}</td>
-                <td className={`${td} text-right tabular-nums`}>{r.drafts}</td>
+                <td className={`${td} tabular-nums`}>{r.activeAssignments}</td>
+                <td className={`${td} tabular-nums`}>{r.submitted}</td>
+                <td className={`${td} tabular-nums`}>{r.drafts}</td>
                 <td className={`${td} whitespace-nowrap text-muted-ink tabular-nums`}>
                   {formatServerTime(r.lastActivityMs)}
                 </td>
@@ -272,13 +272,13 @@ function Coverage({ datasetVersion }: { datasetVersion: string }) {
                 <th scope="col" className={th}>
                   Matter
                 </th>
-                <th scope="col" className={`${th} text-right`}>
+                <th scope="col" className={th}>
                   Citations
                 </th>
-                <th scope="col" className={`${th} text-right`}>
+                <th scope="col" className={th}>
                   Active assignments
                 </th>
-                <th scope="col" className={`${th} text-right`}>
+                <th scope="col" className={th}>
                   Submitted
                 </th>
               </>
@@ -290,9 +290,9 @@ function Coverage({ datasetVersion }: { datasetVersion: string }) {
                   {q.id}
                 </th>
                 <td className={td}>{q.matter}</td>
-                <td className={`${td} text-right tabular-nums`}>{q.citationIds.length}</td>
-                <td className={`${td} text-right tabular-nums`}>{q.activeAssignments}</td>
-                <td className={`${td} text-right tabular-nums`}>{q.submitted}</td>
+                <td className={`${td} tabular-nums`}>{q.citationIds.length}</td>
+                <td className={`${td} tabular-nums`}>{q.activeAssignments}</td>
+                <td className={`${td} tabular-nums`}>{q.submitted}</td>
               </tr>
             ))}
           </DataTable>
